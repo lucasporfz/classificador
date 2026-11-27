@@ -275,7 +275,8 @@ const procs = (dmg, count, marked, gravSanMultiplier = 1) =>
     exposeWeakness: false, source: 'synthetic', confidence: 'gold', ts: ts++,
   });
   for (let i = 0; i < 3; i++) push(Math.ceil(1000 * 0.524), false);
-  for (let i = 0; i < 10; i++) push(Math.ceil(1000 * 0.532 * 1.1725), true);
+  // D-022b aditiva: o marcado sugere Vampiric 3,2% (0,5 + 0,032 + 0,1725).
+  for (let i = 0; i < 10; i++) push(Math.ceil(1000 * (0.532 + 0.1725) - 1e-9), true);
   const ranked = setupInference.rankGoldChannelCandidates(
     obs,
     { channel: 'life', bases: [0.5], bonuses: [0, 0.016, 0.024, 0.032], mobKey: 'vampiricMob', bonusKey: 'vampiricBonus', votesKey: 'vampiricVotes' },
@@ -308,12 +309,11 @@ const procs = (dmg, count, marked, gravSanMultiplier = 1) =>
   assert.equal(damage.source, 'comparable_charm_damage');
   const life = result.bountyTalismanSetup.life;
   assert.equal(life.confidence, 'unknown', 'Life não é cravável com 3 hits sem marca: ' + JSON.stringify(Object.assign({}, life, { ranked: undefined })));
-  // D-023 (08/Nov/2026): com a base inteira e os dois CEIL, o nível 52 refutado pelo dono
-  // empata com o 53 (362 exatos cada) e a Life fica unknown pelo empate, antes da cláusula
-  // do Vampiric Embrace em converter.
-  assert.equal(life.source, 'bounty_candidate_tie_or_insufficient_evidence');
+  // D-022b aditiva (27/Nov/2026): o empate L52 × L53 da forma multiplicativa some, e quem
+  // deixa a Life unknown é a cláusula do Vampiric Embrace em converter (poucos hits sem marca).
+  assert.equal(life.source, 'bounty_life_vampiric_confound');
   assert.equal(life.level, null);
-  assert.equal(life.ranked[0].exact, life.ranked[1].exact, 'empate no topo do ranking de Life');
+  assert.equal(life.confound.mob, 'converter');
   // C-006/D-021a (change fix-bounty-mob-mana-charm-detection, 22/Nov/2026): com o desempate
   // do nível por exatos, o Vampiric Embrace de `converter` sai +3,2% (vida 1289 exatos contra
   // 1269 em +2,4%), o nível que os hits sem marca já apontavam.

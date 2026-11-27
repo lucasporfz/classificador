@@ -11,7 +11,7 @@
  */
 (function(root) {
   'use strict';
-  const VERSION = 'unified-1fcca8725ed6';
+  const VERSION = 'unified-3b67231ac813';
   const CUTOFF_KEY = 20260616;
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
   const ELEMENT_KEYS = {
@@ -212,6 +212,11 @@
       + 0.005 * Math.min(level, 15)
       + 0.0025 * Math.max(level - 15, 0);
     return Math.round(bonus * 1e6) / 1e6;
+  }
+  // D-022b (27/Nov/2026): o Life Leech do Bounty SOMA à taxa de vida do hit marcado
+  // (base + Vampiric + bônus). Não multiplica. Único ponto da forma.
+  function applyBountyLifeLeech(rate, bountyLifeBonus) {
+    return rate + (+bountyLifeBonus || 0);
   }
   function bountyTalismanLevelsWithinBonus(maxBonus) {
     if (!Number.isFinite(maxBonus) || maxBonus < bountyTalismanBonusForLevel(0)) return [];
@@ -1966,6 +1971,7 @@
     VOIDS_BONUSES,
     bountyTalismanBonusForLevel,
     bountyTalismanLevelsWithinBonus,
+    applyBountyLifeLeech,
     WEAPON_LEECH_BONUS,
     MAX_WEAPON_LEECH_BONUSES,
     SPELL_LEECH_BONUS_CANDIDATES,

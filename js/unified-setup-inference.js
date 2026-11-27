@@ -33,6 +33,7 @@
     PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS,
     bountyTalismanBonusForLevel,
     bountyTalismanLevelsWithinBonus,
+    applyBountyLifeLeech,
     leechValueToleranceForN,
     distinctMainMobCount,
     isMainHit,
@@ -459,7 +460,7 @@
     if (channel === 'life' && o.bountyTalisman) {
       const lifeBonus = options && options.bountyLifeBonus;
       if (!(lifeBonus >= 0)) return 0;
-      rate *= 1 + lifeBonus;
+      rate = applyBountyLifeLeech(rate, lifeBonus);
     }
     if (channel === 'mana'
       && o.exposeWeakness
@@ -856,15 +857,17 @@
       const tolerance = leechValueToleranceForN(o.n);
       const lowExpected = Math.max(1, o.observed - tolerance);
       const highExpected = o.observed + tolerance;
+      // D-022b aditiva: vida ≈ dano × (rate + bônus) × af, então o intervalo de bônus é
+      // o intervalo de taxa total menos `rate`.
       for (const rate of positiveRates) {
-        const scale = damage * rate * areaFactor(o.n);
+        const scale = damage * areaFactor(o.n);
         if (!(scale > 0)) continue;
-        const minMultiplier = lowExpected > 1 ? (lowExpected - 1) / scale : 0;
-        const maxMultiplier = highExpected / scale;
+        const minTotalRate = lowExpected > 1 ? (lowExpected - 1) / scale : 0;
+        const maxTotalRate = highExpected / scale;
         addBountyLevelsInBonusInterval(
           levels,
-          Math.max(0.025, minMultiplier - 1 + 1e-12),
-          maxMultiplier - 1,
+          Math.max(0.025, minTotalRate - rate + 1e-12),
+          maxTotalRate - rate,
         );
       }
     }
@@ -1214,9 +1217,9 @@
   // D-022b (emenda de 14/Sep/2026): quando um mob marcado por Bounty é também candidato a
   // Vampiric Embrace, charm e Bounty Life inflam o mesmo leech, e só os hits SEM marca
   // desse mob medem o charm. Abaixo do piso de evidência de D-021a eles não discriminam, e
-  // o nível de Life não pode ser cravado. Caso-prova: `drone bounty` S0 — os pares
-  // (Vampiric 0 / L21), (1,6% / L11), (2,4% / L8) e (3,2% / L5) fecham 192/191/183/163 dos
-  // 282 hits marcados, e `converter` tem só 3 hits sem marca.
+  // o nível de Life não pode ser cravado. Caso-prova: `drone bounty` S0 — na forma aditiva
+  // de D-022b, `v + t` é colinear nos hits marcados (3,2% + L0 e 1,2% + L4 dão a mesma taxa
+  // 0,557), e `converter` tem só 3 hits sem marca.
   function bountyLifeVampiricConfound(lifeAxis, observations, charmCandidates) {
     const markedMobs = new Set(observations
       .filter(o => o.channel === 'life' && o.bountyTalisman && o.mob)

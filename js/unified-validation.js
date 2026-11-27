@@ -67,12 +67,12 @@
       && normalizeName(hit.mob) === normalizeName(setup.vampiricMob)
       ? base + (setup.vampiricBonus || 0)
       : base;
-    const bountyMultiplier = hit && hit.bountyTalisman
+    const bountyLifeBonus = hit && hit.bountyTalisman
       && setup && setup.bountyTalismanLifeConfidence !== 'unknown'
       && setup.bountyTalismanLifeBonus > 0
-      ? 1 + setup.bountyTalismanLifeBonus
-      : 1;
-    return withMinor * bountyMultiplier;
+      ? setup.bountyTalismanLifeBonus
+      : 0;
+    return root.UnifiedFormulas.applyBountyLifeLeech(withMinor, bountyLifeBonus);
   }
   function effectiveManaLeech(hit, setup) {
     const base = setup && setup.manaBase ? setup.manaBase : 0;
@@ -3399,13 +3399,13 @@
     const out = [];
     for (const minorBonus of minorBonuses || [0]) {
       for (const spellBonus of spellBonuses || [0]) {
-        const bountyLifeMultiplier = channel === 'life'
+        const bountyLifeAddend = channel === 'life'
           && hit && hit.bountyTalisman
           && setup && setup.bountyTalismanLifeConfidence !== 'unknown'
           && setup.bountyTalismanLifeBonus > 0
-          ? 1 + setup.bountyTalismanLifeBonus
-          : 1;
-        const rate = (base + (+minorBonus || 0)) * bountyLifeMultiplier
+          ? setup.bountyTalismanLifeBonus
+          : 0;
+        const rate = root.UnifiedFormulas.applyBountyLifeLeech(base + (+minorBonus || 0), bountyLifeAddend)
           + (+spellBonus || 0)
           + exposeWeaknessManaBonus;
         if (rate > 0) out.push({
@@ -3413,7 +3413,7 @@
           minorBonus: +minorBonus || 0,
           minorMob: +minorBonus ? (channel === 'mana' ? setup.voidsMob : setup.vampiricMob) : null,
           spellBonus: +spellBonus || 0,
-          bountyLifeBonus: bountyLifeMultiplier > 1 ? setup.bountyTalismanLifeBonus : 0,
+          bountyLifeBonus: bountyLifeAddend,
           spellBonusEntry,
         });
       }

@@ -154,8 +154,9 @@ assert.equal(result1.bountyTalismanSetup.damage.source, 'comparable_charm_damage
     assert.equal(fallback.level, 26);
   }
 }
-assert.equal(result1.bountyTalismanSetup.life.level, 14);
-assert.equal(result1.bountyTalismanSetup.life.bonus, 0.095);
+// D-022b aditiva (27/Nov/2026): 0,31 + 0,03 = 0,34. Na forma multiplicativa era nível 14.
+assert.equal(result1.bountyTalismanSetup.life.level, 1);
+assert.equal(result1.bountyTalismanSetup.life.bonus, 0.03);
 
 const clock = ts => [
   Math.floor(ts / 3600) % 24,
@@ -200,13 +201,15 @@ const unitAaEvidence = [
   [136, 42],
   [218, 66],
 ];
-// D-023: base inteira CEIL(dano / 1,1275).
+// D-023: base inteira CEIL(dano / 1,1275). D-022b: o bônus de Life SOMA à taxa.
 const expectedBountyLife = (damage, level) => Math.ceil(
-  Math.ceil(damage / 1.1275 - 1e-9) * 0.31 * (1 + formulas.bountyTalismanBonusForLevel(level)),
+  Math.ceil(damage / 1.1275 - 1e-9) * (0.31 + formulas.bountyTalismanBonusForLevel(level)) - 1e-9,
 );
-assert.deepEqual(unitAaEvidence.map(([damage]) => expectedBountyLife(damage, 14)), [47, 75, 42, 66]);
-assert.deepEqual(unitAaEvidence.map(([damage]) => expectedBountyLife(damage, 15)), [48, 75, 42, 67]);
-assert.deepEqual(unitAaEvidence.map(([damage]) => expectedBountyLife(damage, 16)), [48, 75, 42, 67]);
+const reproducing = [];
+for (let level = 0; level <= 60; level++) {
+  if (unitAaEvidence.every(([damage, life]) => expectedBountyLife(damage, level) === life)) reproducing.push(level);
+}
+assert.deepEqual(reproducing, [1], 'na forma aditiva só o nível 1 fecha os quatro AAs');
 assert.deepEqual(unitAaEvidence.map(([, observed]) => observed), [47, 75, 42, 66]);
 
 const ewAa = (result1.turns || []).find(turn => clock(turn.ts) === '13:36:13');
@@ -265,7 +268,38 @@ assert.ok(ingolDamage.evidenceCount >= 20, 'nível 25 precisa de evidência de v
 const ingolRanked = new Map(ingolDamage.ranked.map(row => [row.level, row]));
 assert.ok(ingolRanked.get(24).contradictions > 0, 'nível 24 precisa ser contradito');
 assert.ok(ingolRanked.get(26).contradictions > 0, 'nível 26 precisa ser contradito');
-assert.equal(droneIngol.bountyTalismanSetup.life.level, 5);
-assert.equal(droneIngol.bountyTalismanSetup.life.bonus, 0.05);
+// D-022b aditiva: 0,50 + 0,025 (nível 0). A forma multiplicativa dava nível 5 (0,50 × 1,05).
+assert.equal(droneIngol.bountyTalismanSetup.life.level, 0);
+assert.equal(droneIngol.bountyTalismanSetup.life.bonus, 0.025);
+
+// D-022b: medição da forma com o nível conhecido. O dono de `drone bounty` informou Life 2,5%
+// (nível 0). Life 50%, mana 16,25%, Vampiric +3,2% em converter, Damage 25 (base CEIL(dano/1,125)).
+// N_leech sai da linha de mana; a taxa aditiva 0,557 precisa vencer a multiplicativa 0,5453.
+{
+  const lines = read('logs/drone bounty Server Log.txt').split(/\r?\n/);
+  const hitRe = /^(\S+) A converter loses (\d+) hitpoints due to your (?:critical )?attack\.(.*)$/;
+  const C = x => Math.ceil(x - 1e-9);
+  const af = n => 0.1 + 0.9 / n;
+  const score = { additive: 0, multiplicative: 0 };
+  let total = 0;
+  for (let i = 0; i < lines.length - 2; i++) {
+    const m = lines[i].match(hitRe);
+    if (!m || !/Bounty/.test(m[3])) continue;
+    const h = lines[i + 1].match(/^(\S+) You were healed for (\d+) hitpoints\.\s*$/);
+    const g = lines[i + 2].match(/^(\S+) You gained (\d+) mana\.\s*$/);
+    if (!h || !g || h[1] !== m[1] || g[1] !== m[1]) continue;
+    const base = C(+m[2] / 1.125);
+    const ns = [];
+    for (let n = 1; n <= 25; n++) if (C(C(base * 0.1625) * af(n)) === +g[2]) ns.push(n);
+    if (!ns.length) continue;
+    total++;
+    for (const [key, rate] of [['additive', 0.5 + 0.032 + 0.025], ['multiplicative', (0.5 + 0.032) * 1.025]]) {
+      if (ns.some(n => C(C(base * rate) * af(n)) === +h[2])) score[key]++;
+    }
+  }
+  assert.equal(total, 421);
+  assert.ok(score.additive >= 280, 'aditiva: ' + JSON.stringify(score));
+  assert.ok(score.multiplicative <= 22, 'multiplicativa: ' + JSON.stringify(score));
+}
 
 console.log('OK: Bounty Talisman separado de Prey e inferido por sessao em dano/Life');

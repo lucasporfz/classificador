@@ -5,6 +5,24 @@ invariantes, dump, drift, tempo) e das pendências que ela declarou. As falhas p
 ATUAIS ficam em `tools/known-failures.json`; isto aqui é só histórico, para comparar com uma
 medição antiga ou recuperar o porquê de uma decisão.
 
+**D-022b aditiva — Life Leech do Bounty Talisman soma em vez de multiplicar (27/Nov/2026,
+`bounty-life-leech-additive`).** Evidência: o dono de `drone bounty` informou Life 2,5% (nível
+0); nos 421 hits marcados de `converter` a forma aditiva 0,557 fecha 280 exatos e a
+multiplicativa 0,5453, 22. Antes (HEAD `b71f47c` + árvore de trabalho): **82/90** alvos, `FALHAS
+NOVAS: 0` (9 conhecidas). Depois: **82/90**, `FALHAS NOVAS: 0` (9 conhecidas). Na primeira
+rodada pós-mudança, 3 testes caíram: o hash de versão do motor e dois níveis de Life fixados
+(`unified-creature-resistance-round`, `unified-minor-charm-low-gold-turns`), atualizados pela
+regra nova. Pares com marca de Bounty (`15 sept`, `bakra`, `drome`, `drone bounty`, `drone
+darklight`, `drone ingol`, `jaded`, `radiant`, `tom 3`, `uhax 3 ed`) medidos antes e depois com
+`audit-tolerance-residuals --variants baseline` + `compare-variant`: **5548 turnos iguais, 0
+perdidos/ganhos/trocados**; o setup muda em 6 sessões (só diagnóstico). Níveis de Life: `uhax 3`
+S1 14 → **1**, `drone ingol` 5 → **0** (o mesmo 2,5% informado para `drone bounty`), `drone
+bounty` segue `unknown`, agora por `bounty_life_vampiric_confound` (antes, empate L52 × L53).
+**Resíduo registrado, não corrigido:** o ranking de Life ordena por "acima do previsto" antes
+de exatos; em `drone bounty` L14 (368 exatos, 24 acima, 97 capados) vence L0 (454 exatos, 30
+acima, 7 capados). Nível alto converte tudo em capado e foge das contradições; é a mesma
+armadilha que cravava L44/L52 na forma antiga. Hoje a trava do Vampiric esconde o efeito.
+
 **S-014e — posse do virtual de charm-kill (25/Out/2026, `own-charm-kill-virtual-by-position`,
 drift aprovado pelo usuário).** Baseline no HEAD `1e6d774`: **71/78** alvos, gabarito **448/455**,
 `FALHAS NOVAS: 0` (15 conhecidas), dump **23.059** turnos / **81** sem classificação. Depois:

@@ -79,6 +79,7 @@ for (const row of damage.ranked) {
     assert.ok(!(example.turn === '18:34:05'), 'o componente critico de 18:34:05 nao pode votar');
   }
 }
-assert.equal(result.bountyTalismanSetup.life.level, 5);
+// D-022b aditiva (27/Nov/2026): 0,50 + 0,025. Na forma multiplicativa era nivel 5.
+assert.equal(result.bountyTalismanSetup.life.level, 0);
 
 console.log('OK: passo da resistencia da criatura em ROUND; critico fora do fallback de Bounty');
