@@ -474,6 +474,127 @@ function clsGravSanAdjustedHits(res) {
   };
 }
 
+// Perk de Highest Combat Skill (só paladino): cada perk soma, POR HIT, uma % do skill de
+// distance — Auto-Attack Damage 10% nos hits de AA, Spell Damage 8% nos hits de spell e
+// granada (runa não conta). O skill é o mesmo dos dois lados e se cancela na comparação:
+//   ganho/turno de um perk = % × Σ_componentes (hits ajustados por grav san × turnos × mod médio) ÷ turnos
+// O mod médio de cada componente sai do trace, hit a hit, com o mod elemental da criatura
+// atingida (AA no elemento do AA da sessão; spell no elemento da spell). "Turnos" são os
+// que a rotação enxerga (sem partialEdge, o mesmo denominador do uptime).
+// equivPerSkill × distance = (ganho do vencedor − do perdedor) ÷ hits por turno do log
+// inteiro (todos os componentes, também ajustados por grav san).
+const CLS_HCS_PERKS = {
+  aa: { pct: 0.10, kinds: { arrow: 1 }, icon: 'img/perks/hcs-aa.png', name: 'Highest Combat Skill Percentage Auto-Attack Damage' },
+  spell: { pct: 0.08, kinds: { spell: 1, grenade: 1 }, icon: 'img/perks/hcs-spell.png', name: 'Highest Combat Skill Percentage Spell Damage' },
+};
+const CLS_HCS_DISTANCE_KEY = 'clsHcsDistance';
+
+function clsHcsPerkModel(res) {
+  const F = window.UnifiedFormulas;
+  const u = (res && res.unifiedSource) || {};
+  const modsCtx = {
+    sessionDateKey: u.sessionDateKey,
+    mobModsPost: window.MOB_ELEMENT_MODS_POST_2026_06_16 || null,
+    mobModsPre: window.MOB_ELEMENT_MODS || null,
+  };
+  const aaElement = u.aaElement || 'physical';
+  const perkOf = kind => CLS_HCS_PERKS.aa.kinds[kind] ? 'aa' : CLS_HCS_PERKS.spell.kinds[kind] ? 'spell' : null;
+  const visible = (res.turnTrace || []).filter(tr => !tr.partialEdge);
+  const turns = Math.max(1, visible.length);
+
+  // Mod médio por componente (mesma identidade kind|label das linhas da rotação).
+  const modByRow = new Map();
+  for (const tr of visible) {
+    for (const line of tr.lines || []) {
+      const comp = line.component || line.comp;
+      const perk = perkOf(comp);
+      if (!perk) continue;
+      const element = perk === 'aa' ? aaElement
+        : ((F.SPELL_PROFILES[String(line.action || '').toLowerCase()] || {}).element || null);
+      const mods = F.getMobMods(line.mob, modsCtx);
+      const mod = mods && element ? mods[F.ELEMENT_KEYS[element]] : null;
+      const key = comp + '|' + (comp === 'arrow' ? 'Auto ataque' : (line.actionLabel || comp));
+      const m = modByRow.get(key) || { hits: 0, sum: 0 };
+      m.hits++; m.sum += mod == null ? 1 : mod;
+      modByRow.set(key, m);
+    }
+  }
+
+  const adjusted = clsGravSanAdjustedHits(res).adjustedByKey;
+  const weighted = { aa: 0, spell: 0 };
+  let allHits = 0;
+  for (const row of res.rows || []) {
+    const key = clsGravSanRowIdentity(row);
+    const hitsAdj = adjusted[key] != null ? adjusted[key] : (+row.hitsMean || 0);
+    const total = hitsAdj * (+row.turns || 0);
+    allHits += total;
+    const perk = perkOf(row.kind);
+    if (!perk) continue;
+    const m = modByRow.get(key);
+    weighted[perk] += total * (m && m.hits ? m.sum / m.hits : 1);
+  }
+  const score = {
+    aa: CLS_HCS_PERKS.aa.pct * weighted.aa / turns,
+    spell: CLS_HCS_PERKS.spell.pct * weighted.spell / turns,
+  };
+  const winner = score.aa === score.spell ? null : score.aa > score.spell ? 'aa' : 'spell';
+  const loser = winner === 'aa' ? 'spell' : 'aa';
+  return {
+    winner,
+    score,
+    marginPct: winner && score[loser] > 0 ? (score[winner] / score[loser] - 1) * 100 : null,
+    equivPerSkill: winner && allHits > 0 ? (score[winner] - score[loser]) / (allHits / turns) : null,
+  };
+}
+
+function clsHcsDistance() {
+  let raw = '';
+  try { raw = localStorage.getItem(CLS_HCS_DISTANCE_KEY) || ''; } catch (_e) { /* storage bloqueado */ }
+  const v = parseFloat(String(raw).replace(',', '.'));
+  return v > 0 ? v : null;
+}
+
+function clsHcsEquivText(model) {
+  const dist = clsHcsDistance();
+  if (!dist || model.equivPerSkill == null) return '';
+  return t('cls_hcs_equiv').replace('{x}', (model.equivPerSkill * dist).toFixed(1));
+}
+
+function clsHcsPerkHtml(res) {
+  if (((res.unifiedSource && res.unifiedSource.vocation) || '') !== 'paladin') return '';
+  const model = clsHcsPerkModel(res);
+  const head = '<h3 class="cls-h">' + t('cls_h_hcs_perk') + '</h3>';
+  if (!model.winner) {
+    return '<div class="cls-hcs">' + head + '<div class="cls-hcs-box"><div class="cls-hcs-by">' + t('cls_hcs_tie') + '</div></div></div>';
+  }
+  const perk = CLS_HCS_PERKS[model.winner];
+  const margin = model.marginPct == null ? '—' : Math.round(model.marginPct) + '%';
+  const dist = clsHcsDistance();
+  return '<div class="cls-hcs">' + head +
+    '<div class="cls-hcs-box">' +
+      '<img class="cls-hcs-icon" src="' + perk.icon + '" alt="" width="32" height="32">' +
+      '<div><div class="cls-hcs-name">' + perk.name + ' <span class="cls-hcs-pct">+' + Math.round(perk.pct * 100) + '%</span></div>' +
+        '<div class="cls-hcs-by">' + t('cls_hcs_wins_by') + ' <strong>' + margin + '</strong>' +
+          '<span class="cls-hcs-equiv">' + clsHcsEquivText(model) + '</span></div></div>' +
+    '</div>' +
+    '<label class="cls-hcs-dist">' + t('cls_hcs_distance') +
+      ' <input type="number" min="1" step="1" inputmode="numeric" value="' + (dist || '') + '"></label>' +
+  '</div>';
+}
+
+// A caixa de distance só reescreve o texto do equivalente: re-renderizar a tela inteira a
+// cada tecla recriaria os gráficos e tiraria o foco do campo.
+function clsWireHcsDistance(res) {
+  const input = document.querySelector('#clsResults .cls-hcs-dist input');
+  if (!input) return;
+  const model = clsHcsPerkModel(res);
+  input.addEventListener('input', () => {
+    try { localStorage.setItem(CLS_HCS_DISTANCE_KEY, input.value); } catch (_e) { /* storage bloqueado */ }
+    const span = document.querySelector('#clsResults .cls-hcs-equiv');
+    if (span) span.textContent = clsHcsEquivText(model);
+  });
+}
+
 // Paleta compartilhada por TUDO que colore componente: tabela de rotação, donut de
 // composição, histogramas por componente e o gráfico de componentes por turno. Antes ela
 // existia duplicada em renderClassifier e renderClassifierCharts, cada uma numerando a sua
@@ -1049,9 +1170,11 @@ function renderClassifier(res) {
     '<p style="font-size:11.5px;color:var(--text-muted);margin:6px 0 0">' +
       t('cls_unmatched').replace('{u}', res.excludedTurns).replace('{n}', res.totalTurns) + '</p>' +
     gravSanTableHtml +
+    clsHcsPerkHtml(res) +
     clsConversionSummaryHtml(res) +
     chartsHtml;
   renderClassifierCharts(res, compDefs);
+  clsWireHcsDistance(res);
   clsWireBrush(res);
   clsWireTargetTooltips(res);
   clsWireHeaderTips();
