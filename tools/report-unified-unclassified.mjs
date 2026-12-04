@@ -6,8 +6,9 @@ import { discoverFixturePairs } from './fixture-pairs.mjs';
 import { CORPUS_EXCLUSIONS } from './unified-corpus.mjs';
 
 const ROOT = process.cwd();
-const LOG_DIR = path.join(ROOT, 'logs');
-const OUT_PATH = path.join(ROOT, 'reports', 'unified_unclassified_report.md');
+const argValue = flag => { const i = process.argv.indexOf(flag); return i >= 0 ? process.argv[i + 1] : null; };
+const LOG_DIR = path.resolve(ROOT, argValue('--log-dir') || 'logs');
+const OUT_PATH = path.resolve(ROOT, argValue('--out') || path.join('reports', 'unified_unclassified_report.md'));
 
 const read = file => fs.readFileSync(file, 'utf8');
 

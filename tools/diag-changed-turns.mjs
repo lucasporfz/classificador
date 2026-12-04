@@ -49,7 +49,9 @@ const pct = v => v == null ? '-' : `${(v*100).toFixed(2)}%`;
 // `monk 2`, `kim`, `death echo`, `dlc ms`...) e o efeito era SILENCIOSO: turnos desses
 // fixtures apareciam no diff mas eram pulados pelo `continue` do loop, produzindo um
 // review incompleto sem nenhum aviso. Não voltar a hardcodar.
-const corpus = new UnifiedCorpus({ cacheEnabled: false, persistentCacheDir: null });
+const logDirIndex = process.argv.indexOf('--log-dir');
+const corpus = new UnifiedCorpus({ cacheEnabled: false, persistentCacheDir: null,
+  ...(logDirIndex >= 0 ? { root: process.cwd(), logDir: process.argv[logDirIndex + 1] } : {}) });
 const PAIRS_BY_SV = Object.fromEntries(
   corpus.discoverPairs().map(p => [p.server, p.local])
 );

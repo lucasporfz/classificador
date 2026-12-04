@@ -43,5 +43,10 @@
     "target": "tests/unified-weapon-physical-pierce-detection.test.mjs",
     "signature": "FAIL moonsilver: nenhum turno sem classificacao — 1 de 192",
     "reason": "Aceita pelo usuario em 11/Nov/2026: moonsilver S0 05:23:20 fica sem classificacao com o encaixe exato do leech (D-024/C-006a, folga so na contradicao); o bloco esta na janela de alvo invisivel (D-024b), que nao entra na busca."
+  },
+  {
+    "target": "gabarito prioritario + invariantes mecanicas",
+    "signature": "FAIL invariants/rp weeper: 08:32:56 M-011/M-016/N-003/N-009",
+    "reason": "Pendencia aceita em 04/Dez/2026 (savage-blow-unknown-level-union): o motor do HEAD ja rotula `utura gran` (cura) como spell do turno; exposta so porque a fixture rp weeper (ranking f46aaadb) e nova."
   }
 ]

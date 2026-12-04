@@ -2242,6 +2242,28 @@ export const CASES = [
   // Controle de V-016a: o maior AA real de mage do corpus (`crypt mage 290` critico) continua AA.
   C('mage-false-aa/control-ms-boss-20:47:43', 'ms boss server log.txt', 'ms boss local chat.txt', '20:47:43',
     sharedCountCheck({ arrow: 1, spell: 0, rune: 15, grenade: 0 }), '12/Jun/2026'),
+  ...[
+    ['08:31:20', 4, 3, 'Ethereal Barrage'], ['08:32:16', 10, 11, 'Divine Barrage'],
+    ['08:32:37', 3, 3, 'Divine Barrage'], ['08:33:19', 9, 9, 'Divine Barrage'],
+    ['08:34:30', 2, 8, 'Divine Barrage'], ['08:35:14', 4, 3, 'Divine Barrage'],
+    ['08:35:34', 9, 8, 'Divine Caldera'], ['08:35:51', 2, 2, 'Ethereal Barrage'],
+    ['08:36:11', 8, 9, 'Ethereal Barrage', 8], ['08:36:20', 8, 8, 'Ethereal Barrage'],
+    ['08:37:26', 3, 2, 'Divine Barrage'], ['08:37:29', 4, 3, 'Ethereal Barrage'],
+    ['08:37:54', 10, 9, 'Ethereal Barrage'], ['08:39:22', 7, 7, 'Ethereal Barrage', 6],
+    ['08:39:51', 5, 5, 'Ethereal Barrage'], ['08:40:03', 8, 9, 'Divine Barrage'],
+    ['08:40:30', 2, 2, 'Divine Barrage'], ['08:40:36', 5, 6, 'Divine Barrage'],
+    ['08:40:43', 7, 8, 'Ethereal Barrage'],
+  ].map(([ts, arrow, spell, label, grenade = 0]) => C(`savage-unknown-level/rp weeper ${ts}`,
+    'rp weeper Server Log.txt', 'rp weeper Local Chat.txt', ts, turn => {
+      if (!grenade) return spellWithAaCheck(arrow, spell, label)(turn);
+      const c = counts(turn);
+      if (!(c.arrow === arrow && c.spell === spell && c.rune === 0 && c.grenade === grenade)) {
+        return `esperado A${arrow} S${spell} G${grenade}; got A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`;
+      }
+      const labelOf = kind => String(((turn.components || []).find(comp => comp.comp === kind) || {}).actionLabel || '-');
+      if (!labelOf('spell').includes(label)) return `esperado ${label}; got ${labelOf('spell')}`;
+      return labelOf('grenade').includes('Divine Grenade') ? null : `esperado Divine Grenade; got ${labelOf('grenade')}`;
+    }, '02/Dec/2026')),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
 ];
 

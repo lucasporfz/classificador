@@ -11,7 +11,7 @@
  */
 (function(root) {
   'use strict';
-  const VERSION = 'unified-3b67231ac813';
+  const VERSION = 'unified-4b0b43fd2bd1';
   const CUTOFF_KEY = 20260616;
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
   const ELEMENT_KEYS = {
@@ -882,6 +882,21 @@
     return null;
   }
 
+  function savageBlowLevelUnknown(hit, context) {
+    const setup = context && context.critSetup;
+    return !!(hit && hit.realCrit && hit.savageBlow && setup && !(setup.savageBonus > 0));
+  }
+  function reverseOverSavageLevels(hit, context, core, merge) {
+    const results = SAVAGE_BLOW_LEVELS.map(s => {
+      const scoped = Object.create(context);
+      scoped.critSetup = Object.assign({}, context.critSetup, { savageBonus: s });
+      return core(scoped);
+    });
+    const known = results.filter(r => r && r.known);
+    if (!known.length) return results[0];
+    return Object.freeze(Object.assign({}, known[0], merge(known), { critSetup: context.critSetup }));
+  }
+
   function criticalMultiplierForHit(hit, context) {
     if (!hit) return 1;
     // Onslaught Ã© +60% fixo sobre o dano, ADITIVO com o crÃ­tico (D-009a): num hit
@@ -1321,6 +1336,14 @@
   function elementalOriginalCandidates(hit, element, context, options) {
     const memo = hitReversalMemo(context);
     const kindId = REVERSAL_KIND_IDS[element];
+    if (savageBlowLevelUnknown(hit, context)) {
+      return reverseOverSavageLevels(hit, context, c => elementalOriginalCandidatesCore(hit, element, c, options), rs => {
+        const set = new Set();
+        for (const r of rs) for (const o of r.originals || []) set.add(o);
+        return { originals: Array.from(set).sort((a, b) => a - b) };
+      });
+    }
+
     if (!memo || !hit || kindId === undefined) return elementalOriginalCandidatesCore(hit, element, context, options);
     const terraBurstBonusMultiplier = options && options.terraBurstBonusMultiplier > 1 ? +options.terraBurstBonusMultiplier : 1;
     const key = hitReversalKey(hit, kindId, context, terraBurstBonusMultiplier);
@@ -1337,6 +1360,14 @@
 
   function physicalOriginalInterval(hit, context) {
     const memo = hitReversalMemo(context);
+    if (savageBlowLevelUnknown(hit, context)) {
+      return reverseOverSavageLevels(hit, context, c => physicalOriginalIntervalCore(hit, c), rs => {
+        const ivs = rs.map(r => r.interval).filter(Boolean);
+        if (!ivs.length) return { interval: null };
+        return { interval: [Math.min(...ivs.map(i => i[0])), Math.max(...ivs.map(i => i[1]))] };
+      });
+    }
+
     if (!memo || !hit) return physicalOriginalIntervalCore(hit, context);
     const key = hitReversalKey(hit, REVERSAL_KIND_IDS.physical, context, 1);
     if (key == null) return physicalOriginalIntervalCore(hit, context);
