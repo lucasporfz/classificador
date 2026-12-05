@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-1feb29508608';
+  const VERSION = 'unified-9f362162ea66';
   const CUTOFF_KEY = 20260616;
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
   const ELEMENT_KEYS = {
@@ -911,7 +911,7 @@
 
   function mobModsRegimeKey(context) {
     const dateKey = context && context.sessionDateKey;
-    if (!(dateKey >= CUTOFF_KEY)) return 'pre-2026-06-16';
+    if (dateKey > 0 && dateKey < CUTOFF_KEY) return 'pre-2026-06-16';
     const regimes = mobModsRegimeList(context) || [];
     for (const regime of regimes) {
       if (regime && regime.table && dateKey >= regime.from) return regime.key;

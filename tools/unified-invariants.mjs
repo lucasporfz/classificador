@@ -412,8 +412,8 @@ function setupViolations(result) {
 const POST_CUTOFF_REGIME_RE = /^post-\d{4}-\d{2}-\d{2}$/;
 
 function regimeViolations(result) {
-  if (!(result?.sessionDateKey > 0)) return [];
-  const preCutoff = result.sessionDateKey < 20260616;
+  if (!result || result.error) return [];
+  const preCutoff = result.sessionDateKey > 0 && result.sessionDateKey < 20260616;
   const regime = result.mobModsRegime?.id || result.mobModsRegime;
   const ok = preCutoff ? regime === 'pre-2026-06-16' : POST_CUTOFF_REGIME_RE.test(String(regime || ''));
   return ok
