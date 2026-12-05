@@ -17,6 +17,7 @@
     intersectSets,
     elementalStateKey,
     gravSanHitInWindow,
+    gravSanLeechFollowsDamage,
     tsToClock,
     leechValueToleranceForN,
     ELEMENTAL_CLUSTER_MAX_TOLERANCE,
@@ -1782,8 +1783,27 @@
     return result;
   }
 
+  function gravSanModeByCharmProof(block, turn, context) {
+    const proofs = context && context.gravSanSetup && context.gravSanSetup.charmProofs;
+    if (!proofs || !proofs.length || !turn) return true;
+    const seqsOf = hits => new Set((hits || []).map(h => h.seq));
+    const turnSeqs = seqsOf(turn.hits);
+    const owned = proofs.filter(p => turnSeqs.has(p.nextHitSeq));
+    const blockSeqs = seqsOf(block.hits);
+    const mine = owned.filter(p => blockSeqs.has(p.nextHitSeq));
+    if (mine.some(p => p.bonusSeen) && mine.some(p => !p.bonusSeen)) return 'conflict';
+    if (!owned.some(p => !p.bonusSeen)) return true;
+    if (!owned.some(p => p.bonusSeen)) return false;
+    return !mine.some(p => !p.bonusSeen);
+  }
+
   function computeBlockValidation(block, element, context, turn) {
-    const modes = gravSanModesForBlock(block, context);
+    let modes = gravSanModesForBlock(block, context);
+    if (modes.length === 2 && gravSanLeechFollowsDamage(context)) {
+      const mode = gravSanModeByCharmProof(block, turn, context);
+      if (mode === 'conflict') return { deterministic: { ok: false, reason: 'grav_san_charm_proof_conflict' }, leech: { ok: true, usable: false }, gravSanActive: null, gravSanTested: true, gravSanModeCandidates: [] };
+      modes = [mode];
+    }
     const results = [];
     for (const mode of modes) {
       const result = withGravSanBlockMode(context, block, mode, () => {
@@ -3087,6 +3107,7 @@
     blockValidationScoreForMode,
     compareBlockModeResult,
     validateBlockDeterministicAndLeechWithGravModes,
+    gravSanModeByCharmProof,
     computeBlockValidation,
     blockValidationKey,
     applyBlockResult,

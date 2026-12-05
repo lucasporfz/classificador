@@ -108,6 +108,7 @@
     isMainHit,
       gravSanHitInWindow,
     gravSanMultiplierAtTs,
+    gravSanLeechFollowsDamage,
     isKnightStanceKnownAt,
     knightStanceAtTs,
     knightStanceMultiplierAtTs,
@@ -913,9 +914,23 @@
           comparableCharmCount,
         };
       }
+      const hitSeqs = ((serverFacts && serverFacts.hits) || []).filter(isMainHit).map(h => h.seq).filter(Number.isFinite).sort((a, b) => a - b);
+      const charmProofs = gravSanLeechFollowsDamage(serverFacts)
+        ? evaluation.rows
+          .filter(row => !row.affectedEvents[0].killedTarget)
+          .map(row => {
+            const ev = row.affectedEvents[0];
+            const withBonus = Math.floor(row.controlDamage * best.multiplier + 1e-9);
+            const bonusSeen = row.affectedDamage === row.controlDamage ? false : row.affectedDamage === withBonus ? true : null;
+            const nextHitSeq = hitSeqs.find(seq => seq > ev.seq);
+            return bonusSeen == null || nextHitSeq == null ? null : { ts: ev.ts, mob: ev.mob, seq: ev.seq, nextHitSeq, dmg: row.affectedDamage, bonusSeen };
+          })
+          .filter(Boolean)
+        : [];
       return {
         bonus: best.bonus,
         multiplier: best.multiplier,
+        charmProofs,
         source: 'inferred_from_charm_damage_in_grav_san_windows',
         casts,
         windows,
@@ -923,6 +938,19 @@
         examples: best.examples,
         insideCharmCount: inside.length,
         comparableCharmCount,
+      };
+    }
+
+    if (gravSanLeechFollowsDamage(serverFacts)) {
+      return {
+        bonus: 0,
+        multiplier: 1,
+        source: 'utevo_grav_san_no_charm_witness_leech_follows_damage',
+        casts,
+        windows,
+        ranked: scores,
+        insideCharmCount: inside.length,
+        comparableCharmCount: 0,
       };
     }
 

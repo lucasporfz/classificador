@@ -42,6 +42,19 @@ multiplicador oculto do personagem aparece nele como um segundo nível exato. É
 canal do motor que mede perk sem depender de turno resolvido.
 _Avoid_: proc de charm (que é o evento), dano de charm (que é o número).
 
+**Tapete**:
+O campo do `utevo grav san` do Royal Paladin. Por 5 segundos depois do cast, ele sobe o dano
+mostrado em `+8%`, `+10%` ou `+12%` (um tamanho por sessão). Até 29/Nov/2026 ele não subia o
+leech; a partir de 30/Nov/2026 sobe, e o leech segue o dano mostrado (D-030a).
+_Avoid_: grav san (em texto para o usuário), buff.
+
+**Dono do charm**:
+O componente a que um proc de charm pertence: o do golpe seguinte ao charm na ordem do log.
+O charm vem antes do golpe que o gerou, e o golpe seguinte é sempre no mesmo mob. Mesmo
+segundo e mesmo mob não bastam para dizer o dono, porque vários ataques acertam o mesmo mob
+no mesmo segundo.
+_Avoid_: golpe do charm.
+
 **Omega**:
 Nome que este projeto deu a um perk de dano que o jogo não anota em lugar nenhum do
 server log: ele multiplica o dano por um fator fixo quando o alvo está com pouca vida.

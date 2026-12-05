@@ -22,6 +22,7 @@
     isMainHit,
     median,
     gravSanMultiplierAtTs,
+    gravSanLeechFollowsDamage,
     bestiaryClassMultiplierForHit,
     knightStanceMultiplierAtTs,
     isKnightStanceKnownAt,
@@ -70,7 +71,7 @@
         divisor *= damage.multiplier;
       }
     }
-    divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
+    if (!gravSanLeechFollowsDamage(context)) divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts);
     divisor *= bestiaryClassMultiplierForHit(hit, context);
     if (combatMasteryFactor > 1) divisor *= combatMasteryFactor;

@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-3934ab03e978';
+  const VERSION = 'unified-55236ceed61a';
   const CUTOFF_KEY = 20260616;
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
   const ELEMENT_KEYS = {
@@ -1399,6 +1399,13 @@
     return 1 + setup.bonus;
   }
 
+  const GRAV_SAN_LEECH_FOLLOWS_DAMAGE_KEY = 20261130;
+
+  function gravSanLeechFollowsDamage(context) {
+    const dateKey = context && context.sessionDateKey;
+    return dateKey > 0 && dateKey >= GRAV_SAN_LEECH_FOLLOWS_DAMAGE_KEY;
+  }
+
   const FIELD_SERIES_MIN_HITS = 3;
   const FIELD_LEVEL_MAX_RATIO = 0.10;
 
@@ -1523,6 +1530,7 @@
     FIELD_LEVEL_MAX_RATIO,
     gravSanHitInWindow,
     gravSanMultiplierAtTs,
+    gravSanLeechFollowsDamage,
     knightStanceAtTs,
     knightStanceMultiplierAtTs,
     knightStanceMultiplierForStance,
