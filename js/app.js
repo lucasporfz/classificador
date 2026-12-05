@@ -1749,6 +1749,7 @@ $('btnClassify').addEventListener('click', () => {
   const sv = $('clsServerInput').value.trim();
   const lc = $('clsLocalInput').value.trim();
   if (!sv || !lc) { $('clsStatus').textContent = t('cls_status_need_both'); return; }
+  if (UnifiedFormulas.sessionDateKey(sv) == null) { $('clsStatus').textContent = t('cls_status_missing_saved'); return; }
   clsRunClassification(sv, lc, res => {
     clsTurnView = null;
     clsSliceActive = false;
