@@ -1,8 +1,16 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
 const SERVER = 'logs/tom server log.txt';
 const LOCAL = 'logs/tom local chat.txt';
+const DATE_EQUIVALENT_TO_UNDATED = 'Wed Jul 01 12:41:30 2026';
+const withSavedLine = (file, channel) => ({
+  name: path.basename(file),
+  mimeType: 'text/plain',
+  buffer: Buffer.concat([Buffer.from(`Channel ${channel} saved ${DATE_EQUIVALENT_TO_UNDATED}
+`), fs.readFileSync(file)]),
+});
 
 let chromium;
 try {
@@ -33,8 +41,8 @@ page.on('pageerror', e => pageErrors.push(String(e)));
 page.on('console', m => { if (m.type() === 'error') pageErrors.push(m.text()); });
 
 await page.goto(url);
-await page.setInputFiles('#clsServerFileInput', path.resolve(SERVER));
-await page.setInputFiles('#clsLocalFileInput', path.resolve(LOCAL));
+await page.setInputFiles('#clsServerFileInput', withSavedLine(SERVER, 'Server Log'));
+await page.setInputFiles('#clsLocalFileInput', withSavedLine(LOCAL, 'Local Chat'));
 await page.waitForTimeout(700);
 await page.click('#btnClassify');
 await page.waitForSelector('#clsResults', { state: 'visible', timeout: 60000 });

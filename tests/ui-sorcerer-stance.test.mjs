@@ -1,5 +1,14 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+
+const DATE_EQUIVALENT_TO_UNDATED = 'Wed Jul 01 12:41:30 2026';
+const withSavedLine = (file, channel) => ({
+  name: path.basename(file),
+  mimeType: 'text/plain',
+  buffer: Buffer.concat([Buffer.from(`Channel ${channel} saved ${DATE_EQUIVALENT_TO_UNDATED}
+`), fs.readFileSync(file)]),
+});
 
 let chromium;
 try {
@@ -31,8 +40,8 @@ async function load(server, local) {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(url);
-  await page.setInputFiles('#clsServerFileInput', path.resolve(server));
-  await page.setInputFiles('#clsLocalFileInput', path.resolve(local));
+  await page.setInputFiles('#clsServerFileInput', typeof server === 'string' ? path.resolve(server) : server);
+  await page.setInputFiles('#clsLocalFileInput', typeof local === 'string' ? path.resolve(local) : local);
   await page.waitForTimeout(700);
   await page.click('#btnClassify');
   await page.waitForSelector('#clsResults', { state: 'visible', timeout: 120000 });
@@ -82,7 +91,7 @@ if (s.lostIndex >= 0) {
 }
 check('nenhum erro de página no sorcerer', sorc.errors.length === 0, sorc.errors.slice(0, 3).join(' | '));
 
-const knight = await load('logs/tom server log.txt', 'logs/tom local chat.txt');
+const knight = await load(withSavedLine('logs/tom server log.txt', 'Server Log'), withSavedLine('logs/tom local chat.txt', 'Local Chat'));
 const k = await knight.page.evaluate(() => {
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
   return {
