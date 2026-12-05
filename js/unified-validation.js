@@ -1797,12 +1797,23 @@
     return !mine.some(p => !p.bonusSeen);
   }
 
+  function gravSanModeByOwnCharmProof(block, context) {
+    const proofs = context && context.gravSanSetup && context.gravSanSetup.charmProofs;
+    if (!proofs || !proofs.length) return null;
+    const blockSeqs = new Set((block.hits || []).map(h => h.seq));
+    const mine = proofs.filter(p => blockSeqs.has(p.nextHitSeq));
+    const withBonus = mine.some(p => p.bonusSeen);
+    const withoutBonus = mine.some(p => !p.bonusSeen);
+    if (withBonus && withoutBonus) return 'conflict';
+    return withBonus ? true : withoutBonus ? false : null;
+  }
+
   function computeBlockValidation(block, element, context, turn) {
     let modes = gravSanModesForBlock(block, context);
-    if (modes.length === 2 && gravSanLeechFollowsDamage(context)) {
-      const mode = gravSanModeByCharmProof(block, turn, context);
+    if (modes.length === 2) {
+      const mode = gravSanLeechFollowsDamage(context) ? gravSanModeByCharmProof(block, turn, context) : gravSanModeByOwnCharmProof(block, context);
       if (mode === 'conflict') return { deterministic: { ok: false, reason: 'grav_san_charm_proof_conflict' }, leech: { ok: true, usable: false }, gravSanActive: null, gravSanTested: true, gravSanModeCandidates: [] };
-      modes = [mode];
+      if (mode != null) modes = [mode];
     }
     const results = [];
     for (const mode of modes) {

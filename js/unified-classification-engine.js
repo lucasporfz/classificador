@@ -915,18 +915,16 @@
         };
       }
       const hitSeqs = ((serverFacts && serverFacts.hits) || []).filter(isMainHit).map(h => h.seq).filter(Number.isFinite).sort((a, b) => a - b);
-      const charmProofs = gravSanLeechFollowsDamage(serverFacts)
-        ? evaluation.rows
-          .filter(row => !row.affectedEvents[0].killedTarget)
-          .map(row => {
-            const ev = row.affectedEvents[0];
-            const withBonus = Math.floor(row.controlDamage * best.multiplier + 1e-9);
-            const bonusSeen = row.affectedDamage === row.controlDamage ? false : row.affectedDamage === withBonus ? true : null;
-            const nextHitSeq = hitSeqs.find(seq => seq > ev.seq);
-            return bonusSeen == null || nextHitSeq == null ? null : { ts: ev.ts, mob: ev.mob, seq: ev.seq, nextHitSeq, dmg: row.affectedDamage, bonusSeen };
-          })
-          .filter(Boolean)
-        : [];
+      const charmProofs = evaluation.rows
+        .filter(row => !row.affectedEvents[0].killedTarget)
+        .map(row => {
+          const ev = row.affectedEvents[0];
+          const withBonus = Math.floor(row.controlDamage * best.multiplier + 1e-9);
+          const bonusSeen = row.affectedDamage === row.controlDamage ? false : row.affectedDamage === withBonus ? true : null;
+          const nextHitSeq = hitSeqs.find(seq => seq > ev.seq);
+          return bonusSeen == null || nextHitSeq == null ? null : { ts: ev.ts, mob: ev.mob, seq: ev.seq, nextHitSeq, dmg: row.affectedDamage, bonusSeen };
+        })
+        .filter(Boolean);
       return {
         bonus: best.bonus,
         multiplier: best.multiplier,

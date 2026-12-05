@@ -64,7 +64,7 @@ const damage = result.bountyTalismanSetup.damage;
 assert.equal(damage.source, 'frozen_deterministic_component_original');
 assert.equal(damage.level, 25);
 assert.equal(damage.contradictions, 0);
-assert.equal(damage.evidenceCount, 40, 'nivel 25 com 40 encaixes sob ROUND e sem componentes criticos');
+assert.equal(damage.evidenceCount, 41, 'nivel 25 com 41 encaixes sob ROUND e sem componentes criticos; o 41o vem do AA de 18:31:26, que fica com os 9 golpes das :26 (D-030b)');
 for (const row of damage.ranked) {
   for (const example of row.examples || []) {
     assert.ok(!(example.turn === '18:34:05'), 'o componente critico de 18:34:05 nao pode votar');
