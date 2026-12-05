@@ -12,8 +12,6 @@ const OUT_PATH = path.resolve(ROOT, argValue('--out') || path.join('reports', 'u
 
 const read = file => fs.readFileSync(file, 'utf8');
 
-// Split por porção (`Channel … saved`) para inferência de crit/leech por-porção — evita
-// contaminação cross-porção que aparecia ao passar o arquivo inteiro num stream só.
 const MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Sept: 9, Oct: 10, Nov: 11, Dec: 12 };
 function splitSessions(text) {
   const headerRe = /^Channel .+ saved /;
@@ -55,9 +53,6 @@ const clock = ts => {
   return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
 };
 
-// Descoberto de logs/ (ver tools/fixture-pairs.mjs): par novo na pasta entra sozinho,
-// par removido some sozinho. Não voltar a hardcodar a lista aqui. Os rótulos antigos
-// (`bastion`, `rp pack`, `uhax 2`, `serverlog6`…) seguem estáveis via LABEL_OVERRIDES lá.
 const PAIRS = discoverFixturePairs({ logDir: LOG_DIR }).map(p => [p.label, p.server, p.local]);
 
 function loadEngine() {
@@ -169,14 +164,10 @@ function topRejectedCandidates(turn, limit = 8) {
 function sessionMatchesWindowDate(pair, windowFilter) {
   if (!windowFilter || !windowFilter.date) return true;
   const sd = parseSessionDate(pair.sv);
-  if (!sd) return true; // sem cabeçalho (fixture de sessão única) — não dá pra descartar por data
+  if (!sd) return true;
   return sd.year === windowFilter.date.year && sd.month === windowFilter.date.month && sd.day === windowFilter.date.day;
 }
 
-// D-016: sessões >= 16/Jun/2026 usam js/mob-element-mods-post-2026-06-16.js. Decisão do
-// usuário em 12/Jul/2026: escopo de investigação (--post-cutoff-only) restrito a essas
-// sessões — pré-cutoff tinha uma mecânica de bônus de leech que não existe mais no jogo
-// atual, então gastar energia validando contradições de leech ali não compensa.
 const CUTOFF = { year: 2026, month: 6, day: 16 };
 function isPostCutoffSession(sv) {
   const sd = parseSessionDate(sv);
@@ -186,21 +177,11 @@ function isPostCutoffSession(sv) {
   return sd.day >= CUTOFF.day;
 }
 
-// As exclusões vivem em DOIS níveis, e eles não se misturam:
-//
-// - Nível CORPUS (`CORPUS_EXCLUSIONS`, em tools/unified-corpus.mjs): o par/sessão não é
-//   classificado por ferramenta nenhuma. É o catálogo canônico, citado por
-//   docs/CLASSIFICATION_RULES.md e pelo hash de identidade do dump. Este relatório o
-//   CONSOME em vez de manter uma cópia própria — a cópia divergia (deixava `drome` inteiro
-//   entrar aqui e sair do dump, inflando o total em 25 turnos que são duplicata de bakra).
-// - Nível ESCOPO DE INVESTIGAÇÃO (abaixo): a sessão/turno É classificada, mas seus
-//   `unresolved` não contam como pendência acionável. Não entra em `CORPUS_EXCLUSIONS`
-//   porque isso apagaria a sessão do dump aceito, perdendo classificações válidas.
 function isCorpusExcludedSession(serverName, sv) {
   const sd = parseSessionDate(sv);
   return CORPUS_EXCLUSIONS.some(exclusion => {
     if (exclusion.server !== serverName) return false;
-    if (exclusion.year == null) return true; // arquivo inteiro
+    if (exclusion.year == null) return true;
     return !!sd
       && exclusion.year === sd.year
       && exclusion.month === sd.month
@@ -209,23 +190,12 @@ function isCorpusExcludedSession(serverName, sv) {
   });
 }
 
-// ESCOPO DE INVESTIGAÇÃO. A sessão `mazzerinbarrage` salva 28/Jun/2026 23:02:16 tem
-// múltiplos setups de leech dentro da MESMA sessão (troca de arma no meio da caçada) —
-// confirmado por revisão manual do usuário em 12/Jul/2026. A inferência de leech do motor é
-// única por sessão (C-006); detectar múltiplos setups intra-sessão é fora de escopo (já
-// difícil o suficiente com um só). Pulada incondicionalmente, não só sob
-// --post-cutoff-only; o total de sessões puladas aparece no cabeçalho do relatório.
 function isKnownMultiLeechSetupSession(label, sv) {
   if (label !== 'mazzerinbarrage') return false;
   const sd = parseSessionDate(sv);
   return !!sd && sd.year === 2026 && sd.month === 6 && sd.day === 28;
 }
 
-// Turnos com comportamento conhecido e escolhido não trabalhar (docs/CLASSIFICATION_RULES.md,
-// D-010c-nota): `active elemental amplification` está bugada no jogo (pierce 0%), mas a spec
-// modela 0,16 de propósito. Isso só quebra reconstrução holy de mob resistente + amplification.
-// Decisão do usuário (13/Jul/2026): não modelar (sem regra por data pré/pós), marcar como
-// conhecido. Chave: `label|YYYY-MM-DD|HH:MM:SS`.
 const KNOWN_ACCEPTED_UNRESOLVED = new Set([
   'mrowdy 2|2026-06-11|17:19:16',
   'mazzerinbarrage|2026-07-09|01:25:57',
@@ -238,17 +208,6 @@ function isKnownAcceptedUnresolved(label, sv, ts) {
   return KNOWN_ACCEPTED_UNRESOLVED.has(key);
 }
 
-// REVOGADO. A decisão do usuário de 19/Jul/2026 tirava do escopo de investigação todo turno
-// sem classificação cuja causa fosse leech no regime PRÉ-cutoff ("a mecânica de bônus de leech
-// daquele regime não existe mais no jogo, não há o que corrigir"). Ela foi revogada em
-// 11/Ago/2026 e a família foi de fato fechada em 12/Ago/2026 por `S-014f` (o problema era o
-// VETO por leech em turno de boss, não a mecânica extinta): 246 -> 52 turnos sem classificação.
-// Manter o filtro ligado por padrão escondia, sem flag nenhuma, metade do resíduo restante.
-//
-// O que sobrou é só CONTAGEM: os turnos entram normalmente na pendência acionável, e a coluna
-// diz quantos deles são dessa causa nesse regime — útil porque é onde mora a maior parte do
-// resíduo. Nada é excluído aqui, e não existe mais flag de opt-in/opt-out (`--post-cutoff-only`
-// continua existindo, e é outra coisa: derruba TODO o pré-cutoff, leech ou não).
 const LEECH_CAUSED_CATEGORIES = new Set([
   'unresolved_by_leech_contradiction',
   'unresolved_by_missing_leech_setup',
@@ -263,8 +222,6 @@ function runPair(ctx, label, serverName, localName, windowFilter, postCutoffOnly
   if (!fs.existsSync(serverPath) || !fs.existsSync(localPath)) {
     return { label, serverName, localName, missing: true, turns: [] };
   }
-  // Classifica CADA porção separadamente (crit/leech por-porção); agrega os turnos
-  // sem classificação de todas as porções.
   const pairs = sessionsOf(read(serverPath), read(localPath));
   const opts = {
     mobModsPre: ctx.MOB_ELEMENT_MODS,
@@ -276,8 +233,6 @@ function runPair(ctx, label, serverName, localName, windowFilter, postCutoffOnly
   const allUnresolved = [];
   let version, status = 'resolved', totalTurns = 0, goldObs = 0, leechSetup = null, lastError = null, knownAccepted = 0, preCutoffLeech = 0, partialEdge = 0, scopeSkippedSessions = 0;
   pairs.forEach((pair, sessionIndex) => {
-    // Pula sessões de data diferente da janela pedida — evita classificar sessões
-    // que já sabemos que não vão contribuir com nenhum turno filtrado.
     if (!sessionMatchesWindowDate(pair, windowFilter)) return;
     if (postCutoffOnly && !isPostCutoffSession(pair.sv)) return;
     if (isCorpusExcludedSession(serverName, pair.sv)) return;
@@ -291,13 +246,10 @@ function runPair(ctx, label, serverName, localName, windowFilter, postCutoffOnly
     leechSetup = result.leechSetup || leechSetup;
     for (const t of (result.turns || [])) {
       if (windowFilter && (t.ts < windowFilter.start || t.ts > windowFilter.end)) continue;
-      // T-007/A-009: turno parcial sem evidência fica FORA da contagem de sem classificação
-      // por regra — mas contado, não pulado em silêncio. Sem esta coluna a categoria some
-      // da fotografia e o bruto observado não fecha com o dump.
       if (t && t.partialEdgeMissingEvidence) { partialEdge++; continue; }
       if (isKnownAcceptedUnresolved(label, pair.sv, t.ts)) { knownAccepted++; continue; }
       if (t.status === 'unresolved' || (t.components || []).some(c => c.comp === 'unresolved')) {
-        if (isPreCutoffLeech(t, pair.sv)) preCutoffLeech++; // só conta; não exclui (ver acima)
+        if (isPreCutoffLeech(t, pair.sv)) preCutoffLeech++;
         t.sessionIndex = sessionIndex;
         allUnresolved.push(t);
       }
@@ -444,9 +396,6 @@ if ((onlyPair || onlyPairs) && !selectedPairs.length) {
   process.exit(2);
 }
 
-// --window "HH:MM(:SS)-HH:MM(:SS)" ou "DD/Mon/YYYY HH:MM(:SS)-HH:MM(:SS)" — filtra os
-// turnos sem classificação pra uma janela de horário (e opcionalmente uma data de sessão),
-// em vez de precisar mapear janela->sessionIndex manualmente depois com um script à parte.
 const windowArgIndex = process.argv.indexOf('--window');
 const windowArg = windowArgIndex >= 0 ? String(process.argv[windowArgIndex + 1] || '') : '';
 let windowFilter = null;

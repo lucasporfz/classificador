@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-// diag-changed-turns.mjs — dado um diff entre dois dumps de tools/dump-unified.mjs
-// (baseline vs depois de uma mudança), extrai automaticamente quais (fixture, sessão,
-// turno) mudaram e imprime o detalhe hit-a-hit completo de cada um: dano original
-// físico E holy, leech de vida/mana observado por hit com N_leech aceito e o esperado
-// nesse N, e o setup global da sessão (leech base%, minor charms, BM on/off + pierce%,
-// bônus de utevo grav san, crit multiplier por componente).
-//
-// Substitui escrever um script de scratchpad do zero toda vez que uma mudança no motor
-// afeta turnos fora do alvo original e precisa de revisão turno a turno (Fase 4 da
-// skill classifier-turn-fix).
-//
-// Uso:
-//   node tools/dump-unified.mjs > baseline.txt          # antes da mudança
-//   # ...aplica a mudança...
-//   node tools/dump-unified.mjs > after.txt              # depois da mudança
-//   diff baseline.txt after.txt > diff.txt
-//   node tools/diag-changed-turns.mjs --diff diff.txt > depois-detalhado.txt
-//   node tools/diag-changed-turns.mjs --diff diff.txt --engine-root <copia-do-antes> > antes-detalhado.txt
-//
-// Por padrão o script roda contra o código ATUALMENTE no disco. Para o "antes" sem
-// git stash, aponte o motor para uma cópia: `--engine-root <dir>` carrega `<dir>/js/...`
-// (os logs continuam os deste repositório).
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import process from 'node:process';
 import { UnifiedCorpus } from './unified-corpus.mjs';
 const engineRootIndex = process.argv.indexOf('--engine-root');
@@ -42,13 +20,6 @@ function freshCtx() {
 const fmt = s => `${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor((s%3600)/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
 const pct = v => v == null ? '-' : `${(v*100).toFixed(2)}%`;
 
-// svFileName -> lcFileName, pra resolver o nome de arquivo que aparece nas linhas do
-// diff de volta no par de logs certo. Descoberto pela mesma abstração canônica do
-// dump, incluindo pareamento, normalização dos índices e exclusões do corpus.
-// A lista hardcoded anterior estava atrás do corpus (sem `uhax 3`, `serverlog6..9`,
-// `monk 2`, `kim`, `death echo`, `dlc ms`...) e o efeito era SILENCIOSO: turnos desses
-// fixtures apareciam no diff mas eram pulados pelo `continue` do loop, produzindo um
-// review incompleto sem nenhum aviso. Não voltar a hardcodar.
 const logDirIndex = process.argv.indexOf('--log-dir');
 const corpus = new UnifiedCorpus({ cacheEnabled: false, persistentCacheDir: null,
   ...(logDirIndex >= 0 ? { root: process.cwd(), logDir: process.argv[logDirIndex + 1] } : {}) });
@@ -56,14 +27,9 @@ const PAIRS_BY_SV = Object.fromEntries(
   corpus.discoverPairs().map(p => [p.server, p.local])
 );
 
-// Parseia linhas no formato que dump-unified.mjs emite:
-// "<svFileName> S<N> ts=<ts> st=..." (aparecem em ambos os lados '<'/'>' de um diff -u
-// ou git diff; aceitamos as variantes <, >, + e -, além de listas simples sem
-// prefixo. Quando há ao menos um alvo prefixado, linhas sem prefixo são contexto
-// do diff e não representam turnos alterados.
 const LINE_RE = /^([<>+-]?)\s*(.+?\.txt) S(\d+) ts=(\d+) st=/;
 function parseDiffTargets(diffText) {
-  const targets = new Map(); // svFileName -> Map(sessionIndex -> Set(ts))
+  const targets = new Map();
   const lines = diffText.split(/\r?\n/);
   const hasPrefixedTargets = lines.some(line => {
     const match = LINE_RE.exec(line);

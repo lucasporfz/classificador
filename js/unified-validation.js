@@ -1661,9 +1661,6 @@
     if (A.leechOk !== B.leechOk) return B.leechOk - A.leechOk;
     if (A.leechContradictions !== B.leechContradictions) return A.leechContradictions - B.leechContradictions;
     if (A.cappedLow !== B.cappedLow) return A.cappedLow - B.cappedLow;
-    // Preferir sem buff em empate real dentro da janela do cast. Isso evita aplicar
-    // utevo grav san a hits que ocorreram antes de o personagem efetivamente ganhar
-    // o tapete, especialmente no mesmo segundo do cast.
     if (a.gravSanActive !== b.gravSanActive) {
       if (a.gravSanActive === false) return -1;
       if (b.gravSanActive === false) return 1;
