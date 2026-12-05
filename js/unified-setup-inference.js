@@ -1775,7 +1775,7 @@
       const altOnly = collectPhysicalBlocks(altResult).filter(b => !seen.has(bmProbeBlockKey(b)));
       blocks = altOnly.concat(baseBlocks);
     }
-    const probeBlocks = blocks.slice(0, 200);
+    const probeBlocks = blocks;
     if (probeBlocks.length < 2) {
       return { probeBlockCount: probeBlocks.length, candidates: [], source: 'insufficient_physical_cross_mob_probe_blocks' };
     }
@@ -1800,7 +1800,7 @@
       const altOnly = collectHolyBlocks(altResult).filter(b => !seen.has(bmProbeBlockKey(b)));
       blocks = altOnly.concat(baseBlocks);
     }
-    const probeBlocks = blocks.slice(0, 40);
+    const probeBlocks = blocks;
     if (probeBlocks.length < 2) {
       return { probeBlockCount: probeBlocks.length, candidates: [], source: 'insufficient_holy_cross_mob_probe_blocks' };
     }

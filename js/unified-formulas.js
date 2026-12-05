@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-55236ceed61a';
+  const VERSION = 'unified-1feb29508608';
   const CUTOFF_KEY = 20260616;
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
   const ELEMENT_KEYS = {
