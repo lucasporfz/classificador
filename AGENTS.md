@@ -104,13 +104,9 @@ das sessões e das opções; cache nunca substitui dump ou gabarito.
 foram removidos (nao tinham logica propria: eram `subprocess.run(["node", ...])`
 sobre estes mesmos alvos, e cobriam a menos que o runner atual). Falhas
 pré-existentes devem ser medidas antes da mudança e comparadas depois dela.
-O último baseline documentado pelo Claude, em **01/Set/2026**, registra **41/46
-alvos OK**, gabarito **217/217**, invariantes **39/40 fixtures limpos** e dump com
-**19.983 turnos em 40 pares**. As cinco falhas registradas são: invariantes em
-`bakradrone 09:57:20` (limite de S-014f), `experimental-ui-parity`,
-`mob-element-regime`, `unified-grav-san-ratio-witness` e
-`unified-spiritual-outburst-multistage`. Estes números são históricos, não uma
-medição atual. O achado antigo de `ms boss 22:20:35` não substitui esse baseline.
+As falhas pré-existentes aceitas hoje estão em `tools/known-failures.json`; o
+histórico de baselines e medições de cada change está em
+`docs/history/medicoes-e-baselines.md`.
 Não alterar classificação nem afrouxar invariantes para esconder falhas.
 
 A cobertura inclui todas as sessões de todos os pares, nos dois regimes

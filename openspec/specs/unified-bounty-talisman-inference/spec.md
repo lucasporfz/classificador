@@ -176,22 +176,23 @@ If the charm witness cannot resolve Damage, every fallback SHALL use only eviden
 
 ### Requirement: Bounty Life SHALL be inferred only after Damage
 
-The engine SHALL fix or preserve unknown Bounty Damage before evaluating Bounty Life. With Damage known, it SHALL normalize marked damage and jointly evaluate base Life Leech, per-mob Vampiric Embrace, and the official Bounty Life grid. A Damage level SHALL NOT imply a Life level. When the Vampiric Embrace candidate mob also carries the Bounty mark, the charm SHALL be scored only from that mob's unmarked hits; if they cannot discriminate the charm, Bounty Life SHALL remain `unknown`.
+The engine SHALL fix or preserve unknown Bounty Damage before evaluating Bounty Life. With Damage known, it SHALL normalize marked damage and jointly evaluate base Life Leech, per-mob Vampiric Embrace, and the official Bounty Life grid, combining them additively as defined by D-022b. A Damage level SHALL NOT imply a Life level. When the Vampiric Embrace candidate mob also carries the Bounty mark, the charm SHALL be scored only from that mob's unmarked hits; if they cannot discriminate the charm, Bounty Life SHALL remain `unknown`.
 
 #### Scenario: Uhax 3 S1 resolves independent levels
 
 - **GIVEN** primary Damage witnesses select level 26
 - **AND** four independent unit AAs observe `(damage, life)` as
   `(155,47)`, `(246,75)`, `(136,42)`, and `(218,66)`
-- **WHEN** damage is normalized and Life candidates 14, 15, and 16 are scored
-- **THEN** level 15 is the unique candidate reproducing all four observations
-- **AND** the session setup records Damage level 26 and Life level 15
+- **AND** base Life Leech is `0,31` and `walking pillar` has no minor charm
+- **WHEN** damage is normalized to `CEIL(damage / 1,1275)` and Life candidates are scored additively
+- **THEN** level 1 (`+3%`, effective rate `0,34`) is the unique candidate reproducing all four observations
+- **AND** the session setup records Damage level 26 and Life level 1
 
 #### Scenario: Session without Bounty does not inherit levels
 
 - **GIVEN** another session has no observed Bounty suffix
 - **WHEN** its setup is built
-- **THEN** it does not inherit level 26 or level 15 from `uhax 3` S1
+- **THEN** it does not inherit level 26 or level 1 from `uhax 3` S1
 
 #### Scenario: Unknown Damage keeps Life unknown
 
@@ -215,8 +216,12 @@ The engine SHALL fix or preserve unknown Bounty Damage before evaluating Bounty 
 
 Known Bounty Damage SHALL normalize only hits carrying the observed Bounty
 mark. Known Bounty Life SHALL augment only those same marked hits, but SHALL use
-its independently inferred level. EW, Prey, GravSan, base leech, and minor
-charms SHALL remain separate terms.
+its independently inferred level. The Bounty Life bonus SHALL be **added** to the
+hit's Life Leech rate after the base and the eventual Vampiric Embrace, before
+`areaFactor(N_leech)` and the `CEIL`s:
+`lifeLeechEfetivo = lifeBase + vampiricBonus(mob) + bountyLifeBonus`. It SHALL NOT
+multiply the base or the charm. EW, Prey, GravSan, base leech, and minor charms
+SHALL remain separate terms.
 
 #### Scenario: Damage level 26 reproduces both charm strata
 
@@ -226,14 +231,23 @@ charms SHALL remain separate terms.
 - **AND** 2161 maps to displayed 2436 with EW
 - **AND** unmarked hits receive no Bounty multiplier
 
-#### Scenario: Life level 15 reproduces unit and area evidence
+#### Scenario: Life level 1 reproduces unit evidence
 
-- **GIVEN** Damage level 26 and Life level 15 are known
-- **WHEN** Bounty Life is evaluated
+- **GIVEN** Damage level 26 and Life level 1 are known
+- **WHEN** Bounty Life is evaluated additively
 - **THEN** the four unit AAs reproduce 47, 75, 42, and 66 exactly
-- **AND** the `13:39:15` Terra Wave with independently known `N=7` reproduces
-  Life 111
 - **AND** its Mana channel remains unchanged
+
+#### Scenario: Known Life level 0 on drone bounty fits the additive form
+
+- **GIVEN** `drone bounty` S0 with Life Leech `0,50`, Mana Leech `0,1625`,
+  Vampiric Embrace `+3,2%` on `converter`, Damage level 25, and Bounty Life
+  level 0 (`+2,5%`, user-reported)
+- **WHEN** marked `converter` hits with life and mana lines are evaluated, with
+  `N_leech` taken from the mana line
+- **THEN** the additive rate `0,557` reproduces the life of at least 280 of 421 hits
+  (53 of 73 with `N_leech <= 4`)
+- **AND** the multiplicative rate `0,5453` reproduces at most 22 of 421 (0 of 73)
 
 #### Scenario: EW Mana remains a separate capped-low observation
 

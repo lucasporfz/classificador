@@ -28,3 +28,7 @@ openspec/
 reports/
 turnos-afetados-fix-grenade.txt
 _verify_tmp/
+
+# Segredos locais (chave service role da Supabase etc.)
+.env.local
+logs-ranking/
