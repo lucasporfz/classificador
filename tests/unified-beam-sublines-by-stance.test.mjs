@@ -6,14 +6,8 @@ import path from 'node:path';
 
 import { createUnifiedContext, splitSessions, pairSessions } from '../tools/unified-corpus.mjs';
 
-// Change B (`model-sorcerer-beam-sublines`): sub-linhas do beam de sorcerer (M-035, M-035b).
-// Os esperados vem do log e da regra (tabela da Fase 1 e turn stories do design), nunca da
-// saida do motor. Rotulos comparados como texto: arrays que saem do `vm` tem prototype de
-// outro realm.
-
 const ROOT = process.cwd();
 
-// --- Turnos reais, com as MESMAS opcoes da UI ---------------------------------------------
 const engine = createUnifiedContext(ROOT);
 const sessionCache = new Map();
 function session(server, local, index) {
@@ -63,7 +57,6 @@ function anyBeamSide(turn) {
   return (turn.components || []).some(c => (c.hits || []).some(h => h.beamSide));
 }
 
-// M-035b: todo overkill provado cai no nivel do dano real dele.
 test('M-035b: aquatic S2 13:05:51 poe o 763 OK no central pelo leech dos 4394', () => {
   const labels = beamLabels(turnAt(AQ(2), '13:05:51'));
   assert.equal(labels.central, '763 OK, 4394, 4394');
@@ -89,9 +82,6 @@ test('M-035b: aquatic S0 10:44:32 tem o 588 OK no central (mana do raider 3004)'
   assert.ok(labels.central.split(', ').includes('588 OK'), `central: ${labels.central}`);
 });
 
-// M-035, leech esparso na sub-linha: >=1 confirmacao e 0 contradicao valem como na spell concreta.
-// fire: central source 2420 -> original 2143; laterais -> 1869; 1869/2143 = 0,8721
-// = 0,70 x 1,42 / 1,14 (stage 3, lateral com 3+ alvos e central com 1).
 const DLC = index => session('dlc ms Server Log.txt', 'dlc ms Local Chat.txt', index);
 test('M-035 leech esparso: dlc ms S0 21:44:27 valida em fire, stage 3, com o leech esparso do lateral', () => {
   const turn = turnAt(DLC(0), '21:44:27');
@@ -106,14 +96,11 @@ test('M-035 leech esparso: dlc ms S0 21:44:27 valida em fire, stage 3, com o lee
   assert.equal(labels.side, '2111, 2111, 2856, 2865, 2865');
 });
 
-// M-035 + M-043: o elemento do beam vem da ordem da maquina de conversao, nao do menor
-// desvio da fracao. `arm`/`rearm` -> estancia; `converted` -> estancia primeiro.
 const DE = () => session('death echo server log.txt', 'death echo local chat.txt', 0);
 function beamOf(turn) {
   return (turn.components || []).find(c => c.comp === 'spell').deterministic || {};
 }
 const ELEMENT_CASES = [
-  // [nome, sessao, relogio, elemento, stage, central, side]
   ['alumnishocks 2 18:30:18 (arm, energy)', AL2, '18:30:18', 'energy', 1, '1320', '121 OK, 389, 389'],
   ['aquatic S2 13:05:51 (arm, energy)', () => AQ(2), '13:05:51', 'energy', 3, '763 OK, 4394, 4394', '2376 OK, 2509, 2606, 2606, 3077, 3077'],
   ['death echo 11:06:22 (rearm, death)', DE, '11:06:22', 'death', 3, '504 OK, 1700, 1805', '1189, 1263, 1263, 1263, 1263'],
@@ -133,8 +120,6 @@ for (const [name, source, clock, element, stage, central, side] of ELEMENT_CASES
   });
 }
 
-// M-035b forma A: as ancoras formam UM nivel so e sao todas laterais; o central so aparece
-// em overkill, com o nivel pelo dano real provado. alumnishocks 2 S0, energy, stage 1.
 const FORM_A_CASES = [
   ['18:26:16', 'A1 S6 R0 G0', '175 OK', '91 OK, 653, 653, 684, 684', 0.2955],
   ['18:31:29', 'A1 S6 R0 G0', '1560 OK, 1622 OK', '445, 445, 466, 466'],
@@ -154,7 +139,6 @@ for (const [clock, shape, central, side, fraction] of FORM_A_CASES) {
     assert.equal(beamResult.beam && beamResult.ok, true, `bloco final: ${beamResult.reason}`);
     assert.equal(beamResult.beamElement, 'energy');
     assert.equal(beamResult.beamMasteryStage, 1);
-    // 0,25 x 1,30 / 1,10 = 0,2955 (stage 1, lateral com 3+ alvos, central com 1).
     if (fraction != null) assert.ok(Math.abs(beamResult.beamExpectedFraction - fraction) < 0.0005, `fracao ${beamResult.beamExpectedFraction}`);
     const labels = beamLabels(turn);
     assert.equal(labels.central, central);
@@ -169,7 +153,6 @@ test('M-035b forma E: alumnishocks 2 18:31:58 fica sem sub-linha (o 361 OK tem o
   assert.equal(anyBeamSide(turn), false);
 });
 
-// M-035b (piso): o dano exibido e o leech so subestimam o dano real; o piso exclui sub-linhas.
 test('M-035b piso: kim 16:15:34 tem o 1856 OK no central (o dano exibido ja passa do lateral)', () => {
   const labels = beamLabels(turnAt(KIM(), '16:15:34'));
   assert.ok(labels.central.split(', ').includes('1856 OK'), `central: ${labels.central}`);
@@ -180,7 +163,6 @@ test('M-035b piso: dlc ms S1 21:53:29 nao poe o 1971 OK no lateral (a mana ja im
   assert.ok(!labels.side.split(', ').includes('1971 OK'), `side: ${labels.side}`);
 });
 
-// M-035b (N com o hit virtual, S-014e): o lateral tem 8 hits visiveis e um charm-kill.
 test('M-035b virtual: dlc ms S0 21:37:37 continua beam em fire, stage 3, A0 + Great Death Beam 11', () => {
   const turn = turnAt(DLC(0), '21:37:37');
   assert.equal(counts(turn), 'A0 S11 R0 G0');
@@ -190,7 +172,6 @@ test('M-035b virtual: dlc ms S0 21:37:37 continua beam em fire, stage 3, A0 + Gr
   assert.equal(beamResult.beamMasteryStage, 3);
 });
 
-// M-035b (estado): ancoras nao-criticas e overkills criticos com Low Blow nao se comparam.
 test('M-035b estado: aquatic S0 10:44:52 continua beam em energy, stage 3', () => {
   const beamResult = beamOf(turnAt(AQ(0), '10:44:52'));
   assert.equal(beamResult.beam && beamResult.ok, true, `bloco final: ${beamResult.reason}`);
@@ -198,10 +179,6 @@ test('M-035b estado: aquatic S0 10:44:52 continua beam em energy, stage 3', () =
   assert.equal(beamResult.beamMasteryStage, 3);
 });
 
-// Decisao 3 da Fase 3: ambiguidade real, o overkill fica sem rotulo. O `darklight matter 6432` de
-// seq 74 tem `You lose` antes da XP (D-011a, emenda de 24/Out/2026, fix-xp-attribution-across-mobs):
-// nao e overkill e vai ao lateral com o gemeo 6432 de seq 63 do mesmo cast (mesmo mob, estado e
-// dano). Esperado novo aprovado pelo usuario no gate da Fase 3 da change (24/Out/2026, pergunta 6).
 test('M-035b: dlc ms S0 21:35:10 deixa 2990 OK sem rotulo e os dois 6432 no lateral', () => {
   const labels = beamLabels(turnAt(DLC(0), '21:35:10'));
   const none = labels.none.split(', ');
@@ -209,21 +186,16 @@ test('M-035b: dlc ms S0 21:35:10 deixa 2990 OK sem rotulo e os dois 6432 no late
   assert.equal(labels.side.split(', ').filter(tok => tok === '6432').length, 2, `lateral: ${labels.side}`);
 });
 
-// Decisao 6 (Fase 4): na forma A, overkill com leech sem prova nao pode ser central.
 test('M-035b forma A: dlc ms S0 21:42:47 fica sem sub-linha (2950 OK tem leech e nao tem prova)', () => {
   const turn = turnAt(DLC(0), '21:42:47');
   assert.equal(counts(turn), 'A0 S10 R0 G0');
   assert.equal(anyBeamSide(turn), false);
 });
 
-// Colaterais aprovados no gate humano da Fase 4 (27/Set/2026) que fixam comportamento normativo.
 const COLLATERAL_LABELS = [
-  // [nome, sessao, relogio, hits que TEM de estar no central, hits que TEM de estar no lateral]
   ['kim 16:25:08: o 1923 OK vai ao central pelo leech dele', KIM, '16:25:08', ['1923 OK'], ['1961 OK']],
   ['dlc ms S0 21:36:07: o 4400 OK vai ao central', () => DLC(0), '21:36:07', ['4400 OK'], []],
   ['dlc ms S1 21:52:37: o piso do 6144 OK passa do lateral 2055', () => DLC(1), '21:52:37', ['6144 OK'], []],
-  // O `bloodjaw 2660` (seq 4621) tem `You lose 636` antes da XP: nao e overkill (D-011a, emenda de
-  // 24/Out/2026) e continua no lateral (aprovado no gate da Fase 3 da change, pergunta 6).
   ['dlc ms S1 21:58:41: o piso do 3599 OK (3666) passa do lateral 2709', () => DLC(1), '21:58:41', ['3599 OK'], ['2660']],
 ];
 for (const [name, source, clock, centralHas, sideHas] of COLLATERAL_LABELS) {
@@ -251,9 +223,6 @@ test('M-035b colateral: dlc ms S0 21:36:36 fecha pela forma A em fire, stage 3, 
   assert.equal(beamLabels(turn).central, '371 OK, 4593 OK');
 });
 
-// M-035: o stage da Beam Mastery e fato do personagem, um so na sessao, pela unanimidade dos
-// beams discriminantes da passada sem leech. Alumni Shocks e stage 1; os outros sorcerers do
-// corpus, stage 3; pre-cutoff nao tem beam validado e fica desconhecido.
 const AL1 = () => session('alumnishocks server log.txt', 'alumnishocks localchat.txt', 0);
 const STAGE_CASES = [
   ['alumnishocks S0', AL1, 1, 5],
@@ -273,7 +242,6 @@ for (const [name, source, stage, discriminating] of STAGE_CASES) {
     const evidence = result.beamMasteryStageEvidence || {};
     assert.equal(Array.from(evidence.stages || []).join(','), String(stage));
     if (discriminating != null) assert.equal(evidence.discriminating, discriminating);
-    // Com o stage cravado, nenhum beam da sessao valida em outro stage.
     const stagesSeen = new Set();
     for (const turn of result.turns || []) for (const c of turn.components || []) {
       const d = c.deterministic;
@@ -299,7 +267,6 @@ test('M-035 stage da sessao: unanimidade crava; discordancia ou nenhum discrimin
   assert.equal(Array.from(evidence.stages).sort().join(','), '1,3');
 });
 
-// Guardas, fotografia de hoje decidida pelo usuario na Fase 3.
 test('guarda: kim 16:15:56 continua A0 S7 sem sub-linha (o 323 OK nao tem dano real provado)', () => {
   const turn = turnAt(KIM(), '16:15:56');
   assert.equal(counts(turn), 'A0 S7 R0 G0');
@@ -314,12 +281,6 @@ test('guarda: Mrowdy 2 S0 e ms boss S14 17:16:37 continuam A1 S5 sem sub-linha',
   }
 });
 
-// --- Sinteticos das provas de M-035b, direto no validador ---------------------------------
-// Mob neutro (mod 1, mitigation 0): original === dano. Stage 3 pela leitura que cancela:
-// central 2000, lateral 1400 (0,70). O overkill X vem PRIMEIRO no golpe; o dano real dele,
-// pelo leech de mana, e o do lateral (1400 com N = 3: mana CEIL(1400 x 0,2 x 0,4) = 112).
-// As ancoras tem mana 1 (capped-low em qualquer N): o leech sozinho aceita X nas duas
-// sub-linhas, e so a prova do dano real decide.
 const read = p => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const silent = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
 const vmContext = {
@@ -353,7 +314,6 @@ function beam(hits) {
   assert.ok(res, 'validador nao rodou');
   return { res, hits };
 }
-// X, central 2000, laterais 1400 x2 (ancoras, mana 1 cada = o recurso seguiu entrando).
 function formWithOverkill(x, anchorExtra = {}) {
   return beam([
     x,
@@ -395,17 +355,11 @@ test('M-035b sintetico: overkill de estado de critico diferente nao vota no nive
 });
 
 test('M-035b sintetico: o piso do dano exibido exclui o lateral', () => {
-  // 1600 OK sem leech: o dano real e pelo menos 1600, acima do lateral 1400.
   const { res, hits } = formWithOverkill(hit(1000, 1600, { overkill: true }));
   assert.equal(res.ok, true, res.reason);
   assert.equal(hits[0].beamSide, 'central');
 });
 
-// --- Sinteticos do elemento do beam sem estancia conhecida (M-035 + M-043) ----------------
-// Mob A: energy e death com mod 1. Mob B: energy 1,004295, death 1. Central: A 2000 x2;
-// lateral: A 1403 e B 1403. Em energy o lateral e {1403, 1397} (spread 6) com centro 1400 =
-// 0,70 x 2000 (desvio 0); em death e {1403, 1403} (spread 0) com desvio 3. O spread decide na
-// estancia desconhecida; o contexto sem setup de estancia mantem o desvio primeiro.
 const ELEMENT_MODS = {
   'mob a': { energyDmgMod: 1, deathDmgMod: 1, mitigation: 0 },
   'mob b': { energyDmgMod: 1.004295, deathDmgMod: 1, mitigation: 0 },
@@ -450,9 +404,6 @@ test('M-035 pre-cutoff: so o elemento nativo (um beam que so fecharia em death n
 });
 
 test('M-035b sintetico: o N da sub-linha conta o hit virtual de charm-kill', () => {
-  // Lateral real: X + 1400 x2 + um charm-kill (virtual) = N 4. Mana de X no lateral
-  // com N = 4: CEIL(1400 x 0,2 x 0,325) = 91. Sem o virtual (N = 3), o nivel nao fecha em
-  // sub-linha nenhuma.
   const virtual = { mob: 'test mob', dmg: 0, ts: 100, seq: 1003.1, type: 'virtual', virtual: true, overkill: true, lifeLeech: 0, manaLeech: 0 };
   const { res, hits } = beam([
     X({ manaLeech: 91 }),

@@ -94,7 +94,6 @@ const parse = text => context.UnifiedParsing.parseServerFacts(text);
 }
 
 
-// D-011a: a XP depois do overpower em skirmisher não pertence ao chastener.
 {
   const facts = parse(fs.readFileSync('logs/tom 2 server log.txt', 'utf8'));
   const hit = facts.hits.find(h => h.seq === 6103);
@@ -106,11 +105,6 @@ const parse = text => context.UnifiedParsing.parseServerFacts(text);
   assert.equal(hit.overkill, false, 'tom 2 13:04:16: XP de outro mob não prova overkill');
 }
 
-// Reflection com o mesmo nome mantém a transparência vigente; outro mob interrompe hit -> XP.
-// Charm seguido de XP (fix-tom3-bounty-mana-and-aa-evidence, D3, emenda de D-011a): o charm
-// entra antes do hit do ataque que o disparou, então a XP é do charm que matou, com qualquer
-// nome de mob, e o hit anterior não é overkill (tom 3 10:00:15: skirmisher 837 -> overpower 4
-// em outro skirmisher -> XP).
 for (const suffix of ['(wound charm)', '(damage reflection)']) {
   for (const mob of ['rat', 'cave rat']) {
     const facts = parse([
@@ -124,8 +118,6 @@ for (const suffix of ['(wound charm)', '(damage reflection)']) {
   }
 }
 
-// Field é reconhecido pela regra pública: uso de runa, referência com leech e
-// três ocorrências do nível baixo. Nada é injetado no vetor interno de eventos.
 const fieldReference = [
   '12:05:00 Using one of 99 fire bomb runes...',
   '12:05:01 A rat loses 1000 hitpoints due to your attack.',
@@ -154,8 +146,6 @@ for (const suffix of ['', ' (wound charm)']) {
   assert.equal(suffix ? facts.events[0].killedTarget : facts.hits[0].overkill, false, 'XP depois de 1s não prova kill');
 }
 
-// D-011a, emenda de 24/Out/2026 (fix-xp-attribution-across-mobs): dano recebido entre o candidato
-// e a XP rompe a autoria, com ou sem atacante nomeado, para hit -> XP e para charm -> XP.
 for (const loss of ['You lose 50 hitpoints.', 'You lose 50 mana.', 'You lose 50 hitpoints due to an attack by a rat.']) {
   for (const suffix of ['', ' (wound charm)']) {
     const facts = parse([
@@ -167,7 +157,6 @@ for (const loss of ['You lose 50 hitpoints.', 'You lose 50 mana.', 'You lose 50 
   }
 }
 
-// Logs reais, por sessão (os `seq` são os da sessão, como na classificação).
 const sessionFacts = (server, local, index) => {
   const read = name => fs.readFileSync(`logs/${name}`, 'utf8');
   const pair = pairSessions(splitSessions(read(server)), splitSessions(read(local)))[index];
@@ -176,7 +165,6 @@ const sessionFacts = (server, local, index) => {
 };
 const eventAt = (facts, seq) => facts.events.find(e => e.seq === seq);
 
-// `mazzerinbarrage` S4 23:25:45: `darklight striker 2404` (crítico), `You lose 572 hitpoints.` e XP.
 {
   const hit = eventAt(sessionFacts('mazzerinbarrage server log.txt', 'mazzerinbarrage local chat.txt', 4), 5875);
   assert.equal(hit.mob, 'darklight striker');
@@ -184,8 +172,6 @@ const eventAt = (facts, seq) => facts.events.find(e => e.seq === seq);
   assert.equal(hit.overkill, false, 'mazzerinbarrage S4 seq 5875: dano recebido sem atacante antes da XP');
 }
 
-// `hakka` S11 22:03:38 (enflame charm) e S15 22:17:35 (curse charm): dano recebido antes da XP, o
-// charm não matou.
 {
   const hakka = index => sessionFacts('Hakka Server Log.txt', 'Hakka Local Chat.txt', index);
   for (const [index, seq, mob, dmg] of [[11, 314, 'rootthing nutshell', 758], [15, 655, 'rootthing bug tracker', 639]]) {
@@ -197,8 +183,6 @@ const eventAt = (facts, seq) => facts.events.find(e => e.seq === seq);
   }
 }
 
-// `picture` S0 (sem data, party): reflection em mob de outro nome antes da XP (D-011a/D-011b, emenda
-// de 24/Out/2026). Os 13 golpes ficam sem overkill.
 {
   const facts = sessionFacts('picture server log.txt', 'picture local chat.txt', 0);
   const expected = [[1037, 252], [578, 1179], [997, 1634], [1393, 1050], [1649, 650], [2226, 1699], [2476, 2041],

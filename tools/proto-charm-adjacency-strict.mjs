@@ -1,5 +1,3 @@
-// PROTOTYPE — throwaway. Testa a hipotese "o charm e logado imediatamente ANTES do
-// hit que o disparou": quao estrita e a adjacencia na ordem crua do log?
 import fs from 'node:fs'; import path from 'node:path';
 const LINE = /^(\d\d):(\d\d):(\d\d) (.*)$/;
 const ATTACK = /^(?:A|An|The )?\s*(.+?) loses (\d+) hitpoints due to your (attack|critical attack)\.?\s*(\(.*\))?/i;

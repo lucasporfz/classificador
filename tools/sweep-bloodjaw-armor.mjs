@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-// Varredura do armor do bloodjaw.
-//
-// O bloodjaw nao esta no bestiary (mathiasbynens/tibia-json), entao a entrada da
-// tabela e manual. O armor 128 vigente saiu de uma varredura de 03/Jul/2026 que
-// minimizava turnos sem classificacao em logs/mazzerinbarrage. Em 20/Set/2026 apareceu
-// testemunha externa em 100 (kik-tibia/tibiatools src/data/creatures.json, com
-// mitigation 5.6 identica a nossa), e desde julho o motor ganhou pierce fisico de arma
-// (M-040), omega e outras pecas que podiam estar sendo compensadas pelo armor. Daí a
-// re-execucao.
-//
-// Uso:
-//   node tools/sweep-bloodjaw-armor.mjs                       # 96..140 de 2 em 2
-//   node tools/sweep-bloodjaw-armor.mjs --from 100 --to 130 --step 1
-//   node tools/sweep-bloodjaw-armor.mjs --values 100,128
-//   node tools/sweep-bloodjaw-armor.mjs --pairs "mazzerinbarrage,15 sept"
-//
-// Metrica: turnos sem classificacao (status != 'resolved') nas sessoes que de fato
-// TEM hit em bloodjaw. Sessoes sem bloodjaw sao ignoradas — elas nao podem opinar e so
-// diluiriam o sinal.
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
@@ -51,8 +32,6 @@ const BASE = context.MOB_ELEMENT_MODS_POST_2026_06_16;
 const PRE = context.MOB_ELEMENT_MODS;
 if (!BASE[MOB]) throw new Error(`${MOB} ausente da tabela pos-cutoff`);
 
-// So o mob varrido ganha objeto novo; o resto da tabela mantem a identidade dos objetos
-// congelados, que e o que o cache de reversao por hit espera.
 function tableWithArmor(base, armor) {
   return Object.freeze(Object.assign(Object.create(null), base, {
     [MOB]: Object.freeze(Object.assign({}, base[MOB], { armor })),
@@ -63,7 +42,6 @@ const pairs = discoverFixturePairs({ warn: () => {} })
   .filter(p => wantedPairs.some(w => p.label.toLowerCase().includes(w) || p.key.toLowerCase().includes(w)));
 if (!pairs.length) throw new Error(`nenhum par casou com: ${wantedPairs.join(', ')}`);
 
-// Sessoes elegiveis: pareadas, nao excluidas, e com hit em bloodjaw no server log.
 const work = [];
 for (const pair of pairs) {
   const sv = splitSessions(fs.readFileSync(path.join('logs', pair.server), 'utf8'));
@@ -94,7 +72,7 @@ for (const armor of armorValues()) {
         item.session.sv.text, item.session.lc.text,
         { mobModsPre: pre || null, mobModsPost: post, ...OPTIONS },
       );
-    } catch (_error) { /* sessao que estoura fica fora da conta, igual no dump */ }
+    } catch (_error) { }
     const turns = (result && result.turns) || [];
     const bad = turns.filter(t => t.status !== 'resolved').length;
     total += turns.length;

@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO: para um par + rotulo, mostra por CAST (turno) o conjunto de originais O.
-// Serve pra separar "dispersao dentro de um mesmo cast" (tiers/sublinhas) de
-// "deriva entre casts" (setup/tabela).
-// Uso: node tools/proto-bucket-turnspread.mjs "logs/sv.txt" "logs/lc.txt" "<rotulo>" [--session N] [--max N]
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';

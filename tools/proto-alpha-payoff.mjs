@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #14). Quanto modelar o perk "alpha" ajudaria a
-// familia-alvo do mapa #12?
-//
-// Alvo: turnos com reason `single_target_aa_all_action_without_positive_aa_evidence`.
-// Para cada um, testa o corte que o canal de §4 tentaria (primeiro hit = AA, resto = spell)
-// e classifica o SUFIXO em:
-//   - suffix_clean      : sufixo ja fecha a exatidao same-mob  -> canal funcionaria hoje
-//   - suffix_alpha_shape: sufixo viola COM a forma do alpha (cluster apertado + 1 outlier
-//                         numa razao 1,05-1,15) -> alpha destravaria
-//   - suffix_other      : sufixo viola com outra forma -> alpha NAO resolve
-//   - no_group          : nao ha grupo same-mob com >=2 hits no sufixo -> canal inerte
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -43,7 +32,6 @@ for (const t of (u.turns || [])) {
   const comps = (t.components || []).filter(c => (c.reason || '') === TARGET);
   if (!comps.length) continue;
   total++;
-  // ordem cronologica de todos os hits do turno
   const hits = [];
   for (const c of (t.components || [])) for (const h of (c.hits || [])) hits.push(h);
   hits.sort((a, b) => (a.ts - b.ts) || ((a.seq || 0) - (b.seq || 0)));
@@ -68,7 +56,6 @@ for (const t of (u.turns || [])) {
   const anyGroup = [...groups.values()].some(g => g.length >= 2);
   if (!anyGroup) { tally.no_group++; continue; }
   if (!worst) { tally.suffix_clean++; continue; }
-  // forma alpha? cluster apertado (<=1,5%) + 1 outlier em 1,05-1,15
   const cs = worst.map(x => (x.iv[0] + x.iv[1]) / 2).sort((a, b) => a - b);
   const n = cs.length;
   const tight = arr => arr.length >= 2 && (arr[arr.length - 1] - arr[0]) / arr[0] <= 0.015;

@@ -17,3 +17,4 @@ jobs:
       - run: npm run bench
       - run: node tools/rule-index.mjs --check
       - run: node tools/engine-version.mjs --check
+      - run: node tools/no-comments.mjs

@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Consulta somente o ultimo dump explicitamente promovido. Este tool nunca
-// importa nem executa o classificador.
 
 import fs from 'node:fs';
 import path from 'node:path';

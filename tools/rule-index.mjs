@@ -1,14 +1,3 @@
-// Índice de docs/CLASSIFICATION_RULES.md: confere, atualiza e consulta.
-//
-// A tabela entre os marcadores rule-index é navegação, não regra: a coluna Linha precisa
-// apontar para a definição, senão quem lê só o trecho de uma regra cai no lugar errado.
-//
-// Uso:
-//   node tools/rule-index.mjs --check     # 0 = em dia; 1 = linha velha, regra sem linha no índice etc.
-//   node tools/rule-index.mjs --write     # atualiza a coluna Linha e cria a linha de regra nova
-//   node tools/rule-index.mjs --refs D-010i  # linhas que citam a regra, fora a definição
-//   node tools/rule-index.mjs D-010i ...  # mostra a linha da tabela e o texto de cada definição
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,12 +7,8 @@ const DOC = path.join(ROOT, 'docs', 'CLASSIFICATION_RULES.md');
 
 const ID = '[A-Z]-\\d+[a-z0-9-]*';
 const ROW = new RegExp(`^\\| (${ID}) \\| (.*) \\| (\\d+(?:, ?\\d+)*) \\|$`);
-// Definição: `**ID — tema**`, `**ID:** texto` ou `**ID (data)...`, no começo do parágrafo ou
-// de um item de lista. Citação no meio do texto não é definição.
 const DEFINITION = new RegExp(`^(?:[-*] |\\d+\\. |> )?\\*\\*(${ID})(?: —|:\\*\\*| \\()`);
-// Para achar regra fora do índice vale também o item de lista recuado (ex.: M-036b dentro de M-036).
 const DEFINITION_NESTED = new RegExp(`^\\s*(?:[-*] |\\d+\\. |> )?\\*\\*(${ID})(?: —|:\\*\\*| \\()`);
-// H-005a a H-005d são definidas dentro do bloco de H-005.
 const inheritsFrom = id => (/^H-005[a-d]$/.test(id) ? 'H-005' : null);
 
 function indexBounds(lines) {
@@ -33,8 +18,6 @@ function indexBounds(lines) {
   return { start, end };
 }
 
-// Linhas (base 1) onde cada ID é definido fora da tabela. Citações no corpo do texto contam
-// só com a mesma forma em negrito usada pela definição, como sempre contou o índice.
 function definitionLines(lines, end) {
   const byId = new Map();
   const add = (id, k) => { if (!byId.has(id)) byId.set(id, []); byId.get(id).push(k + 1); };
@@ -78,8 +61,6 @@ const idKey = id => { const m = /^([A-Z])-(\d+)(.*)$/.exec(id); return [m[1], +m
 const idBefore = (a, b) => { const x = idKey(a), y = idKey(b); return x[1] - y[1] || (x[2] < y[2] ? -1 : x[2] > y[2] ? 1 : 0); };
 const slug = s => s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, '').replace(/\s/g, '-');
 
-// Tema e seção de uma regra nova, tirados da definição: `**ID — tema (data):**` dá o tema;
-// `**ID:** texto` dá a primeira frase. Seção = título mais próximo acima da definição.
 function newRow(lines, id, defLine) {
   const line = lines[defLine - 1].replace(/\r$/, '');
   const after = line.slice(line.indexOf(`**${id}`) + id.length + 2);
@@ -96,8 +77,6 @@ function newRow(lines, id, defLine) {
 export function refreshIndex(text) {
   const { lines, stale, missingRows, rows, byId } = analyzeIndex(text);
   for (const s of stale) lines[s.k] = `| ${s.id} | ${s.head} | ${s.wanted} |`;
-  // Regra nova: linha na ordem do ID, dentro do grupo da mesma letra. Inserir antes das
-  // definições não desloca a coluna Linha (o índice fica acima de todas).
   const added = [];
   for (const id of missingRows) {
     const same = [...rows.entries()].filter(([r]) => r[0] === id[0]).sort((a, b) => a[1] - b[1]);
@@ -109,13 +88,10 @@ export function refreshIndex(text) {
   added.sort((a, b) => b.at - a.at || idBefore(b.id, a.id));
   for (const a of added) lines.splice(a.at, 0, a.row);
   let next = lines.join('\n');
-  // As linhas inseridas deslocam as definições para baixo: atualiza a coluna Linha de novo.
   if (added.length) next = refreshIndex(next).text;
   return { text: next, moved: stale.length, added: added.map(a => a.id) };
 }
 
-// Linhas das regras que citam o ID (fora a tabela e a própria definição), com a regra em
-// que cada citação está.
 export function findRefs(text, id) {
   const { lines, end, byId } = analyzeIndex(text);
   const own = new Set(byId.get(id) || []);
@@ -139,7 +115,6 @@ export function findRefs(text, id) {
   return out;
 }
 
-// Texto da definição: da linha dela até a próxima definição, o próximo título ou o fim.
 export function lookupRule(text, id) {
   const { lines, rows, byId } = analyzeIndex(text);
   const out = [];

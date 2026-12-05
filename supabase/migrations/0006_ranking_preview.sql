@@ -1,12 +1,3 @@
--- Ranking: prévia ANTES de entrar. Recebe só os números do resumo (nada é gravado) e devolve,
--- por decisão de produto, SOMENTE a melhor métrica da sessão (posição e tier) e contagens.
--- O resto (tier geral, rank por métrica, faixa dos outros, "para passar") só existe em
--- ranking_standing, depois do envio. Limitar aqui, no servidor, impede ver o que está "travado"
--- pelo inspetor do navegador.
--- Comparação: mesma vocação + mesma hunt, todas as sessões (igual a ranking_standing 'hunt', p_best=false).
--- Melhor = menor top_pct entre as métricas com 3+ jogadores no grupo.
--- Sem comparação possível (grupo com menos de 3): metric nulo, só as contagens.
-
 create or replace function ranking_preview(p_summary jsonb)
 returns table (
   metric text, label text, rank int, players int, percentile numeric, top_pct numeric,

@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). Criterio de contraste SEM limiar absoluto:
-// o 1o hit se separa quando sua razao de leech cai fora da faixa observada do
-// sufixo por mais que a propria largura dessa faixa.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT=process.cwd(); const read=p=>fs.readFileSync(p,'utf8');
 const silent={log(){},warn(){},error(){},info(){},debug(){}};
@@ -16,7 +13,7 @@ const T='single_target_aa_all_action_without_positive_aa_evidence';
 const lr=h=>setup.lifeBase+((setup.vampiricMob&&String(h.mob).toLowerCase()===String(setup.vampiricMob).toLowerCase())?(setup.vampiricBonus||0):0);
 function ratio(h){const d=+h.dmg||0;if(!d||h.overkill)return null;const L=+h.lifeLeech||0,M=+h.manaLeech||0;
   const a=L>0?L/(d*lr(h)):null,b=M>0?M/(d*setup.manaBase):null;
-  if(a!=null&&b!=null){if(Math.abs(a-b)>0.02)return null;return (a+b)/2;} // canais discordam => cap real, inutil
+  if(a!=null&&b!=null){if(Math.abs(a-b)>0.02)return null;return (a+b)/2;}
   return a!=null?a:b;}
 let sep=0,noSep=0,noBase=0;const lines=[];
 for(const t of u.turns||[]){

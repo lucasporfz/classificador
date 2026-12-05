@@ -1,6 +1,3 @@
--- PATCH para quem já rodou a versão antiga do 0001 (com convite). Remove o convite e recria a função de envio.
--- Rodar UMA vez no SQL Editor. Quem rodou só a versão nova do 0001 NÃO precisa deste arquivo.
-
 drop function if exists ranking_submit_session(text, text, text, boolean, text, text, jsonb);
 drop table if exists ranking_invites;
 
@@ -37,7 +34,7 @@ begin
     (p_summary#>>'{spellRune,perHour}')::numeric, (p_summary->>'maxTurnDamage')::int,
     (p_summary->>'maxSingleHit')::int, (p_summary#>>'{gravSan,bonus}')::numeric,
     (p_summary#>>'{gravSan,used}')::int, (p_summary#>>'{gravSan,den}')::int, p_summary)
-  returning id into v_session;     -- log_hash repetido estoura unique_violation (duplicata)
+  returning id into v_session;
 
   for c in select * from jsonb_array_elements(p_summary->'rows') loop
     insert into ranking_session_components (session_id, label, kind, turns, hits_mean, hits_adj, max_turn_dmg)

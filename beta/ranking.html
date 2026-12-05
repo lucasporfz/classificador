@@ -90,7 +90,7 @@
 (function () {
   'use strict';
   const SUPABASE_URL = 'https://uufjudpimzfovzxblsni.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_oiO0_nZHSQzvAlEgma6cPw_UvAI4HA8';   // publishable (public) key
+  const SUPABASE_KEY = 'sb_publishable_oiO0_nZHSQzvAlEgma6cPw_UvAI4HA8';
   const CUTOFF_KEY = 20260616, MIN_TURNS = 50, MAX_UNRESOLVED = 20;
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const RS = window.RankingSessionSummary;
@@ -98,7 +98,6 @@
 
   const state = { sv: null, lc: null, pairs: [], summary: null, text: null, sessionId: null, scope: 'hunt', best: false };
 
-  // ---- session splitting / pairing (same behaviour as the app's pairing, copied, not imported) ----
   const MONTHS = { Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Sept:9,Oct:10,Nov:11,Dec:12 };
   function headerInfo(header) {
     const m = /saved \w+ (\w+) +(\d+) (\d{2}):(\d{2}):(\d{2}) (\d{4})/.exec(header || '');
@@ -132,7 +131,6 @@
     return pairs;
   }
 
-  // ---- load ----
   const readFile = f => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsText(f); });
   async function onFile() {
     const a = $('svFile').files[0], b = $('lcFile').files[0];
@@ -148,7 +146,6 @@
   }
   $('svFile').addEventListener('change', onFile); $('lcFile').addEventListener('change', onFile);
 
-  // ---- analyse (engine runs in the same worker the app uses; the engine files are not modified) ----
   let spawnsCache = null;
   async function spawns() {
     if (!spawnsCache) spawnsCache = (await (await fetch('../docs/data/tibiainfo-spawns-2026-11.json')).json()).spawns;
@@ -202,7 +199,6 @@
   }
   $('chkConsent').addEventListener('change', () => { $('btnSubmit').disabled = !$('chkConsent').checked; });
 
-  // ---- submit ----
   async function sha256Hex(text) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -238,7 +234,6 @@
     }
   });
 
-  // ---- ranking ----
   const SCOPES = [['hunt', 'Hunt'], ['hunt_level', 'Hunt × level band'], ['vocation', 'Vocation overall']];
   const MODES = [[false, 'All sessions'], [true, 'Best of each player']];
   function tabs(el, items, current, onPick) {

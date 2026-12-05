@@ -1,17 +1,3 @@
-/*
- * unified-worker.js — C7: o motor Unified rodando FORA da thread da UI.
- *
- * Este arquivo nao e carregado por <script src>; ele e o entry point de um
- * Worker (`new Worker('js/unified-worker.js')`, ver js/classify-port.js). Os
- * arquivos do motor sao IIFEs sobre `globalThis`, sem import/export, entao
- * carregam aqui com `importScripts` na MESMA ORDEM de index.html — nenhum
- * `js/unified-*.js` precisou mudar.
- *
- * A ordem e a mesma de `ENGINE_FILES` (tools/unified-corpus.mjs) mais
- * `unified-main.js`, que e quem monta o resultado no formato da UI. Os caminhos
- * sao relativos a ESTE arquivo, que vive em js/.
- */
-/* global importScripts, postMessage */
 'use strict';
 
 importScripts(
@@ -29,11 +15,6 @@ importScripts(
   'unified-main.js'
 );
 
-// O `_context` do resultado tem 42 campos, entre eles o cache de reversao e os
-// fatos do log inteiro — megabytes que a UI nao le. Ela le exatamente estes dois
-// (js/session-summary.js). A lista e travada por tests/ui-worker-port.test.mjs:
-// se a UI passar a ler um terceiro campo, o teste falha em vez de a tela ficar
-// silenciosamente vazia.
 const CONTEXT_FIELDS_FOR_UI = ['combatMasteryLadder', 'omegaSetup'];
 
 function forPostMessage(compat) {

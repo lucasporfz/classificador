@@ -1,10 +1,3 @@
--- Flecha física e flechas elementais do Royal Paladin têm ranking SEPARADO (physical, energy, ice, fire, earth).
--- O tipo vem de summary.aaElement (inferido pelo motor por sessão). A chave de comparação ganha o tipo:
---   · auto-ataques por hora ('aa'): label = tipo da flecha; só compara com paladins da mesma flecha;
---   · hits e dano do componente de auto-ataque ('arrow|...'): label ganha o sufixo '#tipo'.
--- Sessões já enviadas (sem tipo) contam como 'physical', que é o padrão do motor. Outras vocações não mudam.
--- Recria ranking_submit_session, ranking_standing, ranking_score e ranking_preview.
-
 alter table ranking_sessions add column if not exists aa_element text;
 update ranking_sessions set aa_element = coalesce(summary->>'aaElement', 'physical') where vocation = 'paladin' and aa_element is null;
 
@@ -42,7 +35,7 @@ begin
     (p_summary->>'maxSingleHit')::int, (p_summary#>>'{gravSan,bonus}')::numeric,
     (p_summary#>>'{gravSan,used}')::int, (p_summary#>>'{gravSan,den}')::int, p_summary,
     case when p_summary->>'vocation' = 'paladin' then coalesce(p_summary->>'aaElement', 'physical') end)
-  returning id into v_session;     -- log_hash repetido estoura unique_violation (duplicata)
+  returning id into v_session;
 
   for c in select * from jsonb_array_elements(p_summary->'rows') loop
     insert into ranking_session_components (session_id, label, kind, turns, hits_mean, hits_adj, max_turn_dmg)
@@ -126,7 +119,6 @@ language sql stable security definer set search_path = public as $$
   order by metric, label
 $$;
 
--- Score geral (0–100): média dos percentis ponderada pelo tier de cada métrica (S×8, A×5, B×3, C×2, D×1).
 create function ranking_score(p_session uuid, p_scope text, p_best boolean default false)
 returns table (score numeric, metrics int, provisional boolean)
 language sql stable security definer set search_path = public as $$
@@ -139,7 +131,6 @@ language sql stable security definer set search_path = public as $$
   ) t
 $$;
 
--- As funções são security definer e leem tabelas sem política de leitura; devolvem só números.
 revoke all on function ranking_standing, ranking_score from public;
 grant execute on function ranking_standing, ranking_score to anon, authenticated;
 

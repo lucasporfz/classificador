@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// diag-session-setup.mjs — dump do SETUP inferido por sessão no motor Unified, com as
-// MESMAS opções da UI. Mostra o que diag-unified-turn.mjs não mostra: regime de tabela,
-// data da sessão, taxas de leech, BM, bônus de classe de bestiário, omega (com as linhas
-// de testemunha de charm e seus níveis), pierce físico de arma, grav san e aaElement.
-//
-// Uso: node tools/diag-session-setup.mjs "logs/sv.txt" "logs/lc.txt" [--session N]
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import process from 'node:process';
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
 const silent = { log(){}, warn(){}, error(){}, info(){}, debug(){} };

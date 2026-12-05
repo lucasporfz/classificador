@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Sonda de diagnóstico (Fase 2) — NÃO é ferramenta de validação.
-// Para cada turno alvo, testa se algum ELEMENTO fecha o bloco de AA, usando a
-// mesma reversão elemental do motor (UnifiedFormulas.elementalOriginalCandidates)
-// e o mesmo contexto que a validação usa. Responde: "o AA deste log é físico?"
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
 const silent = { log(){}, warn(){}, error(){}, info(){}, debug(){} };
@@ -28,8 +24,6 @@ const F = ctx.UnifiedFormulas;
 const context = u._context || null;
 if (!context) { console.error('motor não expôs contexto; keys=' + Object.keys(u).join(',')); process.exit(1); }
 
-// Turnos "família A": unresolved cujo único bloco candidato é um arrow único
-// (sem cast na janela) — a hipótese testada só faz sentido nesses.
 const targets = (u.turns || []).filter(t => t.status !== 'resolved'
   && (t.rejected || []).length === 1
   && (t.rejected[0].violations || []).every(v => v.reason === 'physical_intersection_empty'));
@@ -66,9 +60,6 @@ for (const t of targets) {
 console.log('\n-- em quantos turnos cada elemento FECHA o bloco --');
 for (const el of ELEMENTS) console.log(`${String(tally[el]).padStart(4)}/${targets.length}  ${el}`);
 
-// Reversão elemental COM o termo de Perfect Shot (+20 pós-crit, pré-mitigação),
-// espelhando o que physicalOriginalInterval já faz e elementalOriginalCandidates
-// não faz. Só para verificar a hipótese — não é código de produção.
 function elementalOriginalsWithPerfectShot(hit, element, ctx2) {
   const mods = F.getMobMods(hit.mob, ctx2);
   const KEY = { holy: 'holyDmgMod', ice: 'iceDmgMod', fire: 'fireDmgMod', energy: 'energyDmgMod', earth: 'earthDmgMod', death: 'deathDmgMod' }[element];
@@ -78,8 +69,6 @@ function elementalOriginalsWithPerfectShot(hit, element, ctx2) {
   const post = F.postMultiplier(hit, ctx2);
   const crit = F.criticalMultiplierForHit(hit, ctx2);
   const ps = hit && hit.perfectShot ? F.PERFECT_SHOT_BONUS : 0;
-  // Mesma estrutura de elementalOriginalCandidates: exato primeiro, e só se
-  // vazio relaxa ELEMENTAL_INTERMEDIATE_TOLERANCE nas duas pontas (aa e ee).
   const collect = (tol) => {
     const t = Math.max(0, tol || 0);
     const out = new Set();
@@ -130,8 +119,6 @@ for (const t of targets) {
 }
 console.log(`\nenergy + Perfect Shot fecha em ${closes}/${targets.length} turnos.`);
 
-// Dispersão do original energy por turno: separa resíduo de arredondamento
-// cross-mob (S-004a permite tolerância entre mobs distintos) de quebra real.
 console.log('\n== dispersão do original energy por turno ==');
 for (const t of targets) {
   const hits = (t.components || []).flatMap(c => c.hits || []);
@@ -146,7 +133,6 @@ for (const t of targets) {
   console.log(`${fmt(t.ts)} hits=${String(hits.length).padStart(2)} O_energy=[${lo}..${hi}] spread=${String(spread).padStart(3)}${unknown ? ` unknown=${unknown}` : ''}`);
 }
 
-// Detalhe energy por hit, para entender os turnos em que energy NÃO fecha.
 console.log('\n== detalhe energy por hit ==');
 for (const t of targets) {
   const hits = (t.components || []).flatMap(c => c.hits || []);

@@ -17,8 +17,6 @@ const POST_CUTOFF = Object.freeze({
   reason: null,
 });
 
-// Patch "Darklight Core" de 25/Ago/2026: fogo de darklight matter e darklight striker
-// 1.25 -> 1.20. A tabela e um OVERLAY sobre a pos-2026-06-16 (ver o proprio arquivo).
 const POST_2026_08_25 = Object.freeze({
   id: 'post-2026-08-25',
   status: 'available',

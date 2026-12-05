@@ -1,4 +1,3 @@
-// i18n enxuto — só as strings do Classificador (+ as poucas val_* usadas nos gráficos).
 const I18N = {
   pt: {
     title: 'Classificador — Tibia',
@@ -139,7 +138,6 @@ const I18N = {
     cls_th_hits_gravsan_adjusted: 'Hits médios ajustados (grav san)',
     cls_th_dmg_base: 'Dano médio sem crítico',
     cls_th_dmg_eff: 'Dano médio com crítico',
-    // reflect da armadura (fora da rotação) + dano médio efetivo por turno da sessão
     cls_reflect_armor: 'Reflect da armadura',
     cls_reflect_outside: 'fora da rotação',
     cls_reflect_procs: 'procs',
@@ -179,7 +177,6 @@ const I18N = {
     cls_tip_cre_charm: 'Charms vistos nessa criatura. Charms de dano (overpower, wound etc.) mostram o dano somado. Low blow e savage blow mostram quantas vezes marcaram um hit seu.',
     cls_tip_cre_minor: 'Minor charms de leech (Vampiric Embrace = vida, Void\'s Call = mana), inferidos pelo excesso de leech nessa criatura.',
     cls_comp_arrow: 'Auto ataque',
-    // detalhe do turno (painel aberto pelo clique no gráfico)
     cls_td_title: 'Detalhes do turno',
     cls_td_prev: '&lt;-- turno anterior',
     cls_td_next: 'próximo turno --&gt;',
@@ -374,7 +371,6 @@ const I18N = {
     cls_th_hits_gravsan_adjusted: 'Adjusted avg hits (grav san)',
     cls_th_dmg_base: 'avg dmg (no crit)',
     cls_th_dmg_eff: 'avg dmg (with crit)',
-    // armor reflect (outside the rotation) + session-wide avg effective damage per turn
     cls_reflect_armor: 'Armor reflect',
     cls_reflect_outside: 'outside the rotation',
     cls_reflect_procs: 'procs',
@@ -414,7 +410,6 @@ const I18N = {
     cls_tip_cre_charm: 'Charms seen on this creature. Damage charms (overpower, wound etc.) show the summed damage. Low blow and savage blow show how many of your hits they marked.',
     cls_tip_cre_minor: 'Leech minor charms (Vampiric Embrace = life, Void\'s Call = mana), inferred from excess leech on this creature.',
     cls_comp_arrow: 'Auto attack',
-    // turn detail (panel opened by clicking a chart)
     cls_td_title: 'Turn details',
     cls_td_prev: '&lt;-- previous turn',
     cls_td_next: 'next turn --&gt;',

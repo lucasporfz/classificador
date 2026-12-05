@@ -1,13 +1,3 @@
-// M-040a — perk de death pierce da arma (+0,04), inferido por sessao.
-//
-// Testemunha: alcancabilidade EXATA. O dano F de um hit death nao-critico com P = 1 tem de vir
-// de algum inteiro O' com FLOOR(ROUND(O' × m) × M) = F; com m > 1 o ROUND pula valores, e um tier
-// de pierce errado deixa hits observados sem solucao. Os numeros esperados vem desse canal
-// (prototipo da Fase 1, reports/omega-before-resistance-2026-10-14.md), nao da saida do motor:
-//   - `italian` S0 (02/Out/2026, arma com o perk, fato do usuario): tier 0 contradito por 176
-//     hits em 3 mobs; tier 0,04 por nenhum  => 0,04;
-//   - `death echo` S0 (mesmo personagem, 10/Jul/2026): os dois tiers contraditos => abstem;
-//   - `kim` S0: nada discrimina => abstem.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -52,7 +42,6 @@ const OPTS = {
 };
 const classify = s => engine.classifyUnified(s.sv, s.lc, OPTS);
 
-// ------------------------------------------------------------------ italian: 0,04
 const it = classify(session('italian Server Log.txt', 'italian Local Chat.txt', 0));
 const det = it.weaponDeathPierceDetection || {};
 check('italian: detector seleciona 0.04', it.weaponDeathPierce === 0.04, `obtido ${it.weaponDeathPierce}`);
@@ -60,7 +49,6 @@ check('italian: tier 0 contradito com corroboracao', det.tiers && det.tiers.some
   JSON.stringify(det.tiers));
 check('italian: tier 0.04 sem contradicao', det.tiers && det.tiers.some(t => t.tier === 0.04 && t.contradictions === 0), JSON.stringify(det.tiers));
 
-// O par de omega do caso-prova de M-039b fecha exato com o pierce e o omega antes da resistencia.
 const turn = (it.turns || []).find(t => t.clock === '18:49:09');
 const deathO = h => (h.evidence && h.evidence.elemental && h.evidence.elemental.death && h.evidence.elemental.death.originals) || [];
 const hits = turn ? turn.components.flatMap(c => c.hits) : [];
@@ -70,13 +58,11 @@ check('italian 18:49:09: cyclursus 829 e 879 (omega) com o mesmo original',
   small && big && big.omegaActive && deathO(small).some(o => deathO(big).includes(o)),
   `829=${small && deathO(small)} 879=${big && deathO(big)} omega=${big && big.omegaActive}`);
 
-// ------------------------------------------------- mesmo personagem sem o perk; outro sorcerer
 const de = classify(session('death echo server log.txt', 'death echo local chat.txt', 0));
 check('death echo: abstem em 0', de.weaponDeathPierce === 0, `obtido ${de.weaponDeathPierce}`);
 const kim = classify(session('kim server log.txt', 'kim local chat.txt', 0));
 check('kim: abstem em 0', kim.weaponDeathPierce === 0, `obtido ${kim.weaponDeathPierce}`);
 
-// -------------------------------------------- o perk nao alcanca a testemunha de charm (sem dmg)
 const ctxPerk = { weaponDeathPierce: 0.04 };
 check('charm (literal sem dmg) nao recebe o perk', F.pierceForElement('death', { exposeWeakness: false, elementalAmplification: false }, ctxPerk) === 0);
 check('hit real recebe o perk', Math.abs(F.pierceForElement('death', { dmg: 829 }, ctxPerk) - 0.04) < 1e-12);

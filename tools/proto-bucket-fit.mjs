@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO: ajusta o modelo de buckets do tibiatools por personagem/sessao.
-//   O(j) = flat + ROUND(step * (Peff - B/2 + j)),  j = 0..B,  step = ml/25 + 0.25
-// Le reports/bucket-histogram.json (gerado por proto-bucket-histogram.mjs --json).
 import fs from 'node:fs';
 const rows = JSON.parse(fs.readFileSync('reports/bucket-histogram.json', 'utf8'));
 
@@ -15,7 +12,6 @@ for (const r of rows) {
 for (const [k, rs] of bySession) {
   const el = rs.filter(r => r.axis === 'elemental' && r.spec && r.spec.buckets > 0);
   if (!el.length) continue;
-  // step: media dos fits com score alto e amostragem boa
   const good = el.filter(r => r.fit && r.fit.score >= 0.45 && r.n >= 100 && r.distinct >= r.spec.buckets * 0.5);
   const step = good.length ? good.reduce((a, r) => a + r.fit.step, 0) / good.length : null;
   console.log(`\n===== ${k} =====`);

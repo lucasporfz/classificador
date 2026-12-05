@@ -1,24 +1,7 @@
-/*
- * Teste de UI do resumo de sessão e do switch "somar dano de charm".
- *
- * Roda a página REAL (index.html) num Chromium headless, carrega um par de logs pelos
- * mesmos file inputs que o usuário usa e verifica:
- *
- *   1. o bloco de resumo aparece com leech, charms equipados (inclusive low blow e
- *      savage blow, que não têm linha de dano própria) e criaturas;
- *   2. ligar o switch NÃO move nada de posição — nem vertical nem horizontalmente.
- *      Esta é a regra que motivou os slots de largura fixa em `.cls-charm-plus`;
- *   3. o charm soma no dano efetivo e no dano total, e o dano base fica intocado;
- *   4. o total da composição sobe exatamente o dano de charm ATRIBUÍDO (o não
- *      atribuído fica de fora, por construção).
- *
- * Requer `playwright` (já em devDependencies). Sem browser instalado, o teste PULA em
- * vez de falhar — a suíte roda em máquina sem Chromium.
- */
 import path from 'node:path';
 import process from 'node:process';
 
-const SERVER = 'logs/tom server log.txt';   // EK: tem overpower + low blow + savage blow
+const SERVER = 'logs/tom server log.txt';
 const LOCAL = 'logs/tom local chat.txt';
 
 let chromium;
@@ -57,7 +40,6 @@ await page.click('#btnClassify');
 await page.waitForSelector('#clsResults', { state: 'visible', timeout: 60000 });
 await page.waitForTimeout(2500);
 
-// ---------------------------------------------------------------- 1) bloco de resumo
 const summary = await page.evaluate(() => {
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : null);
   const cards = [].map.call(document.querySelectorAll('#clsResults .cls-summary-card'), text);
@@ -82,15 +64,12 @@ check('charm de crítico aparece com a criatura',
 check('dois switches de charm renderizados', summary.hasSwitch === 2, 'achou ' + summary.hasSwitch);
 check('linha solta "jogador: …" não é mais renderizada', summary.orphanPlayerLine === false);
 
-// ---------------------------------------------------------------- 2) zero deslocamento
 const probe = () => page.evaluate(() => {
   const out = [];
   const box = (name, el) => {
     const r = el.getBoundingClientRect();
     out.push([name, Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.width), Math.round(r.height)]);
   };
-  // retângulo do primeiro nó de TEXTO (o número), não o da célula: o "+N" empurrava o
-  // número numa coluna alinhada à direita sem mudar a caixa da célula
   const textBox = (name, el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let node;
@@ -129,12 +108,9 @@ await page.waitForTimeout(900);
 const after = await probe();
 const tableAfter = await readTable();
 
-// Só as duas colunas cujo VALOR muda podem ter a borda esquerda deslocada (o número
-// ganha dígitos numa coluna alinhada à direita). A coluna base NÃO é isenta.
 const iBase = tableBefore.heads.findIndex(h => /sem cr|without crit/.test(h));
 const iEff = tableBefore.heads.findIndex(h => /com cr|with crit/.test(h));
 const iTotal = tableBefore.heads.findIndex(h => /total/.test(h));
-// "Dano médio efetivo / turno" = dano total ÷ turnos da sessão: com o charm somado, o valor muda.
 const iSessionTurn = tableBefore.heads.findIndex(h => /efetivo \/ turno|effective dmg \/ turn/.test(h));
 const valueChanges = new RegExp('cell\\[\\d+,(' + [iEff, iTotal, iSessionTurn].filter(i => i >= 0).join('|') + ')\\]|share');
 const moved = [];
@@ -148,7 +124,6 @@ before.forEach((row, i) => {
 });
 check('ligar o switch nao move nada (' + before.length + ' medidas)', moved.length === 0, moved.slice(0, 6).join(' | '));
 
-// ---------------------------------------------------------------- 3) e 4) números
 const num = v => Number(String(v).replace(/[^\d]/g, '')) || 0;
 const baseUnchanged = tableBefore.rows.every((r, i) =>
   !tableAfter.rows[i] || iBase < 0 || r[iBase] === tableAfter.rows[i][iBase]);

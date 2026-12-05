@@ -1,20 +1,3 @@
-/*
- * unified-setup-inference.js
- *
- * Camada de setup-inference do UnifiedClassificationEngine: infere valores validos pra
- * a sessao inteira a partir de "turnos ouro" (turnos faceis, resolvidos sem precisar
- * do setup ainda) -- leech (vida/mana), charms menores, e o perk BM/pierce por evidencia
- * cross-mob. Critico por-componente e gravSan moram no engine (bootstrap), nao aqui.
- *
- * O bloco de BM-pierce PRECISA rodar validacao de candidato sob cada hipotese de perk
- * pra pontuar qual bate com a evidencia -- validateElementalBlock/validatePhysicalBlock/
- * withGravSanBlockMode sao lookups tardios em root.UnifiedValidation (nao destructured
- * no topo do arquivo), porque unified-validation.js so carrega DEPOIS deste arquivo.
- * So resolvem quando a funcao roda de fato (classifyUnified), quando tudo ja carregou.
- *
- * Exporta globalThis.UnifiedSetupInference (+ module.exports quando disponivel).
- * Carregado depois de unified-parsing.js e antes de unified-classification-engine.js.
- */
 (function(root) {
   'use strict';
 
@@ -54,7 +37,6 @@
     sorcererSpellElement,
   } = root.UnifiedFormulas;
 
-  // C2: os tres records com lifetime declarado (SessionSetup/ResolutionState/HitScope).
   const SessionContext = root.UnifiedSessionContext;
 
   const {
@@ -63,8 +45,6 @@
   function areaFactor(n) { return n >= 1 ? 0.1 + 0.9 / n : 1; }
   function realDamageIntervalFromLeech(observed, effLeech, n) {
     if (!(observed > 0) || !(effLeech > 0) || !(n >= 1)) return null;
-    // D-025: inverte os dois CEIL de D-023 um de cada vez. Primeiro o leech cheio inteiro Y
-    // com CEIL(Y × F) = observado; depois o dano com CEIL(dano × taxa) em [Y_min, Y_max].
     const f = areaFactor(n);
     const yMin = Math.floor((observed - 1) / f + 1e-9) + 1;
     const yMax = Math.floor(observed / f + 1e-9);
@@ -75,14 +55,9 @@
   }
   function expectedLeech(damage, effLeech, n) {
     if (!(damage > 0) || !(effLeech > 0)) return null;
-    // D-023: dois CEIL, o do leech cheio do hit e o da diluição pela área. O 1e-9 tira o
-    // resíduo de ponto flutuante de produtos exatos (1200 × 0,16 = 192,00000000000003).
     return Math.ceil(Math.ceil(damage * effLeech - 1e-9) * areaFactor(n) - 1e-9);
   }
   function leechDamageBasis(hit, context, preserveUnknownBounty, combatMasteryFactor) {
-    // Leech é calculado sobre o dano real antes de multiplicadores finais que
-    // aumentam dano exibido sem aumentar leech: active prey/Bounty, utevo grav san, postura
-    // Protector e bonus de classe de bestiario.
     let dmg = +(hit && hit.dmg) || 0;
     if (!(dmg > 0)) return 0;
     let divisor = 1;
@@ -96,38 +71,14 @@
       }
     }
     divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
-    // Postura Protector: o -15% e aplicado DEPOIS da conta de leech, entao o leech e
-    // creditado sobre o dano de antes da reducao. Medido em `picture`, a razao leech/dano
-    // sob Protector e 1,1657 vezes a da postura neutra, contra 1/0,85 = 1,1765 previsto.
-    // Blood Rage nao entra: o +25% vem da skill, logo o dano maior E o dano real.
     divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts);
-    // M-036a: o bonus de classe de bestiario infla o dano exibido e nao o leech (medido em
-    // `ingol ed`: vida/dano dos mobs Bird 0,9532 contra os outros, 1/1,05 = 0,9524). Em
-    // `radiant` (Human +3%, todo mob da classe) a mana so fecha exata no N do bloco com ele fora.
     divisor *= bestiaryClassMultiplierForHit(hit, context);
-    // M-042c: Combat Mastery infla o dano exibido e nao o leech; o degrau do hit nao aparece
-    // no log, entao quem chama testa cada fator `1 + s·n` da escada de M-042.
     if (combatMasteryFactor > 1) divisor *= combatMasteryFactor;
-    // M-039: omega NAO entra neste divisor, DE PROPOSITO. O que sai daqui e so
-    // multiplicador que infla o dano exibido SEM inflar o leech (prey, Bounty, grav san --
-    // ver D-030 --, Protector e classe de bestiario). Omega e o contrario: medido em `crypt` sobre pares a x1,060, a razao de
-    // life leech e 1,0596 (n=2.884) e a de mana 1,0541 (n=2.908) -- o leech ACOMPANHA o
-    // dano inflado, logo o dano inflado E a base. Dividir por 1,06 aqui cobraria do hit
-    // uma taxa 6% menor que a real; medido, isso deixava o esperado ~6% abaixo do
-    // observado em 100% dos hits omega (`07:30:10` cyclursus 815: observado 82, esperado
-    // 77 dividindo, 82 sem dividir), com os vizinhos sem omega batendo exato dos dois
-    // jeitos. O vies sobrevivia encostado na tolerancia de D-024 (a mana salvava o hit
-    // pelo "e/ou"), entao aparecia como dano base enviesado e nao como turno quebrado.
-    // D-023: a base é inteira; com multiplicador fora do leech, CEIL(dano / produto).
     if (!(divisor > 0) || divisor === 1) return dmg;
     return Math.ceil(dmg / divisor - 1e-9);
   }
 
   function inferLeechSetup(input, context) {
-    // V25: inferência robusta de Life/Mana Leech usando componentes confiáveis.
-    // Quando temos runas com `Using one of ... runes`, o N_leech do sufixo após
-    // o Using é muito mais confiável que votar N=1..20 por hit solto. Usamos esses
-    // componentes para inferir base global + no máximo um minor charm por canal.
     const serverFacts = input && !Array.isArray(input) && input.hits ? input : null;
     const hits = Array.isArray(input) ? input : ((input && input.hits) || []);
     const fallback = inferLeechSetupFallback(hits, context);
@@ -173,7 +124,6 @@
     return {
       lifeBase: 0,
       manaBase: 0,
-      // C-006b: setup desconhecido é abstenção nos DOIS canais, nunca taxa zero medida.
       lifeBaseKnown: false,
       manaBaseKnown: false,
       confidence: 'unknown',
@@ -285,8 +235,6 @@
       && root.UnifiedValidation.eligibleVirtualZeroCharmsForBlock
       ? root.UnifiedValidation.eligibleVirtualZeroCharmsForBlock(turn, comp, context)
       : [];
-    // S-014e/C-006: enquanto um charm-kill real pode aumentar a cardinalidade,
-    // a partição corrente não é independente o bastante para virar ouro.
     if (main.some(hit => hit.bountyTalisman) && eligibleVirtuals.length) return null;
 
     if (comp.comp === 'arrow') {
@@ -335,13 +283,7 @@
         if (!gold) continue;
         const main = (comp.hits || []).filter(h => isMainHit(h) && !h.virtual);
         for (const h of main) {
-          // D-030: enquanto o tier global está pendente, dano de dentro da janela
-          // ainda contém um multiplicador desconhecido e não pode votar no próprio
-          // setup de leech que será usado para inferi-lo.
           if (pendingGravSanWindows.some(w => h.ts >= w.start && h.ts <= w.end)) continue;
-          // M-041: postura de knight ainda nao observada. A base de dano deste hit depende
-          // de um multiplicador nao determinado, entao ele nao vota na taxa (D-006). A
-          // exclusao e contada no setup para aparecer no diagnostico da sessao.
           if (!isKnightStanceKnownAt(context, h.ts)) {
             const stance = context && context.stanceSetup;
             if (stance) stance.goldObservationsSkipped = (stance.goldObservationsSkipped || 0) + 1;
@@ -349,7 +291,6 @@
           }
           const life = cloneHitForGoldObservation(h, 'life', +h.lifeLeech || 0, gold.n, gold.source, context);
           const mana = cloneHitForGoldObservation(h, 'mana', +h.manaLeech || 0, gold.n, gold.source, context);
-          // C-006: a trava do voto conta contradicao por turno.
           if (life) { life.turnKey = turn.clock || turn.ts; observations.push(life); }
           if (mana) { mana.turnKey = turn.clock || turn.ts; observations.push(mana); }
         }
@@ -402,10 +343,6 @@
         highTurns.add(o.turnKey != null ? o.turnKey : o.ts);
         if (contradictions.length < 8) contradictions.push({ mob: o.mob, ts: o.ts, observed: o.observed, expected, n: o.n, damage: o.damage, delta });
       } else {
-        // capped-low (observado < esperado): sempre consistente, nunca contradição
-        // (D-025/S-014e, estendido à votação de rate base pelo adendo de C-006). Contado
-        // só para diagnóstico (`lowMobs`), nunca usado para pontuar/desempatar candidatos
-        // em compareGoldBaseScores.
         low++;
         if (o.mob) lowMobs.add(o.mob);
       }
@@ -439,15 +376,11 @@
     if (a.mobs !== b.mobs) return b.mobs - a.mobs;
     if (a.highMobs !== b.highMobs) return a.highMobs - b.highMobs;
     if (a.high !== b.high) return a.high - b.high;
-    // `low` (capped-low) MUST NOT desempatar candidatos — ver comentário em scoreGoldBase.
     if (a.weaponCount !== b.weaponCount) return a.weaponCount - b.weaponCount;
     if (a.sourceCount !== b.sourceCount) return a.sourceCount - b.sourceCount;
     return a.base - b.base;
   }
 
-  // Como scoreGoldBase, mas um único mob (`bonusMob`) usa `base + bonusRate` em vez de
-  // `base` puro. Usado pra agregar, num único score de sessão, um candidato de base
-  // testado JUNTO com o minor charm que o acompanha (ver inferLeechSetupJointBaseAndCharm).
   function goldObservationDamage(o, options) {
     const damage = +(o && o.damage) || 0;
     if (!(damage > 0)) return 0;
@@ -473,15 +406,6 @@
     return rate;
   }
 
-  // D-022a: o bônus de Mana Leech em hits com Expose Weakness vem de um perk OPCIONAL,
-  // disponível apenas no regime pré-cutoff. Ele não é propriedade da data: existe em
-  // sessões cujo personagem pegou o perk e não existe nas demais. Por isso a busca
-  // conjunta testa as duas hipóteses e deixa o mesmo comparador de sempre decidir, do
-  // mesmo jeito que já decide base e minor charm — sem limiar próprio.
-  //
-  // A hipótese neutra é "sem perk": leech observado pode ser truncado para baixo, nunca
-  // para cima, então só "observado ACIMA do esperado pela base" é prova positiva do
-  // bônus. Empate exato mantém o perk desligado.
   function exposeWeaknessManaPerkHypotheses(cfg, options) {
     if (!cfg || cfg.channel !== 'mana') return [false];
     const dateKey = options && options.context ? options.context.sessionDateKey : 0;
@@ -513,7 +437,6 @@
         highTurns.add(o.turnKey != null ? o.turnKey : o.ts);
         if (contradictions.length < 8) contradictions.push({ mob: o.mob, ts: o.ts, observed: o.observed, expected, n: o.n, damage, delta });
       } else {
-        // capped-low: sempre consistente, nunca contradição (D-025/S-014e/C-006).
         low++;
         if (o.mob) lowMobs.add(o.mob);
       }
@@ -543,10 +466,6 @@
   }
 
 
-  // Mob elegível a minor charm (D-021) exige presença na tabela de mods do regime da
-  // sessão (D-016) — cobre bosses, que nunca aparecem nessas tabelas (D-006, evidência
-  // ausente). `bloodjaw` é excluído explicitamente mesmo estando na tabela pós-cutoff: é
-  // uma entrada manual (armor calibrado contra o corpus), não vem do bestiary real.
   function isMobEligibleForMinorCharm(mob, context) {
     const name = normalizeName(mob);
     if (!name || name === 'bloodjaw') return false;
@@ -557,19 +476,6 @@
   const CHARM_DETECTOR_MIN_TURNS = 3;
   const CHARM_DETECTOR_MIN_DELTA = 0.0015;
 
-  // Detector turn-local de mob candidato a minor charm (D-021): para cada turno já
-  // resolvido sem depender de leech (turno-ouro) cujo componente atinge >=2 mobs
-  // distintos, compara a razão leech/leechDamageBasis de cada mob contra a mediana dessa
-  // razão nos DEMAIS mobs do MESMO turno/componente (leave-one-mob-out). Dentro do mesmo
-  // turno/componente, N_leech e a taxa base do personagem são idênticos para todos os
-  // hits por construção — a única coisa que pode fazer um mob destoar dos outros ali é um
-  // bônus de mob (D-021) ou uma distorção de dano conhecida (Prey Bonus/`utevo grav san`,
-  // por isso o uso de `leechDamageBasis`, não dano bruto — ver adendo de D-019/D-025/D-028
-  // em docs/CLASSIFICATION_RULES.md). Isso é mais forte que a varredura de base cega a mob
-  // da sessão inteira: não depende de acertar `N_leech`/base globalmente antes de comparar.
-  // Retorna, por canal, a lista de mobs elegíveis cujo desvio agregado (mediana dos deltas
-  // turno-a-turno) é consistente e positivo o bastante — a busca conjunta de base×charm
-  // testa bônus D-021 restrita a essa lista, não mais a todo mob presente na sessão.
   function detectCharmCandidateMobsFromColocatedTurns(turns, context) {
     const perChannel = {
       life: { key: 'lifeLeech', deltas: new Map(), turnSets: new Map(), bonusEstimates: new Map() },
@@ -579,15 +485,8 @@
       if (!turn || turn.status === 'unresolved') continue;
       for (const comp of turn.components || []) {
         if (!comp || comp.comp === 'unresolved') continue;
-        // D-022b/D-021a: hit marcado por Bounty entra no componente. A vida o pula (o Bounty
-        // Life infla a vida e viraria charm falso); a mana usa `leechDamageBasis`, que divide
-        // pelo Bounty Damage e devolve 0 enquanto o nível é unknown (o hit sai sozinho).
         const hits = (comp.hits || []).filter(h => isMainHit(h) && !h.overkill && h.dmg > 0);
         if (new Set(hits.map(h => normalizeName(h.mob))).size < 2) continue;
-        // D-023: a razão leech/dano de cada hit já vem diluída por areaFactor(N) do
-        // componente. Guardar esse N permite converter o delta em bônus por observação
-        // (`delta / areaFactor(N)`), com o N REAL de cada componente — um N fixo chega a
-        // mover a estimativa de um degrau da grade de D-021 para o vizinho.
         const compMainHits = (comp.hits || []).filter(isMainHit).length;
         for (const channel of ['life', 'mana']) {
           const cfg = perChannel[channel];
@@ -639,16 +538,6 @@
     return out;
   }
 
-  // D-021/D-021a: um candidato aprovado no gate turn-local pode não ter NENHUMA
-  // observação-ouro própria na sessão (turnos-ouro são muito mais escassos que
-  // componentes co-localizados). Nesse caso a pontuação por observação é cega — todo
-  // bônus da grade empata em zero — e o nível precisa vir do próprio delta turn-local,
-  // que já é o canal normativo que provou o candidato.
-  //
-  // A guarda contra chute usa a própria grade, sem constante nova: a fronteira de decisão
-  // entre dois valores vizinhos fica no meio deles, então só aceitamos a estimativa quando
-  // ela está a no máximo METADE da distância até essa fronteira (|g1-g2|/4). Fora disso o
-  // nível fica indeterminado e nenhum charm é fixado.
   function snapMinorCharmBonusToGrid(estimate, bonuses) {
     const grid = (bonuses || []).filter(b => b > 0).sort((a, b) => a - b);
     if (!grid.length || !(estimate > 0)) return { bonus: 0, reason: 'no_grid_or_estimate' };
@@ -665,30 +554,12 @@
     return { bonus: nearest, reason: 'turn_local_delta' };
   }
 
-  // Piso de evidência por canal: abaixo dele o vencedor do ranking não discrimina de
-  // fato (C-006a/D-021a) e o canal abstém em vez de fixar nível. Extraído para constante
-  // nomeada só para dar nome ao número que já estava aqui — o valor não mudou.
   const GOLD_CHANNEL_MIN_OK = 3;
 
-  // Base do personagem (D-020) e minor charm por-mob (D-021) são inferidos JUNTOS: para
-  // cada candidato de base, busca-se o melhor par (mob, bônus) que essa base sustenta, e o
-  // candidato de base é avaliado pelo score da SESSÃO INTEIRA sob essa combinação — não
-  // pela base sozinha. Isso evita o círculo fechado do pipeline sequencial antigo: um mob
-  // com charm real que domina o volume de observações não pode mais poluir a base votada
-  // pros demais mobs, porque a base nunca é escolhida sem já considerar o melhor charm que
-  // a acompanha (ver adendo em C-006, docs/CLASSIFICATION_RULES.md). O(s) mob(s) testado(s)
-  // como candidato a bônus por canal vêm do detector turn-local
-  // (`detectCharmCandidateMobsFromColocatedTurns`), não de toda sessão cega a mob — isso
-  // evita que a busca convirja num mob errado por coincidência de arredondamento quando
-  // dois mobs têm volume de evidência parecido (ver docs/CLASSIFICATION_RULES.md, D-021).
   function rankGoldChannelCandidates(observations, cfg, charmCandidates, options) {
     const candidateMobs = (charmCandidates && charmCandidates[cfg.channel]) || [];
     const observedMobs = new Set(observations.filter(o => o.channel === cfg.channel && o.mob).map(o => o.mob));
     const mobs = candidateMobs.filter(m => observedMobs.has(m));
-    // D-021a: candidato aprovado no gate turn-local que não possui observação-ouro própria
-    // NÃO é descartado — a pontuação por observação não consegue vê-lo (todo bônus empata em
-    // zero), então o nível vem do delta turn-local mais abaixo. Sem isto, um charm real
-    // ficava invisível só porque a sessão produziu poucos turnos-ouro.
     const unobservedCandidates = candidateMobs.filter(m => !observedMobs.has(m));
     const rows = [];
     for (const perk of exposeWeaknessManaPerkHypotheses(cfg, options)) {
@@ -696,10 +567,6 @@
       for (const B of cfg.bases) {
         let bestPick = null;
         for (const mob of mobs) {
-          // D-022b: no canal de vida, hit marcado por Bounty carrega o multiplicador de Bounty
-          // Life junto com o eventual Vampiric Embrace do mesmo mob, e a busca conjunta não
-          // separa os dois só com ele. O nível do charm é medido apenas nos hits SEM marca;
-          // os marcados continuam na pontuação agregada da sessão logo abaixo.
           const scoped = observations.filter(o => o.channel === cfg.channel && o.mob === mob
             && !(cfg.channel === 'life' && o.bountyTalisman));
           const baseScore = scoreGoldBaseWithMobException(scoped, cfg.channel, B, null, 0, perkOptions);
@@ -716,8 +583,6 @@
               fixedHigh: Math.max(0, baseScore.high - score.high),
               exact: score.exact,
             };
-            // C-006/D-021a: contradições corrigidas, depois encaixes, depois mais exatos; no
-            // empate total entre níveis do mesmo mob vence o mais alto (o mais provável no jogo).
             const tiedOnFixesAndFits = bestPick && candidate.fixedHigh === bestPick.fixedHigh
               && candidate.improvement === bestPick.improvement;
             if (!bestPick
@@ -736,27 +601,14 @@
         rows.push(aggregate);
       }
     }
-    // Empate exato entre as duas hipóteses de perk mantém a neutra (sem perk).
     rows.sort((a, b) => compareGoldBaseScores(a, b)
       || (Number(!!a.exposeWeaknessManaPerk) - Number(!!b.exposeWeaknessManaPerk)));
-    // C-006 (ordem do voto): a ordem acima dá a vencedora provisória; a final é a de mais
-    // exatos entre as que não têm mais contradições que ela, contadas em TURNOS distintos (um
-    // turno mal separado na fase do voto vira uma contradição por hit). A ordenação é estável,
-    // então empate em exatos mantém a ordem provisória (inclusive o desempate do perk de EW).
     if (rows.length) {
       const provisionalHighTurns = rows[0].highTurns;
       rows.sort((a, b) => (Number(a.highTurns > provisionalHighTurns) - Number(b.highTurns > provisionalHighTurns)) || (b.exact - a.exact));
     }
     const best = rows[0] || null;
     if (!best || best.ok < GOLD_CHANNEL_MIN_OK) {
-      // C-006b: ABSTENÇÃO, não taxa zero. Abaixo do piso de evidência o canal não tem
-      // nível determinável — vários pontos da grade de D-020 explicam as poucas
-      // observações e só o desempate por exatidão os separa, que é exatamente a situação
-      // em que D-021a/C-006a mandam NÃO fixar nível. O `base: 0` continua aqui porque é o
-      // que faz todo consumidor a jusante pular o canal (`leechEffectiveRateCandidates`
-      // descarta taxa <= 0, `expectedLeech` devolve null), mas ele deixa de ser a única
-      // marca do fato: `baseKnown: false` + `abstention` dizem que o canal ABSTEVE, em vez
-      // de afirmar que a taxa medida é zero.
       const tiedBases = best
         ? rows.filter(r => r.ok === best.ok).map(r => r.base).filter((v, i, a) => a.indexOf(v) === i)
         : [];
@@ -787,14 +639,9 @@
       ranked: rows.slice(0, 8),
       contradictions: best.high,
     });
-    // Só entra aqui quando a pontuação por observação não elegeu charm neste canal. Um
-    // candidato COM observação-ouro sempre tem precedência: ele foi medido contra a sessão,
-    // e o delta turn-local é apenas estimativa agregada.
     if (!result.candidateMob && unobservedCandidates.length) {
       const estimates = (charmCandidates && charmCandidates.bonusEstimates
         && charmCandidates.bonusEstimates[cfg.channel]) || {};
-      // Os candidatos vêm ordenados por delta decrescente pelo detector; o primeiro com
-      // nível determinável vence. Ambiguidade não vira chute: fica registrada como motivo.
       for (const mob of unobservedCandidates) {
         const snapped = snapMinorCharmBonusToGrid(estimates[mob], cfg.bonuses);
         if (snapped.bonus > 0) {
@@ -857,8 +704,6 @@
       const tolerance = leechValueToleranceForN(o.n);
       const lowExpected = Math.max(1, o.observed - tolerance);
       const highExpected = o.observed + tolerance;
-      // D-022b aditiva: vida ≈ dano × (rate + bônus) × af, então o intervalo de bônus é
-      // o intervalo de taxa total menos `rate`.
       for (const rate of positiveRates) {
         const scale = damage * areaFactor(o.n);
         if (!(scale > 0)) continue;
@@ -885,19 +730,11 @@
     return 0;
   }
 
-  // D-010g: o fallback só crava nível com unanimidade — ao menos um encaixe, nenhuma
-  // contradição, e nenhum outro nível também limpo. Menos contradições não é veredito.
   function bountyFallbackVerdict(ranked) {
     const clean = (ranked || []).filter(r => r && r.contradictions === 0 && r.fits > 0);
     return clean.length === 1 ? clean[0] : null;
   }
 
-  // D-010g: a particao do fallback foi congelada com o Bounty desconhecido, quando o
-  // original dos hits marcados era evidencia ausente — um marcado pode ter caido no bloco
-  // errado. So o valor modal REPETIDO (>=2 procs identicos) de cada (mob, estado) prova,
-  // sem nenhum nivel aplicado, que os marcados sao o mesmo componente deterministico.
-  // Minoritario abaixo do modal e capped-low/outro componente e nao vota; minoritario
-  // acima do modal ou empate no topo deixa o componente sem voto (null).
   function bountyFallbackVotingMarked(marked) {
     const groups = new Map();
     for (const hit of marked) {
@@ -919,9 +756,6 @@
     return voting;
   }
 
-  // D-010g/C-006: fallback estritamente posterior ao witness de charm. As
-  // fronteiras, a ação e N já vêm congelados de uma passada que não usa este
-  // candidato; cada nível apenas reverte o dano dos mesmos hits.
   function inferBountyDamageFromFrozenComponents(turns, context) {
     const components = [];
     let maxObservedMultiplier = 0;
@@ -930,21 +764,15 @@
       for (const comp of turn.components || []) {
         const action = comp && comp.action;
         const profile = action && action.profile || {};
-        // M-043: o bloco de spell de sorcerer reverte no elemento em que o dano saiu.
         const element = comp && comp.comp === 'spell' && action ? sorcererSpellElement(action, comp.hits, context) : profile.element;
         const deterministic = comp && comp.deterministic || {};
         const main = (comp && comp.hits || []).filter(hit =>
           isMainHit(hit) && !hit.virtual && !hit.overkill
           && !hit.isPrey && !hit.elementalAmplification
-          // D-010g: o multiplicador de critico e inferido, nao exato; o erro dele passa do
-          // residuo de 1 ponto de S-004a entre mobs distintos (drone ingol 18:34:05).
           && !hit.realCrit
         );
         if (!action || !element || element === 'unknown' || element === 'physical') continue;
         if (isTerraBurstAction(action) || isChainedPenanceAction(action)) continue;
-        // D-010g: o original desconhecido dos hits MARCADOS é causado pelo próprio eixo em
-        // inferência e não desqualifica o componente. O que o qualifica é os hits SEM marca
-        // já compartilharem original sem nenhum candidato aplicado.
         if (!deterministic.ok) continue;
         const control = main.filter(hit => !hit.bountyTalisman);
         const marked = bountyFallbackVotingMarked(main.filter(hit => hit.bountyTalisman));
@@ -1013,9 +841,6 @@
           examples: [],
         };
         for (const evidence of components) {
-          // D-010g: a ancora foi congelada exclusivamente pelos controles antes de
-          // aplicar qualquer candidato. O candidato só reverte os hits marcados e os
-          // compara com essa ancora; marcado desconhecido abstém, não apaga a prova.
           const reverseMarked = () => evidence.marked.map(hit =>
             elementalOriginalCandidates(hit, evidence.element, context)
           );
@@ -1030,8 +855,6 @@
             result && result.known && result.originals && result.originals.length
           );
           if (!usableMarked.length) continue;
-          // S-004a: marcado x controle e comparacao entre mobs distintos, entao aceita o
-          // mesmo residuo de arredondamento por hit da reversao (ELEMENTAL_INTERMEDIATE_TOLERANCE).
           const controlCommon = evidence.controlCommon;
           const incompatible = usableMarked.some(result =>
             !result.originals.some(original => controlCommon.some(anchor =>
@@ -1087,15 +910,7 @@
     };
   }
 
-  // D-010g, ramo de Mana Leech do fallback (fix-tom3-bounty-mana-and-aa-evidence, D2). Roda com
-  // a taxa de mana ja medida pelos hits SEM marca e o Bounty Damage ainda desconhecido. Usa so
-  // os hits marcados cujo N=1 e provado pelo teto de mana (D1: com o menor Bounty a mana refuta
-  // N>=2), o que nao depende do nivel nem de particao. Por hit, o maior nivel com
-  // CEIL(base/(1+bonus(L)) x taxa) >= mana e um limite SUPERIOR do nivel real: alpha e mana
-  // capada so baixam a mana frente ao dano, logo so empurram o nivel implicado para cima.
-  //   teto  = menor desses limites entre os hits;
-  //   nivel = o L <= teto com mais encaixes exatos (empate -> L mais alto), com >= 3 encaixes.
-  const BOUNTY_MANA_FALLBACK_MIN_FITS = 3; // piso de solidez de H-003
+  const BOUNTY_MANA_FALLBACK_MIN_FITS = 3;
   function inferBountyDamageFromManaCeiling(hits, manaVote, context) {
     const manaBase = manaVote && manaVote.baseKnown !== false ? +manaVote.base || 0 : 0;
     if (!(manaBase > 0)) return unknownBountyTalismanAxis('mana_ceiling_without_mana_rate');
@@ -1214,12 +1029,6 @@
     };
   }
 
-  // D-022b (emenda de 14/Sep/2026): quando um mob marcado por Bounty é também candidato a
-  // Vampiric Embrace, charm e Bounty Life inflam o mesmo leech, e só os hits SEM marca
-  // desse mob medem o charm. Abaixo do piso de evidência de D-021a eles não discriminam, e
-  // o nível de Life não pode ser cravado. Caso-prova: `drone bounty` S0 — na forma aditiva
-  // de D-022b, `v + t` é colinear nos hits marcados (3,2% + L0 e 1,2% + L4 dão a mesma taxa
-  // 0,557), e `converter` tem só 3 hits sem marca.
   function bountyLifeVampiricConfound(lifeAxis, observations, charmCandidates) {
     const markedMobs = new Set(observations
       .filter(o => o.channel === 'life' && o.bountyTalisman && o.mob)
@@ -1251,8 +1060,6 @@
     let damageAxis = context && context.bountyTalismanSetup
       && context.bountyTalismanSetup.damage
       || unknownBountyTalismanAxis('bounty_damage_axis_not_inferred_before_leech');
-    // D-010g, ramo de Mana Leech: charm e componente deterministico nao cravaram o nivel. A
-    // taxa de mana sai so dos hits sem marca, e o teto de mana dos marcados vota o nivel.
     if (damageAxis.confidence === 'unknown' && context) {
       const unmarkedMana = rankGoldChannelCandidates(
         observations.filter(o => !o.bountyTalisman), manaCfg, charmCandidates, { context },
@@ -1310,16 +1117,11 @@
         minorResult[cfg.votesKey] = best.ok;
         if (best.candidateSource) minorResult[cfg.channel + 'CharmSource'] = best.candidateSource;
       } else if (best && best.minorCharmAbsenceReason) {
-        // Ausência de charm com motivo: distingue "não houve candidato aprovado no gate"
-        // de "candidato aprovado, mas sem evidência para fixar o nível". Sem isso, os dois
-        // casos ficam indistinguíveis no setup e a próxima investigação repete a confusão.
         minorResult[cfg.channel + 'CharmAbsenceReason'] = best.minorCharmAbsenceReason;
         if (best.minorCharmAbsenceMob) minorResult[cfg.channel + 'CharmAbsenceMob'] = best.minorCharmAbsenceMob;
       }
     }
     if (minorResult.vampiricMob && minorResult.voidsMob && normalizeName(minorResult.vampiricMob) === normalizeName(minorResult.voidsMob)) {
-      // D-021: um mob nunca tem os dois bônus ao mesmo tempo; mantém só o canal com mais
-      // correspondência (ok) confirmada.
       const lv = (out.life && out.life.ok) || 0;
       const mv = (out.mana && out.mana.ok) || 0;
       if (lv >= mv) {
@@ -1332,9 +1134,6 @@
     return {
       lifeBase: out.life && out.life.base || 0,
       manaBase: out.mana && out.mana.base || 0,
-      // C-006b: a taxa e o CONHECIMENTO da taxa são coisas diferentes. Um canal que
-      // abstém devolve `base 0` para desligar-se a jusante, e `baseKnown: false` para
-      // que ninguém leia esse zero como "medi e não há leech neste canal".
       lifeBaseKnown: !!(out.life && out.life.baseKnown),
       manaBaseKnown: !!(out.mana && out.mana.baseKnown),
       lifeBaseAbstention: (out.life && out.life.abstention) || null,
@@ -1391,26 +1190,9 @@
     return setup;
   }
 
-  // ---------------------------------------------------------------------------
-  // S-007a-elem / D-016a: eixo do bloco de AA inferido POR SESSAO.
-  //
-  // O update do regime pos-cutoff introduziu municao de AREA ELEMENTAL pra Royal
-  // Paladin. Ate entao todo AA de RP era fisico e S-007 cravava o eixo. A municao
-  // e escolha de equipamento: muda entre sessoes, nunca dentro de uma -- por isso a
-  // inferencia e por sessao, como o perk BM e o setup de leech.
-  //
-  // Criterio (usuario, 22/Jul/2026): usar so turnos em que uma spell HOLY DE AREA do
-  // dono separa a spell do AA; procurar um corte contiguo AA->spell em que o sufixo
-  // feche como holy e o prefixo feche como o eixo testado; vence quem fechar mais
-  // turnos. Fisico e o PADRAO e o FALLBACK: empate com fisico e ausencia de evidencia
-  // resolvem em fisico, POR REGRA -- nunca pela ordem de iteracao dos candidatos.
   const AA_ELEMENT_CANDIDATES = ['physical', 'energy', 'ice', 'fire', 'earth'];
-  // `holy` fica fora por ser CIRCULAR (e o eixo da propria spell de referencia);
-  // `death` fica fora porque nao existe municao de area desse elemento.
   const AA_REFERENCE_HOLY_AREA = new Set(['exevo mas san', 'exori dir san']);
-  // Ethereal Barrage e spell FISICA: nao separa do AA fisico e enviesaria a contagem.
   const AA_EXCLUDED_PHYSICAL_SPELL = new Set(['exori dir moe']);
-  // Granada e holy e tem instante de explosao incerto (M-023): indistinguivel da spell.
   const AA_GRENADE_INCANTATION = new Set(['exevo tempo mas san']);
   const AA_GRENADE_SHADOW_MIN = 1;
   const AA_GRENADE_SHADOW_MAX = 5;
@@ -1430,8 +1212,6 @@
     return new Set(r.originals);
   }
 
-  // Um bloco "fecha" quando os hits nao-overkill tem interseccao de originais nao
-  // vazia sob aquele eixo (S-004). Overkill nao participa de interseccao (D-011).
   function aaBlockCloses(hits, element, context) {
     let inter = null;
     for (const h of hits) {
@@ -1455,8 +1235,6 @@
     if (!context || context.vocation !== 'paladin') {
       return { element: 'physical', source: 'not_paladin', counts, eligible: 0 };
     }
-    // Casts de granada tem `type: 'grenade'`, nao 'attack'. Filtrar por 'attack' aqui
-    // tornaria a exclusao de granada INERTE (medido: 0 turnos excluidos em vez de 86).
     const casts = ((localFacts && localFacts.playerCasts) || [])
       .filter(c => c && c.profile && (c.type === 'attack' || c.type === 'grenade'));
 
@@ -1476,7 +1254,6 @@
       }
       if (blocked || !hasHolyArea) continue;
       eligible++;
-      // O sufixo holy nao depende do eixo testado: calcula uma vez por corte.
       const holySuffixOk = [];
       for (let k = 1; k < hits.length; k++) holySuffixOk[k] = aaBlockCloses(hits.slice(k), 'holy', context);
       for (const el of AA_ELEMENT_CANDIDATES) {
@@ -1491,8 +1268,6 @@
     if (!best) return { element: 'physical', source: 'no_evidence', counts, eligible };
     const winners = ranked.filter(r => r[1] === best).map(r => r[0]);
     if (winners.length > 1) {
-      // Empate = eixos indistinguiveis nessa sessao, entao a escolha nao muda a
-      // classificacao. Preferir fisico mantem a mudanca neutra em sessao legada.
       if (winners.indexOf('physical') !== -1) return { element: 'physical', source: 'tie_prefers_physical', counts, eligible };
       return { element: winners[0], source: 'tie_any', counts, eligible };
     }
@@ -1506,16 +1281,11 @@
     const lifeGuess = percentile(lifeRatios, 0.90);
     const manaGuess = percentile(manaRatios, 0.90);
 
-    // V9: inferência multi-N. O ratio bruto leech/dano só é igual ao leech real
-    // quando N_leech=1. Em RP/Barrage a maior parte dos hits é área, então o ratio
-    // bruto vem reduzido por areaFactor(N) e subestima o setup. Aqui cada hit vota
-    // nos setups oficiais testando N=1..20 antes de escolher a base.
     const lifeVote = inferLeechBaseMultiN(usable, 'life', LIFE_BASE_CANDIDATES, VAMPIRIC_BONUSES, context);
     const manaVote = inferLeechBaseMultiN(usable, 'mana', MANA_BASE_CANDIDATES, VOIDS_BONUSES, context);
     return {
       lifeBase: 0,
       manaBase: 0,
-      // C-006b: voto multi-N é diagnóstico; nenhum canal fixa nível aqui.
       lifeBaseKnown: false,
       manaBaseKnown: false,
       confidence: 'unknown',
@@ -1544,7 +1314,6 @@
       const firstTs = Math.min.apply(null, tHits.map(h => h.ts));
       const lastTs = Math.max.apply(null, tHits.map(h => h.ts));
       const runes = (serverFacts.runeUses || []).filter(r => r && r.profile && !r.ignored && r.ts >= firstTs - 1 && r.ts <= lastTs + 1);
-      // Se houver duas tentativas no mesmo turno, a fronteira fica ambígua para inferência global.
       if (runes.length !== 1) continue;
       const ru = runes[0];
       if (!ru.profile || ru.profile.topology === 'unknown') continue;
@@ -1570,7 +1339,6 @@
   function isTrustedLeechVoteCredible(vote) {
     if (!vote || !(vote.observed >= 20) || !(vote.base > 0)) return false;
     if (!vote.best) return false;
-    // Contradições para cima são fortes; bases com muitos highs não devem substituir o fallback.
     const maxHigh = Math.max(2, Math.floor(vote.observed * 0.01));
     const minOk = Math.max(10, Math.ceil(vote.observed * 0.25));
     return vote.high <= maxHigh && vote.ok >= minOk;
@@ -1578,13 +1346,9 @@
 
   function buildEmpiricalLeechBaseCandidates(channel, observations, officialCandidates) {
     const out = new Set((officialCandidates || []).map(x => Math.round((+x || 0) * 1e6) / 1e6).filter(x => x > 0));
-    // Grade discreta de 0,25 p.p. Não é percentual livre contínuo; ela permite que
-    // o log revele setups ausentes na lista oficial inicial, como 17,25% de mana.
     const max = channel === 'life' ? 0.60 : 0.35;
     for (let v = 0.0025; v <= max + 1e-9; v += 0.0025) out.add(Math.round(v * 1e6) / 1e6);
 
-    // Também adiciona candidatos derivados dos intervalos inversos observados,
-    // arredondados à mesma grade, para melhorar score/diagnóstico sem hardcode.
     const minorBonuses = channel === 'life' ? VAMPIRIC_BONUSES : VOIDS_BONUSES;
     for (const o of observations || []) {
       if (!(o.observed > 0) || !(o.dmgBasis > 0) || !(o.n >= 1)) continue;
@@ -1630,9 +1394,6 @@
   }
 
   function compareTrustedLeechScores(a, b) {
-    // Primeiro elimina contradição para cima; depois maximiza confirmações. Leech
-    // baixo é cap/neutral, então é menos grave que high, mas desempata contra setups
-    // que explicam menos do log.
     if (a.high !== b.high) return a.high - b.high;
     if (a.ok !== b.ok) return b.ok - a.ok;
     if (a.low !== b.low) return a.low - b.low;
@@ -1686,8 +1447,6 @@
   }
 
   function applyExclusiveTrustedMinorLeechCharms(setup, lifeRobust, manaRobust, fallback) {
-    // Começa limpo para evitar carregar minors do fallback quando a inferência
-    // confiável escolheu outro mob/canal.
     delete setup.vampiricMob; delete setup.vampiricBonus; delete setup.vampiricVotes;
     delete setup.voidsMob; delete setup.voidsBonus; delete setup.voidsVotes;
 
@@ -1728,10 +1487,6 @@
   }
 
   function applyExclusiveMinorLeechCharms(setup, vamp, voids) {
-    // D-021: o mesmo mob não pode ter Vampiric Embrace e Void's Call ao mesmo tempo.
-    // A inferência escolhe a melhor combinação global de candidatos vida+mana
-    // respeitando essa exclusividade, em vez de aceitar o melhor de cada canal
-    // isoladamente. Candidato nulo é permitido quando não há alternativa coerente.
     const vampRanked = [{ mob: null, bonus: 0, votes: 0, examples: [] }].concat((vamp && vamp.ranked) || (vamp ? [vamp] : []));
     const voidRanked = [{ mob: null, bonus: 0, votes: 0, examples: [] }].concat((voids && voids.ranked) || (voids ? [voids] : []));
     let best = null;
@@ -1763,7 +1518,6 @@
       setup.voidsVotes = best.voids.votes;
     }
     if (setup.vampiricMob && setup.voidsMob && normalizeName(setup.vampiricMob) === normalizeName(setup.voidsMob)) {
-      // Defesa final contra regressão: nunca exportar os dois minors no mesmo mob.
       if ((setup.vampiricVotes || 0) >= (setup.voidsVotes || 0)) {
         delete setup.voidsMob; delete setup.voidsBonus; delete setup.voidsVotes;
       } else {
@@ -1810,10 +1564,6 @@
     }
     rows.sort((a, b) => b.votes - a.votes || b.exact - a.exact || b.base - a.base);
     if (!rows.length || rows[0].votes <= 0) return { base: 0, votes: 0, observed: obs.length, ranked: [] };
-    // Em logs de área, bases altas oficiais podem ter cobertura quase igual à base
-    // menor que venceu por poucos votos. Preferimos a maior base oficial quando está
-    // muito próxima do melhor score, porque ela explica o ratio diluído por N maior e
-    // preserva o setup real do personagem. Isso mantém o EK: nele 16%/50.75% já vencem.
     const bestVotes = rows[0].votes;
     const close = rows.filter(r => r.votes >= bestVotes * 0.985);
     close.sort((a, b) => b.base - a.base || b.votes - a.votes || b.exact - a.exact);
@@ -1829,8 +1579,6 @@
       const observed = +h[valueKey] || 0;
       const dmgBasis = leechDamageBasis(h, context);
       if (!(observed > 0) || !(dmgBasis > 0)) continue;
-      // Testa N de 1 a 20 porque, nesta fase, ainda não sabemos a cardinalidade
-      // real do componente. O resíduo precisa bater em bônus oficial de mob.
       for (let n = 1; n <= 20; n++) {
         const required = observed / (dmgBasis * areaFactor(n));
         const residual = required - base;
@@ -1936,7 +1684,6 @@
       }
     }
     score.avgWidth = score.okBlocks ? score.widthSum / score.okBlocks : Infinity;
-    // Sinal conservador: blocos OK contam mais; falhas pesam forte; largura só desempata.
     score.rank = (score.okBlocks * 100) + (score.exactBlocks * 20) + (score.clusterBlocks * 8) + score.knownHits - (score.failedBlocks * 120) - Math.min(score.avgWidth || 0, 1000) / 10;
     return score;
   }
@@ -1945,16 +1692,6 @@
     return ((block.hits || []).map(h => (h && h.seq) || 0).sort((a, b) => a - b)).join(',');
   }
 
-  // Canal FÍSICO de prova para a detecção de BM (add-bm-physical-pierce-channel):
-  // paralelo ao canal holy acima. Extrai, de um componente `arrow` RP, o SUBCONJUNTO
-  // de hits "limpos" (sem overkill/crit/onslaught/lowBlow/savageBlow/prey/EW — garante post=1 e
-  // crit=1 no subconjunto), e usa esse subconjunto como bloco de prova quando tem
-  // >=2 hits de >=2 mobs distintos. Não exige que TODO hit do componente seja limpo
-  // (validado empiricamente: exigir isso elimina o sinal em turnos RP reais, que quase
-  // sempre misturam crit e não-crit no mesmo componente `arrow`) — só o subconjunto
-  // limpo precisa ser suficiente. Hits crit/Onslaught/prey ficam de fora do
-  // subconjunto, o que já evita reaproveitar a ambiguidade do Eixo 2-físico (AA x
-  // Ethereal Barrage) como prova de BM.
   function physicalRpPierceProbeSubset(block) {
     if (!block || block.comp !== 'arrow' || !block.hits) return null;
     const clean = block.hits.filter(h => h && !h.overkill && !h.realCrit && !h.onslaught && !h.lowBlow && !h.savageBlow && !h.isPrey && !h.bountyTalisman && !h.exposeWeakness);
@@ -2019,10 +1756,6 @@
     return score;
   }
 
-  // Coleta os blocos físicos "limpos" de base+alt (mesma disciplina base+altOnly do
-  // canal holy) e pontua as duas hipóteses de pierce. Exposto em
-  // `bmPierceDetection.physicalProbe` — combinado com o canal holy na decisão final
-  // de `bmPierce` (ver inferBmPierceFromCrossMobEvidence).
   function collectPhysicalBmProbeData(baseResult, context, altResult) {
     const collectPhysicalBlocks = result => {
       const out = [];
@@ -2060,23 +1793,12 @@
       return out;
     };
     const baseBlocks = collectHolyBlocks(baseResult);
-    // A detecção não pode depender só da classificação BM=0: um cast holy que mistura
-    // um mob de holyDmgMod ≠ 1.0 (ex.: striker 0.9) com mobs 1.0 reverte incoerente em
-    // BM=0, o turno vira `unresolved` e o bloco — o ÚNICO discriminante de BM — some da
-    // amostragem. A hipótese BM=0.04, classificada em paralelo, resolve justamente esses
-    // casts; seus blocos holy que NÃO existiam em BM=0 são os discriminantes e entram
-    // PRIMEIRO (para não serem cortados pelo limite). scoreBmPierceCandidate os avalia nas
-    // duas pierces: um bloco misto mob≠1.0+1.0 falha em pierce 0 e resolve em 0.04 (sinal
-    // de BM); um bloco só-mob-1.0 é coerente nas duas (sem sinal, não gera falso-positivo).
     let blocks = baseBlocks;
     if (altResult) {
       const seen = new Set(baseBlocks.map(bmProbeBlockKey));
       const altOnly = collectHolyBlocks(altResult).filter(b => !seen.has(bmProbeBlockKey(b)));
       blocks = altOnly.concat(baseBlocks);
     }
-    // Limite para manter a comparação responsiva em logs longos. O detector usa
-    // apenas blocos de spell/grenade holy concretos e cross-mob, que são os blocos
-    // com maior poder de distinguir BM=0 de BM=+4%.
     const probeBlocks = blocks.slice(0, 40);
     if (probeBlocks.length < 2) {
       return { probeBlockCount: probeBlocks.length, candidates: [], source: 'insufficient_holy_cross_mob_probe_blocks' };
@@ -2092,13 +1814,6 @@
     return { pierce, testedBlocks: 0, knownHits: 0, okBlocks: 0, exactBlocks: 0, clusterBlocks: 0, failedBlocks: 0, noSignalBlocks: 0, widthSum: 0, avgWidth: Infinity, examples: [] };
   }
 
-  // Decisão de BM combinando o canal holy (isHolyRpPierceProbeBlock) e o canal físico
-  // (physicalRpPierceProbeSubset) — add-bm-physical-pierce-channel, D2 do design: soma
-  // okBlocks/failedBlocks dos dois canais para improvesOk/improvesFailures (mais
-  // amostra = mais confiança), mas NUNCA soma avgWidth entre canais (ruído de base em
-  // escalas diferentes — físico é estruturalmente mais largo por causa do roll de
-  // armadura); improvesTightness é satisfeito se QUALQUER UM dos dois canais,
-  // isoladamente, bate seu próprio critério de estreitamento.
   function inferBmPierceFromCrossMobEvidence(baseResult, context, altResult) {
     const facts = baseResult && baseResult.facts || {};
     const server = facts.server || {};

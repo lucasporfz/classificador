@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// PROTOTYPE — throwaway. Extrai um "resumo de sessao" do motor Unified pra alimentar
-// prototypes/session-overview.prototype.html. Nao e produto; nao importar de js/.
-// Uso: node tools/proto-session-overview.mjs "logs/sv.txt" "logs/lc.txt" [--session N]
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import process from 'node:process';
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
 const silent = { log(){}, warn(){}, error(){}, info(){}, debug(){} };
@@ -51,7 +48,6 @@ if (u.error) { console.error('erro: ' + u.error); process.exit(1); }
 const ui = ctx.UnifiedMainClassifier.adaptUnifiedForClassifierUi(u);
 const server = u.facts.server;
 
-// --- charms -------------------------------------------------------------
 const CHARM_RE = /\(\s*([a-zA-Z' -]*?)\s*charm/i;
 const charms = new Map();
 let charmTotal = 0;
@@ -65,10 +61,6 @@ for (const ev of server.events || []) {
   charms.set(name, c); charmTotal += ev.dmg;
 }
 
-// --- atribuicao de charm ao componente ----------------------------------
-// Regra fechada no grill: um proc de charm veio de UM hit, e o log grava o charm
-// imediatamente ANTES desse hit. Atribui pelo proximo hit no mesmo mob/segundo,
-// incluindo os hits VIRTUAIS (dano 0) que o motor cria por charm-kill (S-014e).
 const compOfHit = new Map();
 const virtualKeys = new Set();
 for (const t of u.turns || []) for (const c of t.components || []) for (const h of c.hits || []) {
@@ -100,7 +92,6 @@ let charmUnattributed = 0, charmUnattributedProcs = 0;
   }
 }
 
-// --- leech + dano -------------------------------------------------------
 let life = 0, mana = 0, dmgTotal = 0, hitCount = 0, overkillHits = 0;
 let lowBlowHits = 0, savageHits = 0, onslaughtHits = 0, critHits = 0;
 const perComp = new Map();

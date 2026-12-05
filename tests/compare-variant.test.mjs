@@ -8,7 +8,6 @@ const dump = (turns, setup = {}, setupValues = {}) => ({
 });
 const pairs = d => new Map([['p', d]]);
 
-// Controle: comparar uma medição com ela mesma não acha nada.
 {
   const d = dump([turn(1, 'resolved', 'arrow:AA:h0.h1w')], { a: 'x' }, { a: '1' });
   const r = compareDumps(pairs(d), pairs(d));
@@ -17,18 +16,14 @@ const pairs = d => new Map([['p', d]]);
   assert.equal(r.setup.valor.length, 0);
 }
 
-// Trocado: partição, rótulo e só omega são coisas diferentes.
 assert.equal(classifySwap('resolved|arrow:AA:h0.h1w', 'resolved|arrow:AA:h0.h1'), 'so_omega');
 assert.equal(classifySwap('resolved|arrow:AA:h0.h1', 'resolved|arrow:AA:h0.h1w'), 'so_omega');
 assert.equal(classifySwap('resolved|spell:Beam:h0', 'resolved|spell:Wave:h0'), 'rotulo');
 assert.equal(classifySwap('resolved|arrow:AA:h0.h1', 'resolved|arrow:AA:h0'), 'particao');
 assert.equal(classifySwap('resolved|arrow:AA:h0', 'resolved|spell:AA:h0'), 'particao');
-// Rótulo com dois-pontos não pode confundir a leitura dos hits.
 assert.equal(classifySwap('resolved|spell:a:b:h0', 'resolved|spell:a:b:h0w'), 'so_omega');
-// Omega e partição juntos contam como partição.
 assert.equal(classifySwap('resolved|arrow:AA:h0w.h1', 'resolved|arrow:AA:h0'), 'particao');
 
-// Perdido, ganho, outro, sumido e novo.
 {
   const a = dump([
     turn(1, 'resolved', 'arrow:AA:h0'),
@@ -50,7 +45,6 @@ assert.equal(classifySwap('resolved|arrow:AA:h0w.h1', 'resolved|arrow:AA:h0'), '
   assert.equal(t.novo.length, 1);
 }
 
-// Dois turnos no mesmo segundo são pareados pela ordem, não colapsados.
 {
   const a = dump([turn(1, 'resolved', 'arrow:AA:h0'), turn(1, 'resolved', 'arrow:AA:h1')]);
   const b = dump([turn(1, 'resolved', 'arrow:AA:h0'), turn(1, 'resolved', 'arrow:AA:h1w')]);
@@ -59,7 +53,6 @@ assert.equal(classifySwap('resolved|arrow:AA:h0w.h1', 'resolved|arrow:AA:h0'), '
   assert.equal(r.turnos.so_omega.length, 1);
 }
 
-// Setup por valor: hash diferente com os mesmos valores é só diagnóstico.
 {
   const value = (life, count) => `{"lifeBase":${life},"manaBase":0.16,"lifeBaseKnown":true,"manaBaseKnown":true,"exposeWeaknessManaPerk":false,"evidenceCount":${count}}`;
   const a = dump([], { leechSetup: 'h1' }, { leechSetup: value(0.5, 10) });
@@ -73,13 +66,11 @@ assert.equal(classifySwap('resolved|arrow:AA:h0w.h1', 'resolved|arrow:AA:h0'), '
   assert.match(r2.setup.valor[0], /lifeBase 0\.5 -> 0\.51/);
 }
 
-// `lifeBase` não pode casar `lifeBaseKnown`.
 assert.deepEqual(
   compareSetupKey('leechSetup', '{"lifeBaseKnown":true,"lifeBase":0.5,', '{"lifeBaseKnown":false,"lifeBase":0.5,').changes,
   ['lifeBaseKnown true -> false'],
 );
 
-// Campo cortado pelo limite de 400 caracteres não vira "só diagnóstico" sem aviso.
 {
   const long = `{"pad":"${'x'.repeat(400)}`;
   const { changes, cut } = compareSetupKey('critSetup', long, long);
@@ -89,14 +80,12 @@ assert.deepEqual(
   assert.deepEqual(compareSetupKey('critSetup', short, short).cut, ['fallback']);
 }
 
-// Chave que a medição antiga não tinha não é mudança de valor.
 {
   const r = compareDumps(pairs(dump([], {}, {})), pairs(dump([], { novo: 'h' }, { novo: '{"pierce":0}' })));
   assert.equal(r.setup.valor.length, 0);
   assert.deepEqual(r.setup.soUmLado, { novo: 1 });
 }
 
-// Mesmo erro nos dois lados não é diferença; erro novo é.
 {
   const bad = e => ({ pair: 'p', sessions: [{ index: 0, date: 'd', error: e, setup: null, setupValues: null, turns: [] }] });
   assert.equal(compareDumps(pairs(bad('curto')), pairs(bad('curto'))).erros.length, 0);
@@ -104,11 +93,9 @@ assert.deepEqual(
   assert.equal(compareDumps(pairs(bad(null)), pairs(bad('curto'))).erros.length, 1);
 }
 
-// Chave sem campos conhecidos compara o texto inteiro.
 assert.equal(compareSetupKey('bmPierce', '0.04', '0.08').changes.length, 1);
 assert.equal(compareSetupKey('bmPierce', '0.04', '0.04').changes.length, 0);
 
-// Sessão ou par só de um lado é medição incompleta, não "igual".
 {
   const a = new Map([['p', dump([])], ['q', { pair: 'q', sessions: [] }]]);
   const b = new Map([['p', { pair: 'p', sessions: [] }]]);

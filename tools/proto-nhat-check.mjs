@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). N=0.9/(razao-0.1) em turnos-prova especificos.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT=process.cwd(); const read=p=>fs.readFileSync(p,'utf8');
 const silent={log(){},warn(){},error(){},info(){},debug(){}};

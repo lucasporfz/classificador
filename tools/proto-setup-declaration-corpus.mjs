@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Varredura: QUAIS fatos de setup o motor infere por sessao, e quais deles a ficha de
-// sessao (js/session-summary.js) ja declara. Diagnostico para a lacuna de declaracao.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

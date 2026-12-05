@@ -1,16 +1,17 @@
 #!/bin/sh
-# Ativado por `git config core.hooksPath .githooks` (ver CLAUDE.md, "Armadilhas operacionais").
-# Índice de regras: só quando o commit toca as regras. Leva < 1 s.
 if git diff --cached --name-only | grep -qx 'docs/CLASSIFICATION_RULES.md'; then
   node tools/rule-index.mjs --check || {
     echo "pre-commit: índice de regras desatualizado. Rode: node tools/rule-index.mjs --write" >&2
     exit 1
   }
 fi
-# Versão do motor (engine_version do ranking) = hash do conteúdo staged do motor.
 if git diff --cached --name-only | grep -qE '^js/(stats|mob-element-mods[^/]*|unified-[a-z-]+)\.js$'; then
   node tools/engine-version.mjs --check --staged || {
     echo "pre-commit: rode node tools/engine-version.mjs --write --staged e faça git add js/unified-formulas.js" >&2
     exit 1
   }
 fi
+node tools/no-comments.mjs --staged || {
+  echo "pre-commit: comentário novo ou limite desatualizado. Apague o comentário (decisão vai para docs/adr/, gambiarra vira issue) ou, se você apagou comentários, rode node tools/no-comments.mjs --write e faça git add tools/no-comments-baseline.json" >&2
+  exit 1
+}

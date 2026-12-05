@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO: dentro de CADA cast de um componente, compara o original O entre mobs.
-// Se o motor estivesse calibrado e a spell rolasse uma vez por cast, O seria IGUAL
-// em todos os mobs. Razoes fixas entre mobs => offset sistematico de tabela.
-// Uso: node tools/proto-bucket-mobratio.mjs "logs/sv.txt" "logs/lc.txt" "<rotulo>" [--session N]
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -55,7 +51,6 @@ const u = ctx.UnifiedClassificationEngine.classifyUnified(pair.sv.text, pair.lc.
   strictLeech: true, maxOriginal: 6000, useFloat16Mitigation: true,
 });
 
-// Para cada cast: pega o MAIOR O de cada mob (tier de cima) e acumula razoes par a par.
 const ratios = new Map();
 let casts = 0;
 for (const t of u.turns || []) {

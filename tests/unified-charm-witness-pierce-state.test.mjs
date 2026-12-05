@@ -1,11 +1,3 @@
-// M-036/D-010c: a testemunha de charm precisa ser comparada contra o esperado do estado
-// de pierce REAL da linha observada. Antes desta correcao os detectores montavam um hit
-// sintetico com apenas `exposeWeakness`, entao toda linha com `active elemental
-// amplification` era comparada contra o esperado sem amplification. O residuo
-// (`effectiveMod` com amp / `effectiveMod` sem amp) virava "bonus de classe de bestiario".
-//
-// Caso-prova: `uhax 3` S1, `darklight matter`, `enflame charm` (fire). O log traz as duas
-// populacoes no mesmo mob e no mesmo charm, e cada uma bate a sua variante do modelo.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,14 +29,12 @@ for (const file of ENGINE_FILES) {
   vm.runInContext(fs.readFileSync(path.resolve(file), 'utf8'), context, { filename: file });
 }
 
-// A cache persistente devolve projecao reduzida (sem os setups inferidos); desligada.
 const corpus = new UnifiedCorpus({ cacheEnabled: false, persistentCacheDir: null });
 const pairs = corpus.sessionsFor('uhax 3 server log ed.txt', 'uhax 3 local chat ed.txt');
 assert.ok(pairs && pairs[1], 'sessao S1 de uhax 3 nao encontrada');
 const result = corpus.classify('uhax 3 server log ed.txt', 'uhax 3 local chat ed.txt', pairs[1], { profile: 'gabarito' });
 assert.ok(result && !result.error, `motor falhou: ${result && result.error}`);
 
-// --- 1. As quatro variantes do modelo de charm --------------------------------
 const F = context.UnifiedFormulas;
 const mods = context.MOB_ELEMENT_MODS_POST_2026_06_16['darklight matter'];
 assert.equal(mods.hitpoints, 30150, 'hitpoints de darklight matter mudou; caso-prova precisa ser refeito');
@@ -66,7 +56,6 @@ for (const variant of VARIANTS) {
   );
 }
 
-// --- 2. As duas populacoes existem mesmo no log -------------------------------
 const events = (result.facts && result.facts.server && result.facts.server.events) || [];
 const enflame = events.filter(event => event
   && event.kind === 'charm'
@@ -94,12 +83,10 @@ assert.equal(modeOf('noew|amp'), 1900, 'linha sem EW e com amplification deveria
 assert.equal(modeOf('ew|noamp'), 1842, 'linha com EW e sem amplification deveria valer 1842');
 assert.equal(modeOf('ew|amp'), 1957, 'linha com EW e com amplification deveria valer 1957');
 
-// --- 3. O bonus fantasma de classe nao pode ser inferido ----------------------
 const bestiary = result.bestiaryClassDamageBonus || {};
 assert.equal(bestiary.bonus || 0, 0,
   `uhax 3 S1 nao pode inferir bonus de classe (got ${JSON.stringify({ bonus: bestiary.bonus, class: bestiary.class })}); os ~6% sao a amplification que o esperado ignorava`);
 
-// --- 4. Controles: modelo do charm e Bounty permanecem exatos -----------------
 const medianOf = values => {
   const sorted = [...values].sort((a, b) => a - b);
   return sorted[Math.floor(sorted.length / 2)];
@@ -130,7 +117,6 @@ const pillarBounty = controlFraction('walking pillar', 'poison', 'earth', false,
 assert.ok(pillarBounty !== null && Math.abs(pillarBounty / 0.05 - 1.1275) < 0.005,
   `walking pillar com Bounty deveria ficar em 1,127x; got ${(pillarBounty / 0.05).toFixed(4)}x`);
 
-// --- 5. O bloco de Great Fireball volta a fechar ------------------------------
 const targetTs = (13 * 3600) + (33 * 60) + 17;
 const turn = (result.turns || []).find(item => item.ts === targetTs);
 assert.ok(turn, 'turno 13:33:17 de uhax 3 S1 nao encontrado');
@@ -141,8 +127,6 @@ assert.ok(matterHit, 'hit 975 de darklight matter nao encontrado');
 const fire = matterHit.evidence && matterHit.evidence.elemental && matterHit.evidence.elemental.fire;
 assert.ok(fire && fire.originals && fire.originals.length, 'sem originais de fire no hit alvo');
 assert.equal(fire.post, 1, `darklight matter nao pode receber postMultiplier de bestiario; got ${fire.post}`);
-// D-010a (round-creature-resistance-step, 08/Out/2026): com o passo do mod em ROUND os 9 hits do
-// bloco caem todos em 752 exato; sob o CEIL anterior o original comum era 751.
 assert.ok(fire.originals.includes(752),
   `original de fire deveria conter 752 (alinhado com os demais mobs do cast); got [${fire.originals.join(',')}]`);
 assert.equal(JSON.stringify(rune.deterministic && rune.deterministic.intersection), '[752]',

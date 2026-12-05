@@ -1,15 +1,11 @@
 #!/usr/bin/env node
-// Trava do classificador durante o beta do ranking: confere que index.html, css/ e js/ (menos o
-// módulo novo do ranking) estão idênticos ao estado gravado em tools/classifier-lock.json.
-//   node tools/classifier-lock.mjs --write   grava o estado atual como referência
-//   node tools/classifier-lock.mjs           confere (exit 1 se algo mudou)
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
 const LOCK = path.join(ROOT, 'tools', 'classifier-lock.json');
-const EXCLUDE = new Set(['js/ranking-session-summary.js', 'js/ranking-ui.js', 'css/ranking.css']);   // arquivos novos do ranking, fora da trava
+const EXCLUDE = new Set(['js/ranking-session-summary.js', 'js/ranking-ui.js', 'css/ranking.css']);
 
 function files() {
   const out = ['index.html'];
@@ -22,7 +18,6 @@ function files() {
   }
   return out.filter(f => !EXCLUDE.has(f)).sort();
 }
-// Normaliza fim de linha: CRLF/LF não conta como mudança.
 const hash = f => crypto.createHash('sha256').update(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n')).digest('hex');
 const now = Object.fromEntries(files().map(f => [f, hash(f)]));
 

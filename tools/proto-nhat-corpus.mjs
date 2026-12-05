@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). Varredura do corpus inteiro:
-// N = 0.9/(razao-0.1) do PRIMEIRO hit, contra o que o motor decide hoje.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 import { discoverFixturePairs } from './fixture-pairs.mjs';
 import { splitSessions, pairSessions, filterExcludedSessions, dateKey } from './unified-corpus.mjs';
@@ -28,7 +26,7 @@ for(const p of pairs){
     const r=(h,ch)=>{const d=+h.dmg||0,v=ch==='life'?(+h.lifeLeech||0):(+h.manaLeech||0);return (d>0&&v>0)?v/(d*rate(h,ch)):null;};
     const nhat=h=>{if(h.overkill)return null;const v=[N(r(h,'life')),N(r(h,'mana'))].filter(x=>x!=null);return v.length?Math.min(...v):null;};
     for(const t of u.turns){
-      if(t.status!=='resolved'&&t.status!=='ok'&&t.status)  { /* segue mesmo assim */ }
+      if(t.status!=='resolved'&&t.status!=='ok'&&t.status)  { }
       const comps=t.components||[]; if(!comps.length)continue;
       const hits=comps.flatMap(c=>(c.hits||[]).map(h=>({...h,comp:c.comp})));
       hits.sort((a,b)=>(a.ts-b.ts)||((a.seq||0)-(b.seq||0)));
@@ -43,11 +41,11 @@ for(const p of pairs){
         if(f==null)G.alvo.inutil++;
         else if(rf===1){G.alvo.n1++;perFixture[key].alvoN1++;}
         else if(Math.abs(f-k)<1)G.alvo.nk++; else G.alvo.outro++;
-      } else if(arrowN===1&&main[0].comp==='arrow'){ // motor ja separou: criterio concorda?
+      } else if(arrowN===1&&main[0].comp==='arrow'){
         if(f==null)G.split.inutil++;
         else if(rf===1){G.split.n1++;perFixture[key].splitOk++;}
         else {G.split.nao1++;perFixture[key].splitBad++;flips.push(`DESFARIA  ${p.label} S${s.index??s.sourceIndex} ${t.clock||t.ts} k=${k} N(1o)=${f.toFixed(2)}`);}
-      } else if(arrowN===0){ // motor fundiu por outro motivo: criterio criaria AA?
+      } else if(arrowN===0){
         if(f==null)G.fund.inutil++;
         else if(rf===1){G.fund.n1++;perFixture[key].fundN1++;flips.push(`CRIARIA   ${p.label} S${s.index??s.sourceIndex} ${t.clock||t.ts} k=${k} N(1o)=${f.toFixed(2)}`);}
         else {G.fund.nao1++;perFixture[key].fundNao1++;}

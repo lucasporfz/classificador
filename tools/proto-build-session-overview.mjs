@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// PROTOTYPE — throwaway. Roda o extrator em N pares de fixture e injeta o JSON no
-// template, gerando prototypes/session-overview.prototype.html (abrir com 2 cliques).
-// Uso: node tools/proto-build-session-overview.mjs
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 

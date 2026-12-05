@@ -20,14 +20,12 @@ const doc = (aLine, extra = '') => [
   extra,
 ].join('\n');
 
-// Em dia.
 {
   const r = analyzeIndex(doc(10));
   assert.deepEqual([r.stale, r.undefinedRows, r.missingRows], [[], [], []]);
   assert.equal(r.rowCount, 2);
 }
 
-// Linha velha: detectada e corrigida sem mexer no resto da linha.
 {
   const text = doc(99);
   assert.deepEqual(analyzeIndex(text).stale.map(s => [s.id, s.listed, s.wanted]), [['A-001', '99', '10']]);
@@ -37,14 +35,12 @@ const doc = (aLine, extra = '') => [
   assert.equal(refreshIndex(fixed).moved, 0);
 }
 
-// Linha do índice sem definição e definição sem linha no índice.
 {
   const r = analyzeIndex(doc(10).replace('**A-001 — tema A.** Texto', 'Texto'));
   assert.deepEqual(r.undefinedRows, ['A-001']);
   assert.deepEqual(analyzeIndex(doc(10, '**C-003 — nova.** Texto')).missingRows, ['C-003']);
 }
 
-// H-005a a H-005d apontam para a definição de H-005.
 {
   const text = [
     '<!-- rule-index:start -->', '| H-005 | t | s | 5 |', '| H-005a | t | s | 5 |', '<!-- rule-index:end -->',
@@ -54,7 +50,6 @@ const doc = (aLine, extra = '') => [
   assert.deepEqual(analyzeIndex(text).stale, []);
 }
 
-// Consulta: texto até a próxima definição ou título, em cada definição.
 {
   const { known, text } = lookupRule(doc(10), 'B-002a');
   assert.equal(known, true);

@@ -1,14 +1,3 @@
-// S-004c — a atribuicao de omega e ESTADO do hit no gate de exatidao same-mob.
-//
-// Dois hits do mesmo mob e mesmo estado observado cuja atribuicao de omega DIFERE sao
-// comparacao cross-state: vale a OMEGA_CROSS_STATE_TOLERANCE de 1 ponto. Hits com a MESMA
-// atribuicao continuam exatos (tolerancia 0), e 2 pontos ou mais continuam sendo
-// contradicao dura, mesmo entre estados de omega diferentes.
-//
-// Sintetico de proposito: mob controlado (mitigation 0, holyDmgMod 1, pierce 0) para que a
-// cadeia de D-010a colapse em `F = O` sem omega e `F = ROUND(O x 1,06)` com omega (M-039, omega
-// antes da resistencia, 14/Out/2026) e os originais possam ser conferidos a mao dentro do
-// proprio teste. Nao depende de nenhuma tabela real nem de classificar turno.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
@@ -44,11 +33,8 @@ const block = (...dmgs) => ({
   action: { incantation: 'test holy spell', profile: { label: 'Test Holy Spell' } },
   hits: dmgs.map((d, i) => hit(d, i + 1)),
 });
-// A folga so pode existir quando o motor ESTA autorizado a relaxar (ultimo recurso).
 const relaxed = omegaActive => Object.assign(context(omegaActive), { _omegaCrossStateTolerance: 1 });
 
-// Ancoras: com mod = mit = 1, `O = F` sem omega e `O = invRound(F, 1.06)` com omega.
-// (O argumento `post` de `originals` so diz se o hit tem omega.)
 test('ancoras: a cadeia colapsa em F = ROUND(O x 1,06) neste mob sintetico', () => {
   const c = context(true);
   const originals = (dmg, post) => {
@@ -68,8 +54,6 @@ test('S-004c: par misto de omega a 1 ponto nao fecha (bloco sem critico sem folg
   assert.equal(strict.ok, false, 'sem a folga (avaliacao estrita) o par continua vetado');
   assert.equal(strict.reason, 'same_mob_state_exact_original_mismatch');
 
-  // Assert trocado com aprovacao do usuario (08/Nov/2026): com o bloco sem critico em 0
-  // (D-010j), 700 e 701 nao se cruzam e a folga de omega nao cola o par.
   const withTolerance = V.validateElementalBlock(block(700, 743), 'holy', relaxed(true));
   assert.equal(withTolerance.ok, false, 'sem folga no bloco, a folga de omega nao fecha o par');
 });
@@ -86,18 +70,12 @@ test('S-004c: par misto de omega a 2 pontos continua contradicao', () => {
 });
 
 test('S-004c: a folga so alcanca o par MISTO', () => {
-  // 700 e 702 nao admitem nenhuma atribuicao MISTA (nenhum nivel e alcancado pelo candidato
-  // sem omega de um e pelo candidato com omega do outro): qualquer atribuicao que feche
-  // marca os DOIS, e ai a comparacao volta a ser same-state e exata.
   const r = V.validateElementalBlock(block(700, 702), 'holy', relaxed(true));
   assert.equal(r.ok, false, 'sem par misto a folga cross-state nao se aplica');
   assert.equal(r.reason, 'same_mob_state_exact_original_mismatch');
 });
 
 test('S-004c: par que ja fechava sem a folga continua fechando igual', () => {
-  // 700/742 fecha na avaliacao estrita (o 742 com omega reverte exato para 700). A folga MUST
-  // NOT mudar isso. (Ate 14/Out/2026 o par era 700/701, que so fechava com os dois marcados
-  // pela dupla hipotese FLOOR/CEIL do omega pos-mitigacao, o modelo antigo de M-039.)
   const before = V.validateElementalBlock(block(700, 742), 'holy', context(true));
   const after = V.validateElementalBlock(block(700, 742), 'holy', relaxed(true));
   assert.equal(before.ok, true, 'pre-condicao: o par ja fecha hoje');

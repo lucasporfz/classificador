@@ -1,25 +1,20 @@
 #!/usr/bin/env node
-// mob-info.mjs — imprime os mods elementais de um mob por nome.
-// Uso: node tools/mob-info.mjs "<nome do mob>"
-// Matching: case-insensitive exact → substring → fuzzy (Levenshtein palavra a palavra).
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
 const ROOT = process.cwd();
 
-// --- parse MOB_ELEMENT_MODS sem eval: strip JS wrapper, JSON.parse o objeto ---
 const raw = fs.readFileSync(path.join(ROOT, 'js/mob-element-mods.js'), 'utf8')
-  .replace(/^﻿/, '');                           // BOM
+  .replace(/^﻿/, '');
 const jsonStr = raw
-  .replace(/^\/\/[^\n]*\n/, '')                      // comentário inicial
+  .replace(/^\/\/[^\n]*\n/, '')
   .trim()
-  .replace(/^const MOB_ELEMENT_MODS\s*=\s*/, '')    // declaração
-  .replace(/;\s*$/, '');                             // ponto-e-vírgula final
+  .replace(/^const MOB_ELEMENT_MODS\s*=\s*/, '')
+  .replace(/;\s*$/, '');
 const MOBS = JSON.parse(jsonStr);
-const MOB_NAMES = Object.keys(MOBS);                 // já em lowercase no arquivo
+const MOB_NAMES = Object.keys(MOBS);
 
-// --- Levenshtein clássico O(n·m) ---
 function lev(a, b) {
   if (a === b) return 0;
   if (a.length === 0) return b.length;
@@ -38,12 +33,10 @@ function lev(a, b) {
   return row[b.length];
 }
 
-// distância mínima entre query e qualquer palavra do nome, ou o nome completo
 function mobScore(query, name) {
   return Math.min(lev(query, name), ...name.split(' ').map(w => lev(query, w)));
 }
 
-// --- arg ---
 const query = process.argv.slice(2).join(' ').trim();
 if (!query) {
   console.error('Uso: node tools/mob-info.mjs "<nome do mob>"');
@@ -51,14 +44,12 @@ if (!query) {
 }
 const q = query.toLowerCase();
 
-// 1. exact (case-insensitive)
 if (MOBS[q]) {
   console.log(`"${q}"`);
   console.log(JSON.stringify(MOBS[q], null, 2));
   process.exit(0);
 }
 
-// 2. substring: mob name contains query, or query contains mob name (partial input)
 const subMatches = MOB_NAMES.filter(n => n.includes(q) || q.includes(n));
 if (subMatches.length === 1) {
   console.log(`"${subMatches[0]}"  (substring match para "${query}")`);
@@ -71,7 +62,6 @@ if (subMatches.length > 1) {
   process.exit(1);
 }
 
-// 3. fuzzy: top 5 por Levenshtein palavra a palavra
 const ranked = MOB_NAMES
   .map(n => ({ n, d: mobScore(q, n) }))
   .sort((a, b) => a.d - b.d)

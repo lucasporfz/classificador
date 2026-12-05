@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). O truncamento e cap ou multiplicador?
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT=process.cwd(); const read=p=>fs.readFileSync(p,'utf8');
 const silent={log(){},warn(){},error(){},info(){},debug(){}};

@@ -236,26 +236,15 @@
 
 </div>
 
-<!-- =====================================================================
-     MÓDULO PURO — é isto que sobe pro código real (clsGravSanAdjustedHits).
-     Sem DOM, sem eventos. Recebe o `res` do classificador e devolve as
-     linhas com a conta aberta. Os dois modelos ficam computados lado a
-     lado só aqui, para a comparação; em produção sobra o 'shareHits'.
-     ===================================================================== -->
 <script>
 const GravSanAdjustedHits = (function () {
 
-  // Pareamento rotação x grav san. NÃO usar row.key: buildRotationRows faz `delete row.key`
-  // antes de publicar. kind + label reproduz o rowKeyFor do builder, e as duas tabelas saem
-  // do mesmo builder — então a identidade é a mesma dos dois lados.
   function identity(row) {
     return String(row && row.kind) + '|' + String(row && row.label);
   }
 
   const DEFAULT_OPTIONS = {
     carpetBonus: 0.12,
-    // 'shareHits'    -> peso por componente: hits sob tapete / hits totais   <-- decidido
-    // 'globalUptime' -> modelo atual em produção: uptime global x razão      <-- o que sai
     model: 'shareHits',
   };
 
@@ -265,8 +254,6 @@ const GravSanAdjustedHits = (function () {
     const gravRows = input.gravSanRows || [];
     const bonus = opt.carpetBonus;
 
-    // O uptime global SAI da fórmula, mas continua sendo computado: as linhas de parâmetro
-    // da seção do grav san seguem exibindo-o, e a tela não muda.
     const uptimeDenominator = rows.reduce((s, r) => s + (+r.turns || 0), 0);
     const uptimeNumerator = +input.gravSanComponentsUsed || 0;
     const uptime = uptimeDenominator > 0 ? uptimeNumerator / uptimeDenominator : 0;
@@ -284,9 +271,7 @@ const GravSanAdjustedHits = (function () {
       const totalHits = hitsMean * turns;
       const carpetHits = carpetHitsMean == null ? 0 : carpetHitsMean * carpetTurns;
 
-      // sem turno de tapete => share 0 => a coluna repete hits méd (decisão mantida)
       const share = (carpetHitsMean != null && totalHits > 0) ? carpetHits / totalHits : 0;
-      // modelo atual, mantido só para a comparação lado a lado
       const ratio = (carpetHitsMean != null && hitsMean > 0) ? carpetHitsMean / hitsMean : 0;
 
       const gainNew = bonus * share;
@@ -316,9 +301,6 @@ const GravSanAdjustedHits = (function () {
       };
     });
 
-    // Σ carpetTurns tem de bater com gravSanComponentsUsed: buildGravSanComponentStats e
-    // buildGravSanRows aplicam o mesmo filtro, pulam unresolved/partialEdge e derivam o
-    // label igual. Se divergir, é bug no motor — não na coluna.
     const carpetTurnsSum = gravRows.reduce((s, g) => s + (+g.turns || 0), 0);
 
     return {
@@ -341,23 +323,15 @@ const GravSanAdjustedHits = (function () {
 })();
 </script>
 
-<!-- =====================================================================
-     CASCA DESCARTÁVEL — página, controles, roteiros. Nada disto sobe.
-     ===================================================================== -->
 <script>
-// ---------------------------------------------------------------------------
-// barrage / royal'drone — números lidos da UI de produção do classificador.
-// A fórmula de HOJE reproduz a coluna publicada em todas as 4 linhas
-// (8,34 · 7,16 · 8,26 · 6,89), o que valida a bancada contra o app real.
-// ---------------------------------------------------------------------------
 const BARRAGE = {
   id: 'barrage',
   name: 'barrage (royal’drone)',
   player: 'royal’drone',
   note: '1/169 turnos excluídos por não alinhar 100% os dois logs',
   gravSanBonusInferred: 0.12,
-  gravSanComponentCount: 55,   // componentes dentro da janela do tapete
-  gravSanComponentsUsed: 50,   // componentes de grav san aproveitados
+  gravSanComponentCount: 55,
+  gravSanComponentsUsed: 50,
   rows: [
     { kind: 'spell',   label: 'Divine Caldera (exevo mas san)',       turns: 84,  hitsMean: 8.15, dmgBase: 678, dmgEff: 842,  uiAdjusted: 8.34 },
     { kind: 'spell',   label: 'Ethereal Barrage (exori dir moe)',     turns: 75,  hitsMean: 7.01, dmgBase: 724, dmgEff: 892,  uiAdjusted: 7.16 },
@@ -373,8 +347,6 @@ const BARRAGE = {
   spotlight: 'Divine Grenade (exevo tempo mas san)',
 };
 
-// Mantido da bancada anterior: é o único conjunto real com um componente que NUNCA pisou
-// no tapete (Divine Barrage, 33 turnos, 0 sob grav san). O barrage não tem esse caso.
 const CANGACEIRO = {
   id: 'cangaceiro',
   name: 'cangaceiro suave',
@@ -401,8 +373,6 @@ const CANGACEIRO = {
 
 const DATASETS = { barrage: BARRAGE, cangaceiro: CANGACEIRO };
 
-// SINTÉTICOS — inventados para exibir dois extremos que nenhum log real aqui contém.
-// Marcados na tabela; nunca confundir com medição.
 const SYNTHETIC_ROWS = [
   { kind: 'spell', label: 'Strong Ethereal Spear (exori gran con)', turns: 40, hitsMean: 1.00, dmgBase: 1067, dmgEff: 1230, synthetic: true },
   { kind: 'spell', label: 'Divine Missile (exori san)',             turns: 1,  hitsMean: 1.00, dmgBase: 640,  dmgEff: 705,  synthetic: true },
@@ -418,7 +388,6 @@ function sessionWith(opts) {
   if (opts.synthetic) {
     s.rows = base.rows.concat(SYNTHETIC_ROWS);
     s.gravSanRows = base.gravSanRows.concat(SYNTHETIC_CARPET);
-    // o motor contaria esses dois pares (turno, componente) a mais como aproveitados
     s.gravSanComponentsUsed = base.gravSanComponentsUsed + SYNTHETIC_CARPET.length;
     s.gravSanComponentCount = base.gravSanComponentCount + SYNTHETIC_CARPET.length;
   }
@@ -457,7 +426,6 @@ function apply(patch, message, keys) {
   render();
 }
 
-/* ---------- invariante ---------- */
 function renderInvariant(model) {
   const inv = model.invariant;
   document.getElementById('invariant').innerHTML =
@@ -472,7 +440,6 @@ function renderInvariant(model) {
     '</span>';
 }
 
-/* ---------- painel de estado ---------- */
 function renderState(session, model) {
   const cards = [
     {
@@ -523,7 +490,6 @@ function renderState(session, model) {
   document.getElementById('changelog').textContent = lastChange;
 }
 
-/* ---------- toggle do modelo (só protótipo: em produção sobra um) ---------- */
 function renderToggles() {
   const opts = [
     { k: 'globalUptime', label: 'uptime global (hoje)' },
@@ -538,7 +504,6 @@ function renderToggles() {
   });
 }
 
-/* ---------- tabela de rotação (o que vai pra produção) ---------- */
 function renderRotation(session, model) {
   const byId = {};
   model.rows.forEach(r => { byId[r.id] = r; });
@@ -571,7 +536,6 @@ function renderRotation(session, model) {
     }).join('') +
     '</tbody></table>';
 
-  // confronto com o que a UI de produção publica hoje
   const checkable = session.rows.filter(r => r.uiAdjusted != null);
   let parity = '';
   if (checkable.length) {
@@ -590,7 +554,6 @@ function renderRotation(session, model) {
     : 'Sessão sem grav san confirmado: a coluna ajustada não aparece (seria cópia idêntica de "hits méd").') + parity;
 }
 
-/* ---------- diagnóstico (só protótipo) ---------- */
 function renderDiag(model) {
   document.getElementById('diagTable').innerHTML =
     '<table class="cls-table"><thead><tr><th>componente</th>' +
@@ -630,7 +593,6 @@ function renderDiag(model) {
     'É essa compressão que o uptime global causa — e é o sintoma que você notou na tabela.';
 }
 
-/* ---------- seção do grav san (inalterada em produção) ---------- */
 function renderGravSan(session, model) {
   const heading = document.getElementById('gravSanHeading');
   const params = document.getElementById('gravSanParams');
@@ -664,7 +626,6 @@ function renderGravSan(session, model) {
     ).join('') + '</tbody></table>';
 }
 
-/* ---------- mexer à vontade ---------- */
 const FREE_PLAY = [
   {
     label: 'log',
@@ -730,7 +691,6 @@ function renderFreePlay() {
   });
 }
 
-/* ---------- roteiros guiados ---------- */
 const SCENARIOS = [
   {
     name: 'A Divine Grenade do barrage',
@@ -849,7 +809,6 @@ function renderScenarios() {
   });
 }
 
-/* ---------- render ---------- */
 function render() {
   const session = sessionWith({ dataset: ui.dataset, hasGravSan: ui.hasGravSan, synthetic: ui.synthetic });
   const model = GravSanAdjustedHits.compute(session, {

@@ -1,10 +1,3 @@
--- Nome público POR SESSÃO (antes era por personagem: enviar uma sessão nova mudava a escolha de todas as antigas).
--- · ranking_sessions ganha is_public e player_name; as sessões já enviadas herdam a escolha atual do personagem (nada vira público sem querer).
--- · ranking_submit_session grava a escolha na sessão; o nome sai do próprio resumo.
--- · ranking_standing mostra o nome pela sessão.
--- · ranking_session_owner_state: diz se a sessão (pelo hash do log) é de quem tem aquela chave e qual é a escolha.
--- · ranking_set_visibility: muda a escolha de uma sessão, só com a chave do dono (segredo do navegador).
-
 alter table ranking_sessions add column if not exists is_public boolean not null default false;
 alter table ranking_sessions add column if not exists player_name text;
 update ranking_sessions s set is_public = pl.is_public, player_name = case when pl.is_public then coalesce(pl.character_name, nullif(trim(s.summary->>'player'), '')) end
@@ -26,7 +19,7 @@ begin
   end if;
 
   insert into ranking_players (player_key_hash) values (p_player_key_hash)
-  on conflict (player_key_hash) do update set player_key_hash = excluded.player_key_hash   -- só para devolver o id
+  on conflict (player_key_hash) do update set player_key_hash = excluded.player_key_hash
   returning id into v_player;
 
   insert into ranking_sessions (
@@ -43,7 +36,7 @@ begin
     (p_summary#>>'{gravSan,used}')::int, (p_summary#>>'{gravSan,den}')::int, p_summary,
     case when p_summary->>'vocation' = 'paladin' then coalesce(p_summary->>'aaElement', 'physical') end,
     coalesce(p_is_public, false), case when p_is_public then nullif(trim(p_summary->>'player'), '') end)
-  returning id into v_session;     -- log_hash repetido estoura unique_violation (duplicata)
+  returning id into v_session;
 
   for c in select * from jsonb_array_elements(p_summary->'rows') loop
     insert into ranking_session_components (session_id, label, kind, turns, hits_mean, hits_adj, max_turn_dmg)
@@ -128,7 +121,6 @@ language sql stable security definer set search_path = public as $$
   order by metric, label
 $$;
 
--- Score geral (0–100): média dos percentis ponderada pelo tier de cada métrica (S×8, A×5, B×3, C×2, D×1).
 create function ranking_score(p_session uuid, p_scope text, p_best boolean default false)
 returns table (score numeric, metrics int, provisional boolean)
 language sql stable security definer set search_path = public as $$
@@ -141,7 +133,6 @@ language sql stable security definer set search_path = public as $$
   ) t
 $$;
 
--- As funções são security definer e leem tabelas sem política de leitura; devolvem só números.
 revoke all on function ranking_standing, ranking_score from public;
 grant execute on function ranking_standing, ranking_score to anon, authenticated;
 

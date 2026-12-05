@@ -1,18 +1,3 @@
-// Versão do motor Unified = hash do conteúdo dos arquivos que produzem o resultado.
-//
-// A constante VERSION de js/unified-formulas.js vai para o ranking (`engine_version`). Escrita
-// à mão, ela ficou parada de Jul a Nov/2026 enquanto o motor mudava. Aqui ela é derivada do
-// conteúdo: qualquer mudança em ENGINE_FILES ou em js/unified-main.js muda a versão.
-//
-// O hash ignora BOM, CRLF/LF e a própria linha da constante (senão ela dependeria de si mesma).
-//
-// Uso:
-//   node tools/engine-version.mjs                 # imprime a versão esperada e a gravada
-//   node tools/engine-version.mjs --check         # 0 = em dia; 1 = desatualizada (working tree)
-//   node tools/engine-version.mjs --check --staged  # idem, sobre o conteúdo staged (hook)
-//   node tools/engine-version.mjs --write         # grava a versão esperada em unified-formulas.js
-//   node tools/engine-version.mjs --write --staged  # idem, com o hash do conteúdo staged (commit parcial)
-
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';

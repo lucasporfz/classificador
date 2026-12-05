@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-// Sonda de viabilidade (Fase 3) — NÃO é ferramenta de validação, não entra no runner.
-//
-// Testa o critério de detecção do ELEMENTO DO AA proposto pelo usuário em 22/Jul/2026:
-//   - usar só turnos com cast de spell holy de área do dono (`exevo mas san`,
-//     `exori dir san`);
-//   - excluir turnos com Ethereal Barrage (`exori dir moe`, spell FÍSICA — não
-//     separa do AA físico) e turnos na janela de explosão de granada
-//     (`exevo tempo mas san`, tempo de explosão incerto);
-//   - em cada turno, procurar um corte contíguo AA→spell em que o sufixo feche
-//     como holy e o prefixo feche como o elemento E testado;
-//   - o elemento do AA é o E que fecha mais turnos. Empate ⇒ qualquer um.
-//
-// Uso: node tools/probe-aa-element.mjs "logs/sv.txt" "logs/lc.txt" [--session N]
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
 const silent = { log(){}, warn(){}, error(){}, info(){}, debug(){} };
@@ -40,9 +27,6 @@ const GRENADE = new Set(['exevo tempo mas san']);
 const ELEMENTS = ['physical', 'holy', 'ice', 'fire', 'energy', 'earth', 'death'];
 const KEY = { holy: 'holyDmgMod', ice: 'iceDmgMod', fire: 'fireDmgMod', energy: 'energyDmgMod', earth: 'earthDmgMod', death: 'deathDmgMod' };
 
-// Reversão elemental com o termo de Perfect Shot (+20 pós-crit, pré-mitigação),
-// que hoje só existe no eixo físico. Sem isso o hit de perfect shot desloca ~3%
-// e vira falsa fronteira.
 function elementalOriginals(hit, element) {
   const mods = F.getMobMods(hit.mob, context);
   const k = KEY[element];
@@ -96,8 +80,6 @@ function blockCloses(hits, element) {
   return !!(inter && inter.size);
 }
 
-// Casts de granada têm type 'grenade' (não 'attack'); filtrar por 'attack' aqui
-// deixaria a exclusão de granada inerte.
 const casts = (u.facts.local.playerCasts || []).filter(c => c.type === 'attack' || c.type === 'grenade');
 const near = (ts, lo, hi) => casts.filter(c => c.ts >= ts + lo && c.ts <= ts + hi);
 
@@ -109,7 +91,6 @@ for (const t of (u.turns || [])) {
   if (hits.length < 2) continue;
   const window = near(t.ts, -1, 2);
   const inc = new Set(window.map(c => c.profile && c.profile.incantation));
-  // granada: explosão cai em [cast+2, cast+4] — turno dentro dessa janela sai
   const grenadeShadow = casts.some(c => GRENADE.has(c.profile && c.profile.incantation) && t.ts >= c.ts + 1 && t.ts <= c.ts + 5);
   if ([...inc].some(i => PHYSICAL_SPELL.has(i))) { excludedBarrage++; continue; }
   if (grenadeShadow || [...inc].some(i => GRENADE.has(i))) { excludedGrenade++; continue; }

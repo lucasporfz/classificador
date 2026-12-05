@@ -1,20 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO (descartavel) — estancia elemental de sorcerer e conversao do proximo cast.
-//
-// Mecanica declarada pelo usuario: com a estancia E (uteta vis = energy, uteta flam = fire,
-// uteta mort = death), cada magia OFENSIVA de elemento E arma a conversao; a proxima magia
-// ofensiva de elemento != E sai convertida para E. Outra magia de elemento E enquanto armado
-// desperdica a conversao (e rearma).
-//
-// O que este proto mede, por sessao de sorcerer:
-//   - elemento OBSERVADO de cada bloco de spell, pela consistencia cross-mob da reversao
-//     (mesmo principio de D-010a: normaliza mitigacao e mod, o elemento certo colapsa os
-//     mobs num nivel so);
-//   - qual estancia E explica melhor a sequencia, rodando a maquina de estados e comparando
-//     com o observado (acertos x contradicoes);
-//   - quantas conversoes foram desperdicadas (cast de E com a conversao armada).
-//
-// Uso: node tools/proto-sorcerer-stance.mjs [substring do fixture]
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -41,13 +25,6 @@ const eff = (b, p) => {
   return Math.min(b + first + Math.ceil(Math.round(rest * 100) / 2) / 100, b * 2);
 };
 
-// Elemento observado de um bloco: normaliza cada hit pelo mod/mitigacao do seu mob e mede o
-// pior desvio DENTRO de cada segundo (um segundo = um estagio, um nivel so). O elemento certo
-// colapsa mobs diferentes no mesmo nivel.
-// v2: so vota grupo (mesmo segundo) com >=2 MOBS DISTINTOS — hits do mesmo mob fecham em
-// qualquer elemento e nao discriminam nada. Cada mob entra pela mediana dos seus hits no
-// grupo. Se todas as candidatas fecham, o bloco e mudo (nao discrimina). Beam fica de fora:
-// central/side sao dois niveis legitimos no mesmo segundo (M-035).
 function observedElement(hits, table, label) {
   if (/beam/i.test(label || '')) return { fits: [], score: {}, measurable: false };
   const usable = hits.filter(h => !h.overkill && h.dmg > 0 && table[String(h.mob).toLowerCase()]);
@@ -71,8 +48,6 @@ function observedElement(hits, table, label) {
     for (const byMob of byTs.values()) {
       if (byMob.size < 2) continue;
       const reps = [...byMob.values()].map(v => v.sort((a, b) => a - b)[Math.floor(v.length / 2)]);
-      // Absoluto, em unidades de dano original: e o que o motor usa
-      // (`elementalBlockTolerance` = 2) mais 1 de arredondamento do floor da reversao.
       worst = Math.max(worst == null ? 0 : worst, Math.max(...reps) - Math.min(...reps));
     }
     if (worst != null) score[el] = worst;
@@ -82,10 +57,6 @@ function observedElement(hits, table, label) {
   return { fits, score, measurable };
 }
 
-// Canal 2 (boss/mob unico): o MESMO spell no MESMO mob alterna entre nivel convertido e
-// nativo. Normalizado pelo elemento PREVISTO por uma hipotese de estancia, o original de
-// cada cast so fica numa distribuicao unica se a hipotese estiver certa. Metrica: desvio
-// padrao de log(O) por (spell, mob), medio ponderado. Menor = melhor.
 function levelDispersion(sim, table) {
   const groups = new Map();
   for (const c of sim) {
@@ -118,7 +89,6 @@ function levelDispersion(sim, table) {
   return den ? { sd: num / den, n: den } : { sd: null, n: 0 };
 }
 
-// Maquina de estados da conversao para a estancia E.
 function simulate(casts, stance) {
   let armed = false;
   const out = [];
@@ -140,7 +110,6 @@ function simulate(casts, stance) {
 }
 
 const filter = process.argv[2] || '';
-// Tabela do REGIME da sessao, como o motor (D-016): pre-cutoff usa MOB_ELEMENT_MODS.
 const tableFor = regime => String(regime || '').startsWith('post')
   ? Object.assign({}, ctx.MOB_ELEMENT_MODS_POST_2026_06_16, regime === 'post-2026-08-25' ? ctx.MOB_ELEMENT_MODS_POST_2026_08_25 : {})
   : ctx.MOB_ELEMENT_MODS;
@@ -149,7 +118,6 @@ for (const pair of discoverFixturePairs({ logDir: path.join(ROOT, 'logs') })) {
   if (filter && !pair.label.includes(filter) && !pair.server.includes(filter)) continue;
   const svText = read(path.join('logs', pair.server));
   const lcText = read(path.join('logs', pair.local));
-  // Pre-filtro barato: so vale classificar se o log tem incantacao exclusiva de sorcerer.
   if (!/exevo (mort ora|gran vis lux|gran mas vis|gran mas flam|vis hur|flam hur|max mort|gran mas pox|mas san)/i.test(lcText)) continue;
   const sessions = pairSessions(splitSessions(svText), splitSessions(lcText));
   for (let i = 0; i < sessions.length; i++) {
@@ -163,9 +131,6 @@ for (const pair of discoverFixturePairs({ logDir: path.join(ROOT, 'logs') })) {
       .filter(c => STANCES[String(c.text || '').trim().toLowerCase()])
       .map(c => `${c.clock} ${c.text}`);
 
-    // A maquina de estados anda sobre TODOS os casts ofensivos do dono (do local chat), nao
-    // so os que cairam num bloco resolvido: um cast em turno sem classificacao tambem arma
-    // ou consome a conversao. Os hits vem do bloco resolvido cuja acao e aquele cast.
     const hitsByAction = new Map();
     for (const t of u.turns || []) {
       for (const c of t.components || []) {
@@ -200,8 +165,6 @@ for (const pair of discoverFixturePairs({ logDir: path.join(ROOT, 'logs') })) {
         else if (c.obs.fits.includes(c.predicted)) ok++;
         else bad++;
       }
-      // A maquina anda sobre o chat inteiro (o estado vem de antes do server log comecar),
-      // mas so conta o que cai dentro do trecho que o server log cobre.
       const inSpan = c => c.ts >= spanLo && c.ts <= spanHi;
       const wasted = sim.filter(c => inSpan(c) && c.kind === 'wasted').length;
       const converted = sim.filter(c => inSpan(c) && c.kind === 'converted').length;
@@ -221,8 +184,6 @@ for (const pair of discoverFixturePairs({ logDir: path.join(ROOT, 'logs') })) {
       if (c.obs.fits.includes(c.predicted)) continue;
       console.log(`    CONTRADIZ ${c.clock} ${c.label} nativo=${c.element} previsto=${c.predicted} (${c.kind}) observado=${c.obs.fits.join('/')}`);
     }
-    // Validade da carga: intervalo entre o ultimo cast que armou e a conversao CONFIRMADA
-    // pelo dano (o bloco fecha no elemento da estancia e nao no nativo).
     if (best.stance !== 'none') {
       let lastArm = null;
       const gaps = [];

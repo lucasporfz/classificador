@@ -1,6 +1,3 @@
-// PROTOTYPE — throwaway. Abre prototypes/full-ui.prototype.html (a UI real),
-// carrega um par de logs pelos file inputs, classifica e printa a pagina inteira.
-// Uso: node tools/proto-shot-full-ui.mjs "logs/sv.txt" "logs/lc.txt" saida.png [--charm]
 import { chromium } from 'playwright';
 import path from 'node:path';
 

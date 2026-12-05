@@ -1,7 +1,3 @@
--- Prévia: passa a receber a chave do jogador (hash) para NÃO contar você duas vezes. Quem já tem outras sessões
--- na hunt aparecia como "outro jogador" e a prévia dava posição que não batia com o ranking completo.
--- Contagem de jogadores = mesma de ranking_standing: outros jogadores distintos + você. Substitui o 0009.
-
 drop function if exists ranking_preview(jsonb);
 drop function if exists ranking_preview(jsonb, text);
 

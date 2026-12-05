@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). Matriz N=1 x N=k do PRIMEIRO hit.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT=process.cwd(); const read=p=>fs.readFileSync(p,'utf8');
 const silent={log(){},warn(){},error(){},info(){},debug(){}};

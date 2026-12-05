@@ -41,7 +41,6 @@ function run(argv) {
   let failures = 0;
   let empty = true;
 
-  // A porta curada e sempre avaliada antes da varredura exaustiva.
   if (options.modes.has('gabarito')) {
     console.log('=== GABARITO PRIORITARIO ===');
     const result = runUnifiedGabarito({

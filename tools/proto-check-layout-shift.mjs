@@ -1,7 +1,3 @@
-// PROTOTYPE — throwaway. Mede se clicar no switch move algo — vertical OU horizontal.
-// Para cada célula das tabelas mede o retângulo do PRIMEIRO NÓ DE TEXTO (o número em si,
-// não a célula), porque o "+N" inline empurrava o número numa coluna alinhada à direita
-// sem mudar a caixa da célula. Qualquer delta != 0 é regressão de layout.
 import { chromium } from 'playwright';
 import path from 'node:path';
 const [sv, lc] = process.argv.slice(2);
@@ -23,7 +19,6 @@ const probe = () => page.evaluate(() => {
     const r = el.getBoundingClientRect();
     out.push([name, Math.round(r.left), Math.round(r.top + window.scrollY), Math.round(r.width), Math.round(r.height)]);
   };
-  // retângulo do primeiro nó de texto não vazio (o número), não o da célula
   const textBox = (name, el) => {
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     let node;
@@ -56,8 +51,6 @@ await page.click('.proto-switch-track');
 await page.waitForTimeout(900);
 const after = await probe();
 
-// só as células cujo VALOR realmente muda: dano com crítico e dano total.
-// A coluna 'sem crítico' NÃO entra: se ela se mexer, é bug.
 const NUMERIC_CHANGES = /rotCell\[\d+,(5|6)\]|share/;
 let bad = 0;
 before.forEach((row, i) => {
@@ -65,8 +58,6 @@ before.forEach((row, i) => {
   if (!a || a[0] !== row[0]) { console.log('  ESTRUTURA MUDOU: ' + row[0] + ' -> ' + (a && a[0])); bad++; return; }
   const moved = ['left', 'top', 'width', 'height'].filter((k, j) => a[j + 1] !== row[j + 1]);
   if (!moved.length) return;
-  // o número em si cresce de dígitos quando o charm entra (972.491 -> 1.067.024): numa
-  // coluna alinhada à direita a borda ESQUERDA muda por isso, e não por layout.
   const onlyWidthGrowth = moved.every(k => k === 'left' || k === 'width') && NUMERIC_CHANGES.test(row[0]);
   if (onlyWidthGrowth) return;
   console.log('  MOVEU: ' + row[0] + '  [' + moved.join(',') + ']  ' +

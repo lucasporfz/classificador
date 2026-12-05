@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Dump estavel de todos os turnos do corpus Unified.
-//
-// Uso:
-//   node tools/dump-unified.mjs
-//   node tools/dump-unified.mjs --pairs "fixture 1,fixture 2"
-//   node tools/dump-unified.mjs --write-candidate
-//   node tools/dump-unified.mjs --promote-candidate
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';

@@ -1,31 +1,9 @@
-// Compara duas medições do corpus feitas por tools/audit-tolerance-residuals.mjs: turno por
-// turno e setup por valor. "0 perdidos" sozinho não prova nada: um turno pode trocar de
-// partição sem sair de resolved, e a sessão pode mudar de setup sem mudar nenhum turno.
-//
-// Uso:
-//   node tools/compare-variant.mjs <referência> <variante> [--list] [--max 60] [--pair texto] [--allow-partial]
-// Se um lado tem par que o outro não tem, aborta sem resumo (saída 2). --allow-partial compara
-// só os pares presentes nos dois lados.
-// Cada lado é uma pasta de JSON ou o nome de uma pasta em reports/tolerance-audit.
-//
-// Turno (a referência é o "antes"):
-//   perdido  resolved -> outro status, ou o turno sumiu
-//   ganho    outro status -> resolved
-//   trocado  resolved -> resolved: partição (muda hit, componente ou status), rótulo ou só omega
-//   outro    continua sem resolver, mas mudou
-//   novo     turno só na variante
-// Setup: "valor" compara os campos que decidem; "só diagnóstico" é hash diferente com esses
-// campos iguais; "não comparável" é campo cortado pelo limite de 400 caracteres da medição.
-//
-// Saída: 0 = iguais; 1 = há diferença; 2 = uso inválido ou medição incompleta.
-
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-// Campos que decidem, por chave de setup. Chave fora daqui compara o texto inteiro.
 export const SETUP_FIELDS = {
   leechSetup: ['lifeBase', 'manaBase', 'lifeBaseKnown', 'manaBaseKnown', 'exposeWeaknessManaPerk', 'vampiricMob', 'voidsMob'],
   bountyTalismanSetup: ['level', 'multiplier'],
@@ -47,11 +25,9 @@ function readField(serialized, field) {
     return close < 0 ? { cut: true } : { value: text.slice(from, close + 1) };
   }
   const m = /^("[^"]*"|[^,}]*)([,}]?)/.exec(text.slice(from));
-  // Sem terminador, o valor pode ter sido cortado no meio.
   return m[2] ? { value: m[1] } : { cut: true };
 }
 
-// Objeto (ex.: critSetup.byComponent) compara por valor: a ordem das chaves não decide nada.
 function sortedKeys(value) {
   if (value == null || value[0] !== '{') return value;
   try {
@@ -79,7 +55,6 @@ const parseSig = sig => {
   const body = rest.join('|');
   return { status, comps: body ? body.split(',') : [] };
 };
-// Forma do sig: status|comp:rótulo:h0.h3w,comp:rótulo:h1 (w = hit com omega).
 const hitsOf = comp => comp.slice(comp.lastIndexOf(':') + 1);
 const headOf = comp => comp.slice(0, comp.lastIndexOf(':'));
 const noOmega = hits => hits.split('.').map(h => h.replace(/w$/, '')).join('.');
@@ -110,7 +85,6 @@ const describe = t => {
   return `${t.status}${comps ? ` ${comps}` : ''}${t.reason ? ` [${t.reason}]` : ''}`;
 };
 
-// `ref` e `other`: Map pair -> JSON da medição.
 export function compareDumps(ref, other) {
   const r = {
     iguais: 0,
@@ -131,7 +105,6 @@ export function compareDumps(ref, other) {
       const v = b.sessions.find(x => x.index === index);
       if (!s || !v) { r.incompleto.push(`${pair} S${index} só em ${s ? 'referência' : 'variante'}`); continue; }
       const where = `${pair} S${index} ${s.date}`;
-      // O mesmo erro nos dois lados (ex.: log curto demais) não é diferença entre motores.
       if (s.error !== v.error) r.erros.push(`${where}: ${s.error || '-'} -> ${v.error || '-'}`);
       else if (s.error) r.mesmoErro++;
       compareSetups(r, where, s, v);
@@ -145,7 +118,6 @@ function compareSetups(r, where, s, v) {
   if (!s.setup || !v.setup) return;
   for (const key of new Set([...Object.keys(s.setup), ...Object.keys(v.setup)])) {
     if (s.setup[key] === v.setup[key]) continue;
-    // Medição de versão anterior da ferramenta: a chave não existia, não houve mudança de valor.
     if (!(key in s.setup) || !(key in v.setup)) { r.setup.soUmLado[key] = (r.setup.soUmLado[key] || 0) + 1; continue; }
     const { changes, cut } = compareSetupKey(key, s.setupValues?.[key], v.setupValues?.[key]);
     if (changes.length) r.setup.valor.push(`${where} ${key}: ${changes.join('; ')}`);
@@ -229,7 +201,6 @@ function main() {
   if (r.mesmoErro) console.log(`sessões com o mesmo erro nos dois lados: ${r.mesmoErro}`);
   for (const line of r.incompleto) console.log(`INCOMPLETO ${line}`);
   for (const line of r.erros) console.log(`ERRO ${line}`);
-  // Mudança de setup e partição sempre aparecem; --list abre o resto.
   const show = (name, rows) => {
     for (const row of rows.slice(0, max)) console.log(`  ${name}: ${row.slice(0, 320)}`);
     if (rows.length > max) console.log(`  ${name}: ... mais ${rows.length - max}`);

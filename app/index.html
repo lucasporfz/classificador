@@ -41,7 +41,6 @@ body {
 }
 .container { max-width: 1100px; margin: 0 auto; position: relative; }
 
-/* ── Typography ── */
 h1 { font-size: 21px; font-weight: 600; margin: 0 0 20px; letter-spacing: -.3px; text-wrap: balance; }
 h3 {
   font-size: 12px;
@@ -62,7 +61,6 @@ h4 {
   text-wrap: balance;
 }
 
-/* ── Input cards ── */
 .inputs-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
@@ -112,7 +110,6 @@ h4 {
   line-height: 1.4;
 }
 
-/* ── Row / Controls ── */
 .row {
   display: flex;
   gap: 10px;
@@ -163,7 +160,6 @@ label { font-size: 13px; color: var(--text-muted); }
   letter-spacing: .1px;
 }
 
-/* ── Metric cards ── */
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -210,7 +206,6 @@ label { font-size: 13px; color: var(--text-muted); }
 .delta-pos { color: var(--accent); }
 .delta-neu { color: var(--text-dim); }
 
-/* ── Legend / Status ── */
 .legend {
   display: flex; flex-wrap: wrap;
   gap: 8px; margin-bottom: 6px;
@@ -225,7 +220,6 @@ label { font-size: 13px; color: var(--text-muted); }
   margin-left: auto;
 }
 
-/* ── Buttons ── */
 button {
   font-size: 12px;
   font-weight: 600;
@@ -245,7 +239,6 @@ button:active { transform: scale(0.97); filter: brightness(.96); box-shadow: non
 button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { button { transition: filter 120ms ease-out; } button:active { transform: none; } }
 
-/* ── Tables ── */
 .compare-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .resume-table {
   width: 100%; font-size: 12px;
@@ -266,7 +259,6 @@ button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform:
 .highlight { background: var(--accent-soft) !important; }
 .highlight td { color: var(--accent) !important; }
 
-/* ── Charts ── */
 .chart-container {
   background: var(--bg-surface);
   border: 1px solid var(--border);
@@ -275,7 +267,6 @@ button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; transform:
 }
 input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 
-/* ── Lang toggle ── */
 .lang-toggle {
   display: flex; gap: 0; font-size: 12px;
   border: 1px solid var(--border);
@@ -294,7 +285,6 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 .lang-toggle button:hover { background: var(--bg-raised); color: var(--text); box-shadow: none; filter: none; }
 .lang-toggle button.active { background: var(--accent); color: var(--on-accent); box-shadow: none; filter: none; }
 
-/* ── Header ── */
 .header-row {
   display: flex; justify-content: space-between;
   align-items: center; gap: 16px; flex-wrap: wrap;
@@ -410,7 +400,6 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 }
 .guide-content li { margin: 4px 0; }
 
-/* ── Log de hunt ── */
 .log-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); }
 .log-controls select, .log-controls input { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 5px 8px; border-radius: var(--r-sm); font-size: 12px; font-family: inherit; outline: none; }
 .log-controls select:focus, .log-controls input:focus { border-color: var(--border-focus); }
@@ -429,7 +418,6 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 .log-table .hp-cell { font-size: 10px; color: var(--text-muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
 .modal-log { max-width: 1100px; }
 
-/* ── Validador ── */
 .val-controls { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
 .val-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-bottom: 16px; }
 .val-card { padding: 11px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--r); }
@@ -475,7 +463,6 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 .val-verdict.warn { background: rgba(245,158,11,.1);  border: 1px solid rgba(245,158,11,.3);  color: var(--text); }
 .val-verdict.bad  { background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.3); color: var(--text); }
 
-/* ── Loading overlay ── */
 .loading-overlay { position: fixed; inset: 0; background: rgba(8,15,29,.85); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 9000; pointer-events: none; opacity: 0; transition: opacity 180ms ease-out; }
 .loading-overlay.active { display: flex; pointer-events: auto; opacity: 1; }
 .loading-card { background: var(--bg-raised); border: 1px solid var(--border-hover); border-radius: 14px; padding: 26px 34px; display: flex; flex-direction: column; align-items: center; gap: 14px; min-width: 280px; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 24px var(--accent-soft); animation: modal-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both; }
@@ -488,7 +475,6 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 
 .calculating .metrics-grid, .calculating .chart-container, .calculating .resume-table { opacity: .35; transition: opacity .2s ease; }
 
-/* ── Scrollbar ── */
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
@@ -794,7 +780,6 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
   <table class="resume-table" id="resumeTable"></table>
 </div>
 
-<!-- Loading overlay (preso ao container, cobre toda a área) -->
 <div class="loading-overlay" id="loadingOverlay">
   <div class="loading-card">
     <div class="spinner"></div>
@@ -810,7 +795,6 @@ input[type="range"] { accent-color: var(--accent); cursor: pointer; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <script>
-// ========== i18n ==========
 const I18N = {
   pt: {
     title: 'Simulador — Dano e XP/h em hunts de Tibia',
@@ -1152,7 +1136,6 @@ const I18N = {
     val_card_box_change: 'tempo entre boxes',
     val_card_prey: 'prey rate observado',
 
-    // Subtítulos dos cards do validador
     val_sub_events_turns: '{n} eventos · {t} turnos',
     val_sub_xp_in: '{xp} XP em {dur}',
     val_sub_raw_xph_ok: 'XP seca invertida do log · ambiguidade {amb}% · match {match}%',
@@ -1670,7 +1653,6 @@ const I18N = {
     val_card_box_change: 'box change time',
     val_card_prey: 'observed prey rate',
 
-    // Subtitles for validator cards
     val_sub_events_turns: '{n} events · {t} turns',
     val_sub_xp_in: '{xp} XP in {dur}',
     val_sub_raw_xph_ok: 'raw XP inverted from log · ambiguity {amb}% · match {match}%',
@@ -1882,7 +1864,6 @@ function applyI18n() {
   if (modal && modal.classList.contains('open')) {
     document.getElementById('guideContent').innerHTML = GUIDE[LANG];
   }
-  // Re-renderizar cards do validador se modal estiver aberto e tiver dados
   const valModal = document.getElementById('validatorModal');
   if (valModal && valModal.classList.contains('open') && typeof lastValidatorData !== 'undefined' && lastValidatorData) {
     if (typeof renderValidatorExtracted === 'function') renderValidatorExtracted(lastValidatorData);
@@ -1896,11 +1877,6 @@ document.getElementById('langPt').addEventListener('click', () => { LANG = 'pt';
 document.getElementById('langEn').addEventListener('click', () => { LANG = 'en'; applyI18n(); });
 </script>
 
-<!-- ========================================================================
-     WEB WORKER (inline via Blob)
-     Toda a simulação roda numa thread separada, mantendo a UI 100% responsiva.
-     O worker reporta progresso a cada nível processado (1 de 41, 2 de 41, ...)
-     ======================================================================== -->
 <script id="simWorker" type="javascript/worker">
 'use strict';
 
@@ -1914,7 +1890,7 @@ const UE_COOLDOWN_SECONDS = 4;
 const RP_GRENADE_DELAY_SECONDS = 3;
 const RP_GRENADE_DEFAULT_INTERVAL_SECONDS = 24;
 const MAGE_UE_DEFAULT_INTERVAL_SECONDS = 50;
-const SPAWN_CURVE = 2.0; // >1 = chegada concentrada no início do arrasto (front-loaded)
+const SPAWN_CURVE = 2.0;
 
 function shouldCastRpGrenade(nowReachable, spawningCount, threshold, heldTurns, recentPeak, previousReachable, intelSpawnModel) {
   const target = Math.max(1, Math.round(threshold || 1));
@@ -1935,7 +1911,6 @@ function shouldCastRpGrenade(nowReachable, spawningCount, threshold, heldTurns, 
   return { cast: false, expectedHits, score, reason: boxStoppedGrowing ? 'waiting_peak' : 'waiting_growth' };
 }
 
-// PRNG inline (LCG numerix-recipes) — ultra-rápido
 function makeRng(seed) {
   let s = (seed >>> 0) || 1;
   return function() {
@@ -1944,12 +1919,8 @@ function makeRng(seed) {
   };
 }
 
-// Lookup table de pPresent: como spawnDuration (boxChangeTime) é fixo dentro
-// de uma execução e elapsed avança em passos fixos de TURN_DURATION, podemos
-// pré-calcular pPresent em todos os pontos discretos que vamos consultar.
 function buildPresentTable(spawnDuration, spawnCurve = SPAWN_CURVE) {
   if (spawnDuration <= 0) return null;
-  // Quantos turnos cabem no intervalo de spawn
   const maxSteps = Math.ceil(spawnDuration / TURN_DURATION) + 2;
   const tbl = new Float64Array(maxSteps + 1);
   for (let i = 0; i <= maxSteps; i++) {
@@ -2037,10 +2008,8 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
     return Math.max(1, boxFloor + a - b);
   };
 
-  // Capacidade máxima de mobs simultaneamente (alive + spawning) — usado pra dimensionar buffers
   const maxMobs = Math.max((boxFloor + boxVarianceInt + 2) * 2, Math.ceil((flags.rpCycleMobBudget || 0) * 4 + rpCyclePeak + 8));
 
-  // Buffers tipados — alive e spawning são gerenciados in-place via length
   const aliveHp = new Float32Array(maxMobs);
   let aliveLen = 0;
   const spawnHp = new Float32Array(maxMobs);
@@ -2065,8 +2034,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
   let grenadeReadySince = Infinity, grenadeHeldTurns = 0, recentReachablePeak = 0, lastGrenadeReachable = 0;
   let nextUeAt = mageSpecialEnabled ? rng() * ueInterval : Infinity;
   const specialCastThreshold = Math.max(1, Math.round(aoeBoxP90 || boxSize));
-  // Como turnos por box raramente passa de algumas dezenas, pré-aloca um array Int
-  // grande e usa um índice em vez de push (evita realocações)
   const turnCountsBuf = new Int32Array(Math.ceil(seconds / TURN_DURATION / 2) + 100);
   let turnCountsLen = 0;
   const rpCycleFillTime = Math.max(TURN_DURATION, +(flags.rpCycleFillTime || boxChangeTime || TURN_DURATION));
@@ -2118,7 +2085,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
     spawnLen++;
   };
 
-  // Spawn da primeira box
   const rpCycleTime = Math.max(TURN_DURATION, +(flags.rpCycleTime || grenadeInterval || boxChangeTime));
   const firstBudget = rpCycleActive ? rollCycleBudget() : 0;
   let firstN = rpCycleActive ? Math.min(rpCyclePeak, firstBudget) : rollBoxSize();
@@ -2160,9 +2126,8 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
     spawnLen -= arriving;
   };
 
-  let spawnStep = 0; // índice do passo de spawn (em múltiplos de TURN_DURATION)
+  let spawnStep = 0;
 
-  // Modo paladino: 2 ataques por turno (mesmo tempo de turno, 2x dano efetivo)
   const attacksPerTurn = flags.paladin ? 2 : 1;
   const splitPaladinDamage = flags.paladin && paladinArrowDmg > 0;
   const reflectActive = !flags.paladin && !flags.mage && reflectDmg > 0;
@@ -2216,7 +2181,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
 
     const shouldFlowRefill = flowSpawnActive && aliveTotal <= flowRefillThreshold && spawnLen === 0 && (aliveTotal < exitThreshold || rng() < Math.max(0, Math.min(1, +(flags.ekFlowEarlyRefillChance || 0.65))));
     if (!rpCycleActive && spawnLen === 0 && ((flags.intel && aliveTotal <= exitThreshold) || shouldFlowRefill)) {
-      // Inicia transição para próxima box
       let nextN = rpCycleActive ? rollCycleBudget() : rollBoxSize();
       spawnLen = 0;
       const incoming = (rpCycleActive || flowSpawnActive) ? Math.max(1, nextN - aliveLen) : nextN;
@@ -2231,7 +2195,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
     if (aliveTotal === 0) {
       turnCountsBuf[turnCountsLen++] = turnsThisBox;
       turnsThisBox = 0;
-      // sem intel: walking time + spawn fresh
       let nextN = rpCycleActive ? rollCycleBudget() : rollBoxSize();
       aliveLen = 0;
       spawnLen = 0;
@@ -2243,7 +2206,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
       if (!handledEkReturn && !rpCycleActive) timeElapsed += boxChangeTime;
       if (timeElapsed >= seconds) break;
       if (handledEkReturn) {
-        // retorno parcial jÃ¡ populou alive/spawn
       } else if (flowSpawnActive) {
         for (let i = 0; i < nextN; i++) pushSpawn(mobHp);
         spawnStep = 0;
@@ -2263,7 +2225,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
     timeElapsed += TURN_DURATION;
     if (timeElapsed > seconds) break;
 
-    // Resolução de spawn: mobs em transição podem aparecer neste turno
     const activeSpawnTbl = flags.intel ? presentTbl : postWalkTbl;
     if (rpCycleActive) {
       admitRpCycleArrivals();
@@ -2300,11 +2261,9 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
         }
         spawnLen = writeIdx;
       } else {
-      // Compactação in-place: mantém em spawnHp só os que ainda não apareceram
       let writeIdx = 0;
       for (let i = 0; i < spawnLen; i++) {
         if (rng() < pCond) {
-          // apareceu — vai pra alive
           if (!rpCycleActive || aliveLen < rpCyclePeak) aliveHp[aliveLen++] = spawnHp[i];
           else spawnHp[writeIdx++] = spawnHp[i];
         } else {
@@ -2389,12 +2348,9 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
       ? resolveAoeCoverage(aliveLen, flags, aoeHitSamples, rng, coverageMode, aoeBoxP90, exitThreshold, aoeCoverage)
       : null;
 
-    // Loop dos ataques deste turno (1 normal, 2 se paladino)
-    // Cada ataque tem seu próprio rolar de charm + var + crit + aplicação
     for (let atkIdx = 0; atkIdx < attacksPerTurn; atkIdx++) {
       if (aliveLen === 0) { if (!splitPaladinDamage) ac++; break; }
 
-      // Charm: cada mob individualmente pode ativar
       if (flags.charm) {
         for (let i = 0; i < aliveLen; i++) {
           if (aliveHp[i] > 0 && rng() < CHARM_RATE) {
@@ -2404,7 +2360,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
         }
       }
 
-      // Dano base do ataque
       const shouldCastGrenade = atkIdx === 1 && grenadeDecision.cast;
       let base = splitPaladinDamage
         ? (atkIdx === 0 ? paladinArrowDmg : dmgs[ac % 3])
@@ -2431,7 +2386,6 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
         : resolveAoeCoverage(aliveLen, flags, aoeHitSamples, rng, coverageMode, aoeBoxP90, exitThreshold, aoeCoverage);
       shuffleAoeTargets(aliveHp, aliveLen, aoeHits, rng);
 
-      // Aplica na cobertura de AoE sorteada + compactação in-place
       let writeIdx = 0;
       for (let i = 0; i < aliveLen; i++) {
         let hp = aliveHp[i];
@@ -2439,10 +2393,9 @@ function simSession(seed, dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladin
           if (i < aoeHits) hp -= base;
           if (hp <= 0) {
             totalKills++;
-            continue; // morto, não escreve de volta
+            continue;
           }
         } else {
-          // já estava morto (charm matou) — conta o kill
           totalKills++;
           continue;
         }
@@ -2530,10 +2483,6 @@ function simulateLevel(dmgs, charmDmg, critMult, autoDmg, reflectDmg, paladinArr
   return { dist, avgTurns, xph: avgXph };
 }
 
-// O worker agora processa apenas os níveis listados em `levels` (array de ints).
-// Isso permite distribuir os 41 níveis entre múltiplos workers paralelos.
-// IMPORTANTE: a simulação de cada nível é byte-por-byte idêntica à versão serial,
-// porque o levelSeed depende só de runSeed e inc — não da ordem de processamento.
 self.onmessage = function(e) {
   const cfg = e.data;
   const {
@@ -2563,7 +2512,6 @@ self.onmessage = function(e) {
 </script>
 
 <script>
-// ========== Constantes (expostas pro código UI) ==========
 const CRIT_BASE = 1.72;
 const N_LEVELS = 41;
 const SESSION_SECONDS = 3600 * 10;
@@ -2571,7 +2519,6 @@ const N_SESSIONS = 60;
 const VALIDATOR_COMPARE_SESSIONS = 12;
 const VALIDATOR_COMPARE_SECONDS = 3600 * 2;
 
-// ========== Setup do pool de Workers ==========
 const workerSource = document.getElementById('simWorker').textContent;
 
 function shouldCastRpGrenade(nowReachable, spawningCount, threshold, heldTurns, recentPeak, previousReachable, intelSpawnModel) {
@@ -2601,9 +2548,6 @@ function resolveRpGrenadeResidualHits(aliveLen, flags, rng) {
   return Math.max(1, Math.min(aliveLen, Math.round(target * jitter)));
 }
 
-// Detecta ambientes que sabemos que bloqueiam workers (preview do Claude usa
-// claudeusercontent.com com CSP restritivo). Nesses casos, usa fallback inline
-// direto sem nem tentar criar worker — evita esperar erro async.
 const HOST = (typeof location !== 'undefined' && location.hostname) || '';
 const KNOWN_NO_WORKER_HOSTS = ['claudeusercontent.com', 'claude.ai'];
 let USE_WORKERS = !KNOWN_NO_WORKER_HOSTS.some(h => HOST.includes(h));
@@ -2618,13 +2562,11 @@ if (USE_WORKERS) {
   }
 }
 
-// Número de workers: 1 por core, mas no máximo N_LEVELS (41) e mínimo 1.
 const HW_CORES = (navigator.hardwareConcurrency || 4);
 const N_WORKERS = USE_WORKERS ? Math.max(1, Math.min(N_LEVELS, HW_CORES - 1)) : 1;
 
 console.log('[Calculadora] modo:', USE_WORKERS ? ('workers paralelos (' + N_WORKERS + ')') : 'inline (single-thread com yields)');
 
-// Pool de workers — recriado a cada runSim pra evitar race conditions
 let workerPool = [];
 function createWorkerPool() {
   workerPool.forEach(w => { try { w.terminate(); } catch(e) {} });
@@ -2635,7 +2577,6 @@ function createWorkerPool() {
   }
 }
 
-// Distribui os níveis entre os workers em round-robin.
 function partitionLevels(nLevels, nWorkers) {
   const buckets = Array.from({length: nWorkers}, () => []);
   for (let i = 0; i < nLevels; i++) {
@@ -2644,13 +2585,10 @@ function partitionLevels(nLevels, nWorkers) {
   return buckets;
 }
 
-// ========== Fallback: simulação inline (sem workers) ==========
-// Cópia da lógica do worker, rodando na main thread com yields pra não travar UI
 function runSimInline(config, onProgress) {
   const { baseDmgs, charmDmg, critMult, autoDmg = 0, reflectDmg = 0, paladinArrowDmg = 0, mobHp, mobXp, boxSize, exitThreshold, boxChangeTime, flags: inputFlags = {}, runSeed, aoeHitSamples = [], coverageMode = 'none', aoeBoxP90 = 0, aoeCoverage = 1, boxVariance = 0, paladinArrowCoverage = 1, paladinSpellCoverage = 1, spawnCurve = 2.0, levels = null, rpGrenadeMode = false, mageUeMode = false, rpGrenadeDmg = 0, rpGrenadeDelaySeconds = 3, rpGrenadeIntervalSeconds = 24, mageUeDmg = 0, mageUeIntervalSeconds = 50, mageUeLockoutSeconds = 4, startMode = 'fresh', intelSpawnModel = 'timed', nSessions = N_SESSIONS, sessionSeconds = SESSION_SECONDS } = config;
   const flags = { ...inputFlags, rpGrenadeMode: !!rpGrenadeMode, mageUeMode: !!mageUeMode };
   
-  // Importa as funções do worker inline
   const CHARM_RATE = 0.1, CRIT_RATE = 0.1, TURN_DURATION = 2.25;
   const POST_WALK_SPAWN_TURNS = 3, POST_WALK_SPAWN_CURVE = 2.2, UE_COOLDOWN_SECONDS = 4;
   const RP_GRENADE_DELAY_SECONDS = 3, RP_GRENADE_DEFAULT_INTERVAL_SECONDS = 24, MAGE_UE_DEFAULT_INTERVAL_SECONDS = 50;
@@ -2939,7 +2877,6 @@ function runSimInline(config, onProgress) {
         if (!handledEkReturn && !rpCycleActive) timeElapsed += boxChangeTime;
         if (timeElapsed >= seconds) break;
         if (handledEkReturn) {
-          // retorno parcial jÃ¡ populou alive/spawn
         } else if (flowSpawnActive) {
           for (let i = 0; i < nextN; i++) pushSpawn(mobHp);
           spawnStep = 0;
@@ -3067,7 +3004,6 @@ function runSimInline(config, onProgress) {
         ? resolveAoeCoverage(aliveLen, flags, aoeHitSamples, rng, coverageMode, aoeBoxP90, exitThreshold, aoeCoverage)
         : null;
 
-      // Loop de ataques por turno (1 normal, 2 se paladino)
       for (let atkIdx = 0; atkIdx < attacksPerTurn; atkIdx++) {
       if (aliveLen === 0) { if (!splitPaladinDamage) ac++; break; }
         if (flags.charm) {
@@ -3187,7 +3123,6 @@ function runSimInline(config, onProgress) {
     return { dist, avgTurns, xph: avgXph };
   }
   
-  // Processa todos os níveis com yield a cada 3 níveis pra não travar UI
   return new Promise(resolve => {
     const presentTbl = buildPresentTable(flags && flags.rpCycleMode ? (flags.rpCycleFillTime || boxChangeTime) : boxChangeTime);
     const postWalkTbl = flags && !flags.intel && !flags.paladin && !flags.mage ? buildPostWalkWaveTable() : null;
@@ -3213,7 +3148,6 @@ function runSimInline(config, onProgress) {
   });
 }
 
-// ========== Cores ==========
 const LEVEL_COLORS = Array.from({length: N_LEVELS}, (_, i) => {
   const t = i / (N_LEVELS - 1);
   const r = Math.round(0x3B + t * (0xF5 - 0x3B));
@@ -3337,7 +3271,6 @@ function fmtDelta(pct) {
 
 let cache = null, compareChart = null, evolChart = null, curveChart = null;
 
-// ========== Loading helpers ==========
 function showLoading() {
   loadingOverlay.classList.add('active');
   container.classList.add('calculating');
@@ -3356,7 +3289,6 @@ function setProgress(done, total) {
     .replace('{total}', total);
 }
 
-// ========== Execução da simulação (paralela ou fallback inline) ==========
 function runSim(simState = currentSimState) {
   const inp = getInputs(simState);
   const flags = getFlags();
@@ -3371,7 +3303,6 @@ function runSim(simState = currentSimState) {
 
   const t0 = performance.now();
   const runSeed = (Math.random() * 0xFFFFFFFF) >>> 0;
-  // FALLBACK: se workers não disponíveis, usa simulação inline
   if (!USE_WORKERS) {
     runSimInline({
       baseDmgs: inp.baseDmgs,
@@ -3423,7 +3354,6 @@ function runSim(simState = currentSimState) {
     return;
   }
 
-  // WORKERS: versão paralela original
   createWorkerPool();
   const buckets = partitionLevels(N_LEVELS, N_WORKERS);
 
@@ -3706,8 +3636,6 @@ function updateUI() {
   lblDmg.textContent = '+' + slider.value;
 }
 
-// ========== Debounce para inputs numéricos ==========
-// Evita disparar simulação a cada tecla quando o usuário tá digitando rápido
 let inputDebounceTimer = null;
 function debouncedRun() {
   clearTimeout(inputDebounceTimer);
@@ -3726,7 +3654,6 @@ sliderA.addEventListener('input', drawCompare);
 sliderB.addEventListener('input', drawCompare);
 $('btnRun').addEventListener('click', runSim);
 
-// ========== sistema de compartilhamento por URL ==========
 const URL_KEYS = {
   d1: 'dmg1', d2: 'dmg2', d3: 'dmg3',
   cd: 'charmDmg', cb: 'critBoost',
@@ -3818,16 +3745,7 @@ function fallbackCopy(text, onDone) {
 
 $('btnShare').addEventListener('click', copyShareLink);
 
-// ========== Log detalhado de uma sessão ==========
-// Esta função reimplementa a lógica da simulação, mas em vez de descartar os
-// eventos turno-a-turno, registra cada um com detalhe completo. Permite que
-// qualquer pessoa audite turno por turno o que está acontecendo na simulação.
-//
-// IMPORTANTE: usa a MESMA PRNG e a MESMA ordem de consumo de números aleatórios
-// que a simulação principal — então os mesmos parâmetros + mesma seed produzem
-// resultado idêntico. Isso é o que torna o log "reproduzível".
-
-let lastLogData = null; // pra exportar como CSV
+let lastLogData = null;
 
 function buildLogInputFromConfig(config) {
   const cfg = config || {};
@@ -3883,7 +3801,6 @@ function generateHuntLog(level, maxTurns, seed, explicitConfig = null) {
     inp.baseDmgs[2] + level
   ];
 
-  // PRNG idêntica à do worker
   let s = (seed >>> 0) || 1;
   function rng() {
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
@@ -4039,9 +3956,8 @@ function generateHuntLog(level, maxTurns, seed, explicitConfig = null) {
     return { hits, kills: compactDead() };
   }
 
-  // Estado mutável
-  let mobHps = []; // mobs vivos atualmente atacáveis
-  let spawning = []; // mobs em transição (chegando)
+  let mobHps = [];
+  let spawning = [];
   let rpCyclePending = 0;
   let spawnTimer = 0;
   let timeElapsed = 0;
@@ -4129,7 +4045,6 @@ function generateHuntLog(level, maxTurns, seed, explicitConfig = null) {
     mobHps = mobHps.slice(0, keep).map(() => Math.max(1, inp.mobHp * (hpMin + rng() * (hpMax - hpMin))));
   }
 
-  // Eventos coletados (cada turno gera 1 entrada)
   const events = [];
   let rpCycleNextAt = rpCycleActive ? rpCycleTime : 0;
   const admitRpCycleArrivals = newlyArrived => {
@@ -4206,7 +4121,6 @@ function generateHuntLog(level, maxTurns, seed, explicitConfig = null) {
       aliveTotal = mobHps.length + rpCyclePending;
     }
 
-    // Inteligência: arrasta pra próxima box quando atinge threshold
     const shouldFlowRefill = flowSpawnActive && aliveTotal <= flowRefillThreshold && spawning.length === 0 && (aliveTotal < inp.exitThreshold || rng() < Math.max(0, Math.min(1, +(flags.ekFlowEarlyRefillChance || 0.65))));
     if (!rpCycleActive && spawning.length === 0 && ((flags.intel && aliveTotal <= inp.exitThreshold) || shouldFlowRefill)) {
       const nextN = rpCycleActive ? rollCycleBudget() : rollBoxSize();
@@ -4228,7 +4142,6 @@ function generateHuntLog(level, maxTurns, seed, explicitConfig = null) {
       continue;
     }
 
-    // Box vazia: aguarda walking time, spawn fresh
     if (aliveTotal === 0) {
       events.push({
         turn: turnNum,
@@ -4250,7 +4163,6 @@ function generateHuntLog(level, maxTurns, seed, explicitConfig = null) {
       const handledEkReturn = applyEkProbabilisticReturn(nextN, null);
       if (!handledEkReturn && !rpCycleActive) timeElapsed += inp.boxChangeTime;
       if (handledEkReturn) {
-        // retorno parcial jÃ¡ populou mobHps/spawning
       } else if (flowSpawnActive) {
         spawning = new Array(nextN).fill(inp.mobHp);
         spawnTimer = 0;
@@ -4268,15 +4180,12 @@ function generateHuntLog(level, maxTurns, seed, explicitConfig = null) {
       continue;
     }
 
-    // Turno normal de combate
     turnNum++;
     turnsThisBox++;
     timeElapsed += TURN_DURATION;
 
-    // Captura HP antes
     const hpBefore = [...mobHps];
 
-    // Resolução de spawn (mobs em transição podem aparecer)
     const newlyArrived = [];
     if (rpCycleActive) {
       admitRpCycleArrivals(newlyArrived);
@@ -4635,7 +4544,6 @@ function openLogModal(config = null, opts = {}) {
   $('logModal').classList.toggle('modal-top', !!opts.top);
   $('logModal').classList.add('open');
   document.body.style.overflow = 'hidden';
-  // Gera log inicial automaticamente
   generateAndRender();
 }
 function closeLogModal() {
@@ -4678,7 +4586,6 @@ $('btnCopyCsv').addEventListener('click', () => {
   }
 });
 
-// ========== guia ==========
 const GUIDE = {
   pt: `
 <h2>Guia — Calculadora de XP/h</h2>
@@ -4809,10 +4716,6 @@ $('guideModal').addEventListener('click', (e) => {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && $('guideModal').classList.contains('open')) closeGuide();
 });
-
-// ========== Validador de hunt ==========
-// Parseia server log do Tibia e extrai parâmetros, depois roda a calculadora
-// com esses parâmetros e compara com a realidade observada no log.
 
 let lastValidatorData = null;
 
@@ -5344,20 +5247,14 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
   const isMage = combatProfile === 'mage';
   const lines = logText.split(/\r?\n/);
 
-  // Padrões — capturar o que importa
-  // Aceita "A foo", "An foo", "The foo" + nomes com hífen/apóstrofo
   const tsPattern = /^(\d{2}):(\d{2}):(\d{2})\s+(.+)$/;
   const attackPattern = /(?:A|An|The)\s+([A-Za-z][A-Za-z\s'\-]+?)\s+loses\s+(\d+)\s+hitpoints\s+due to your\s+(critical attack|attack)\b\.?\s*(\([^)]*\))?/i;
   const xpPattern = /You gained\s+(\d+)\s+experience(?:\s+points?)?\s*(\([^)]*\))?/;
   const runeUsePattern = /Using one of \d+\s+(.+?)\s+runes?\b/i;
 
-  // Crit-charms (Tibia Winter Update 2024): aumentam o dano de crítico em AOE.
-  // Entram na média PONDERADA com crits puros pra calcular o multiplicador efetivo.
-  // Não contam como charm individual — sempre vêm com "critical attack" no log.
   const CRIT_CHARM_RE = /low blow|savage blow/i;
 
-  // Categorias de eventos
-  const events = []; // {ts, type, mob?, dmg?, isCrit?, isPrey?, xp?}
+  const events = [];
   let totalLines = 0;
   let timestampedLines = 0;
 
@@ -5369,7 +5266,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     const ts = +m[1] * 3600 + +m[2] * 60 + +m[3];
     const body = m[4];
 
-    // Tentar match de ataque (cobre 100% dos hits, com ou sem suffix)
     const a = attackPattern.exec(body);
     if (!a) {
       const runeUse = runeUsePattern.exec(body);
@@ -5381,9 +5277,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
       const x = xpPattern.exec(body);
       if (x) {
         const xpSuffix = x[2] || '';
-        // Prey de XP: aparece como "(active prey bonus, ...)" no event de XP.
-        // Diferente do prey de atk (suffix em hit). Afeta apenas XP recebido,
-        // não dano causado. Marcamos pra mostrar status na UI sem mudar cálculo.
         const xpHasPrey = /active prey bonus/i.test(xpSuffix);
         events.push({ ts, type: 'xp', xp: +x[1], xpHasPrey });
       }
@@ -5396,43 +5289,23 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     const isReflection = /damage reflection/i.test(suffix);
     const hasCharm = /charm/i.test(suffix);
     const hasCritCharm = CRIT_CHARM_RE.test(suffix);
-    // Onslaught: runa especial que causa dano de "burst". Mecanicamente atua
-    // como um crit (multiplicador de dano alto, frequência baixa). Vem como
-    // suffix sem "critical attack" na linha. Tratamos como crit pra que entre
-    // na média ponderada do crit multiplier.
     const hasOnslaught = /\bOnslaught\b/i.test(suffix);
-    // Bounty Talisman: item externo (talisman) que dá bônus de dano em mobs
-    // específicos. Igual ao prey de atk: bônus em UM mob da hunt, não no DPS
-    // base. Tratamos como prey pra excluir do dmgCycle "limpo".
     const hasBountyTalisman = /Bounty Talisman/i.test(suffix);
     const mob = a[1].toLowerCase().trim();
     const dmg = +a[2];
 
-    // Reflection puro (sem charm útil): hit passivo do escudo do jogador.
-    // Ignorar completamente — não é ataque ativo. Mas se vem com parry charm,
-    // o dano do parry conta como charm individual (cai no else abaixo).
     if (isReflection && !hasCharm) {
       events.push({ ts, type: 'reflect', mob, dmg });
       continue;
     }
 
-    // Bounty Talisman conta como prey (modificador de dano em mobs específicos).
-    // Marca isPrey=true seja qual for a classificação final do hit.
     const isPreyEffective = isPrey || hasBountyTalisman;
 
-    // Crit-charms (low blow, savage blow) OU Onslaught: tratar como crit normal.
-    // Crit-charms já são capturados pelo isCrit do regex; Onslaught entra aqui
-    // mesmo quando a linha não diz "critical attack". Ambos entram na média
-    // ponderada de crit.
     if (hasCritCharm || hasOnslaught) {
       events.push({ ts, type: 'crit', mob, dmg, isPrey: isPreyEffective });
       continue;
     }
 
-    // Qualquer outro charm (overpower, overflux, parry, curse, poison, wound,
-    // freeze, zap, enflame, divine wrath, carnage...): hit individual em 1 mob.
-    // Conta pro charm rate e dano médio do charm. Marcamos isPassive=true pro
-    // parry (vem com damage reflection) pra distinguir, embora ambos contem.
     if (hasCharm) {
       events.push({
         ts, type: 'charm', mob, dmg,
@@ -5441,7 +5314,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
       continue;
     }
 
-    // Ataque normal ou crit puro (sem charm)
     events.push({
       ts, type: isCrit ? 'crit' : 'normal',
       mob, dmg, isPrey: isPreyEffective
@@ -5455,7 +5327,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
   const xpEventsAll = events.filter(e => e.type === 'xp');
   const runeEventsAll = events.filter(e => e.type === 'rune');
 
-  // Validação: precisa ter ataques E mortes pra simular
   if (attackEventsAll.length < 20 || xpEventsAll.length < 5) {
     return {
       error: 'log_too_short',
@@ -5469,36 +5340,30 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     };
   }
 
-  // Stats
   const attackEvents = attackEventsAll;
   const charmEvents = charmEventsAll;
   const reflectEvents = reflectEventsAll;
   const xpEvents = xpEventsAll;
   const runeEvents = runeEventsAll;
 
-  // Duração total
   const tsList = events.map(e => e.ts);
   let duration = Math.max(...tsList) - Math.min(...tsList);
-  if (duration < 0) duration += 86400; // virada de meia-noite
+  if (duration < 0) duration += 86400;
   duration = Math.max(duration, 1);
 
-  // XP total e por morte
   const totalXp = xpEvents.reduce((s, e) => s + e.xp, 0);
   const totalKills = xpEvents.length;
   const xphReal = totalXp / (duration / 3600);
   const avgXpPerKill = totalKills > 0 ? totalXp / totalKills : 0;
 
-  // Dano total e médios
   const dmgTotal = attackEvents.reduce((s, e) => s + e.dmg, 0) +
                    charmEvents.reduce((s, e) => s + e.dmg, 0) +
                    reflectEvents.reduce((s, e) => s + e.dmg, 0);
 
-  // Dano normal SEM prey, SEM charm, SEM crit — pra estimar dano base do ciclo
   const cleanNormals = attackEvents.filter(e => e.type === 'normal' && !e.isPrey).map(e => e.dmg);
   const cleanCrits = attackEvents.filter(e => e.type === 'crit' && !e.isPrey).map(e => e.dmg);
   const allCharms = charmEvents.map(e => e.dmg);
 
-  // Hits COM prey (pra calcular o multiplicador efetivo)
   const preyNormals = attackEvents.filter(e => e.type === 'normal' && e.isPrey).map(e => e.dmg);
 
   const avgNormal = cleanNormals.length > 0 ? mean(cleanNormals) : 0;
@@ -5507,59 +5372,27 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
   const reflectDmgObserved = reflectEvents.length > 0 ? Math.round(median(reflectEvents.map(e => e.dmg))) : 0;
   const avgPreyNormal = preyNormals.length > 0 ? mean(preyNormals) : 0;
 
-  // Calcular multiplicador efetivo do prey:
-  // - Em quantos % dos ataques normais o prey estava ativo?
-  // - Qual o multiplicador médio quando ativo? (avgPreyNormal / avgNormal)
-  // - Fator efetivo = 1 + preyRate × (preyMult - 1)
   const totalNormalLikeHits = cleanNormals.length + preyNormals.length;
   const preyRate = totalNormalLikeHits > 0 ? preyNormals.length / totalNormalLikeHits : 0;
   const preyMult = avgNormal > 0 && avgPreyNormal > 0 ? avgPreyNormal / avgNormal : 1;
   const preyEffectiveFactor = preyRate > 0 ? 1 + preyRate * (preyMult - 1) : 1;
 
-  // Prey de XP: detectado em events de XP com "(active prey bonus)".
-  // Diferente do prey de atk (suffix em hit ofensivo). Não muda cálculo de
-  // dano — só sinaliza na UI que prey está ativa pra evitar confusão quando
-  // preyRate=0% mas o jogador tem prey configurada.
   const xpEventsWithPrey = xpEvents.filter(e => e.xpHasPrey).length;
   const preyXpActive = xpEvents.length > 0 && xpEventsWithPrey / xpEvents.length > 0.5;
 
-  // Crit rate observado
   const totalAttacks = attackEvents.length;
   const totalCrits = cleanCrits.length + attackEvents.filter(e => e.type === 'crit' && e.isPrey).length;
   const critRateObserved = totalAttacks > 0 ? totalCrits / totalAttacks : 0;
   const critMultObserved = avgNormal > 0 && avgCrit > 0 ? avgCrit / avgNormal : 0;
 
-  // Charm rate observado
   const charmRateObserved = totalAttacks > 0 ? charmEvents.length / totalAttacks : 0;
 
-  // ===== TURNOS =====
-  // Agrupar ataques em turnos mecânicos do jogo. Regras:
-  //  1. Hits no MESMO segundo = mesmo turno
-  //  2. Hits em segundos CONSECUTIVOS (ex: s5 e s6) = mesmo turno
-  //     (timestamp do log tem resolução de 1s, mas mecânica em ms — um turno
-  //      mecânico que acontece próximo da fronteira de segundo pode espalhar
-  //      seus hits em 2 segundos consecutivos no log)
-  //  3. Mas o cooldown mecânico mínimo é 2s. Então 3+ segundos consecutivos
-  //     com hits são MÚLTIPLOS turnos: agrupar de 2 em 2 contando do início.
-  //     Ex: s10, s11, s12 → turno A (s10+s11), turno B (s12)
-  //         s10, s11, s12, s13 → turno A (s10+s11), turno B (s12+s13)
-  //  4. Gap ≥ 2s entre segundos com hits = quebra de bloco contínuo
-  //
-  // EXCLUSÕES:
-  //  - Damage reflection puro: já filtrado antes (não vira event)
-  //  - Parry charm (isPassive=true): hit reativo ao escudo receber dano,
-  //    não é turno ativo do jogador. Excluído daqui mas conta pro charm rate.
   const TURN_DURATION_SEC = 2.0;
-  // Para o histograma, queremos "mobs acertados pela rotação principal", não
-  // linhas ofensivas brutas do server log. Charms continuam entrando nas métricas
-  // de charm, mas não inflam box size/ponto de saída.
   const sortedAttacks = [...attackEvents].sort((a, b) => (a.ts - b.ts) || ((a.seq || 0) - (b.seq || 0)));
   let turns = [];
   const turnsMap = {};
   if (sortedAttacks.length > 0) {
-    // Passo 1: agrupar hits em "blocos contínuos" (sequências de segundos
-    // consecutivos com hits, separadas por gap ≥ 2s).
-    const blocks = []; // cada block é array de hits ordenados por ts
+    const blocks = [];
     let curBlock = [sortedAttacks[0]];
     let prevTs = sortedAttacks[0].ts;
     for (let i = 1; i < sortedAttacks.length; i++) {
@@ -5574,20 +5407,14 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     }
     blocks.push(curBlock);
 
-    // Passo 2: dentro de cada bloco contínuo, dividir em turnos mecânicos.
-    // Um turno = pareando segundos do bloco (ts0 = primeiro segundo, depois
-    // hits cujo ts está em [ts0, ts0+1] formam o turno; depois ts0+=2 e repete).
     for (const block of blocks) {
       const blockStartTs = block[0].ts;
       let turnStartTs = blockStartTs;
       let curTurn = [];
       for (const ev of block) {
-        // Se o hit cabe no turno atual (dentro de 2s do início), adiciona
         if (ev.ts - turnStartTs < 2) {
           curTurn.push(ev);
         } else {
-          // Hit pertence a um novo turno mecânico. Avança turnStartTs em 2s
-          // até englobar o ev.ts (cobre casos de pular segundos).
           turns.push(curTurn);
           while (ev.ts - turnStartTs >= 2) turnStartTs += 2;
           curTurn = [ev];
@@ -5596,20 +5423,11 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
       if (curTurn.length > 0) turns.push(curTurn);
     }
 
-    // turnsMap por índice sequencial pro método de transição
     for (let i = 0; i < turns.length; i++) turnsMap[i] = turns[i];
   }
 
-  // turns.length agora é o número de turnos efetivos (clustering por segundos
-  // consecutivos é fiel ao turno mecânico real). Mantemos effectiveTurnsCount
-  // como alias pra compatibilidade com o card de "turnos efetivos/h".
   const effectiveTurnsCount = turns.length;
 
-  // Mobs acertados por turno:
-  // • Paladino: 2 ataques em área por turno → ataques ÷ 2 = mobs
-  // • Não-paladino: auto attack single target + spell AoE → remove 1 auto
-  // Charms não entram aqui; eles são dano extra individual, não mob adicional
-  // acertado pela rotação principal.
   const rawTurnHits = turns.map(t => t.filter(e => e.type === 'normal' || e.type === 'crit').length);
   const rpGrenadeMarks = new Array(rawTurnHits.length).fill(null);
   if (isPaladin && rawTurnHits.length >= 12) {
@@ -5876,10 +5694,8 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     xpAccumTimeline += t.xp || 0;
     return { ...t, xpAccum: xpAccumTimeline };
   });
-  const hitsPerTurn = mobsHitPerTurn; // campo legado usado pelo render do histograma
+  const hitsPerTurn = mobsHitPerTurn;
 
-  // Box size = percentil 90 dos mobs acertados/turno
-  // Ponto de saída = percentil 10 (mínimo confiável, nunca abaixo de 1)
   const boxSizeStrictP90 = percentile(mobsHitPerTurn, 0.90);
   const mobsHitMode = modeValue(mobsHitPerTurn);
   const mageNonUeHits = isMage ? turnStats.filter(t => t.special !== 'ue').map(t => t.mobsHit).filter(v => Number.isFinite(v) && v > 0) : [];
@@ -5911,16 +5727,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
   const midShare = aoeHitSamplesRaw.length ? midSamples.length / aoeHitSamplesRaw.length : 0;
   const spawnCurve = isPaladin ? 2.0 : Math.max(0.8, Math.min(2.0, 2.0 - 1.5 * midShare));
 
-  // ===== HP ESTIMADO =====
-  // Estratégia híbrida:
-  // 1. Contar quantos hits cada mob recebeu no log (proxy pra frequência)
-  // 2. Se TODOS os mobs detectados estão na tabela MOBS_TABLE: usar HP
-  //    ponderado pela frequência (preciso, sem viés de dano perdido)
-  // 3. Senão: fallback pra estimativa antiga (dano total ÷ mortes)
-  //
-  // A estimativa por dano÷mortes superestima HP quando há dano "perdido"
-  // (mobs que escaparam pra próxima box, overkill). EK tinha esse viés
-  // significativo (-24% vs tabela).
   const mobAttackCounts = {};
   for (const e of attackEvents) {
     if (e.mob) mobAttackCounts[e.mob] = (mobAttackCounts[e.mob] || 0) + 1;
@@ -5931,7 +5737,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
   const mobNames = Object.keys(mobAttackCounts);
   const totalMobAttacks = Object.values(mobAttackCounts).reduce((s, v) => s + v, 0);
 
-  // Ver quais mobs estão na tabela
   const mobsRecognized = mobNames.filter(n => MOBS_TABLE[n]);
   const mobsUnrecognized = mobNames.filter(n => !MOBS_TABLE[n]);
   const allMobsRecognized = mobsUnrecognized.length === 0 && mobNames.length > 0;
@@ -5939,7 +5744,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
 
   let hpEstimated, hpSource, hpMobBreakdown;
   if (allMobsRecognized) {
-    // HP ponderado pela frequência de ataques em cada mob
     let weightedHp = 0;
     hpMobBreakdown = [];
     for (const name of mobNames) {
@@ -5952,15 +5756,11 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     hpEstimated = Math.round(weightedHp);
     hpSource = 'table';
   } else {
-    // Fallback: estimativa antiga
     hpEstimated = totalKills > 0 ? Math.round(dmgTotal / totalKills) : 0;
     hpSource = 'estimate';
     hpMobBreakdown = null;
   }
 
-  // ===== CICLO DE DANO (3 ataques) =====
-  // Tibia tem cooldown de spells diferentes — o ciclo é A1, A2, A3, A1, ...
-  // Vou tentar identificar 3 picos no histograma dos hits limpos
   const mixedCycleRaw = estimateDamageCycle(cleanSpellNormals.length > 0 ? cleanSpellNormals : cleanNormals);
   const paladinOrderSplit = isPaladin
     ? splitPaladinDamageByTurnOrder(turns, critMultObserved, preyMult, turnStats)
@@ -6034,7 +5834,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     paladinArrowCoverage = rpArrowCoverageUsed;
     paladinSpellCoverage = rpSpellCoverageUsed;
   }
-  // Aplicar fator efetivo do prey (média ponderada do dano com prey)
   function cycleWithoutSpecial(cycle) {
     const vals = cycleWithoutSpecialPreview(cycle);
     return vals.length ? vals : cycle;
@@ -6056,22 +5855,9 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     ? 'order_rejected_low_cycle'
     : '';
 
-  // ===== DETECÇÃO DE INTELIGÊNCIA =====
-  // Heurística: "intel ON" = jogador puxa novos mobs antes do anterior morrer,
-  // então nunca para de atacar — não há gaps longos no log.
-  // "Intel OFF" = jogador termina box atual e caminha — gaps de vários segundos
-  // sem atacar entre blocos.
-  //
-  // Cálculo: somar duração total de "gaps grandes" (≥4s entre segundos com hits)
-  // e dividir pela duração da hunt. Gaps ≥4s representam walking entre boxes.
-  // Threshold 5% empírico:
-  //   - paladino com intel: 0 gaps ≥4s = 0% tempo morto ✓
-  //   - EK sem intel:        5 gaps ≥4s = 11.7% tempo morto ✓
-  // Só inferimos com ≥30 turnos detectados.
   let intelDetected = null;
   let emptyTurnPct = 0;
   if (turns.length >= 30 && duration > 0) {
-    // Coletar timestamps únicos de segundos com hits (primeiro hit de cada turno)
     const secsWithHits = [...new Set(sortedAttacks.map(a => a.ts))].sort((a, b) => a - b);
     let bigGapTotal = 0;
     for (let i = 1; i < secsWithHits.length; i++) {
@@ -6082,26 +5868,10 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     intelDetected = emptyTurnPct < 5;
   }
 
-  // ===== BOX CHANGE TIME =====
-  // Estratégia depende da inteligência detectada:
-  //
-  // INTEL OFF (jogador faz box completa antes de andar): há pausas REAIS no log
-  // entre o último hit da box anterior e o primeiro da próxima. Usar gaps
-  // entre ataques de 3-15s (mediana = walking time).
-  //
-  // INTEL ON (jogador puxa novos mobs antes do anterior morrer): NÃO há pausas
-  // visíveis — o ataque é contínuo. Mas há uma assinatura temporal: o jogador
-  // sai de turnos com poucos hits (saída p5 = mobs sobrando) e chega em turnos
-  // com muitos hits (box p95 = chegou na próxima box). O tempo dessa transição
-  // é o walking time efetivo. Procuramos pares (turno baixo → próximo turno alto)
-  // sem sobreposição (uma vez que casa, pula pra depois do high).
-  //
-  // Confiança: forte (≥10 amostras), fraca (3-9), nenhuma (<3 → fallback 6s).
   let boxChangeTime, boxChangeTimeConfidence;
-  let bctSource = 'fallback'; // 'gap_method', 'transition_method', 'fallback'
+  let bctSource = 'fallback';
 
   if (intelDetected === false) {
-    // Intel OFF: usar gaps entre ataques (heurística clássica)
     const sortedAttackTs = sortedAttacks.map(a => a.ts);
     const attackGaps = [];
     for (let i = 1; i < sortedAttackTs.length; i++) {
@@ -6121,38 +5891,26 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
       boxChangeTimeConfidence = 'none';
     }
   } else {
-    // Intel ON ou desconhecida: usar método de transições (p5 → próximo p95).
-    // Algoritmo:
-    //   1. Encontrar próximo turno com hits ≤ p5 (saída — poucos vivos)
-    //   2. Procurar próximo turno depois desse com hits ≥ p95 (chegou na próxima box)
-    //   3. Diferença de tempo = walking time (com cooldown de chegar em alcance)
-    //   4. Pular pra depois do p95 e buscar próximo p5
-    //   5. Filtrar transições >60s (AFK, banheiro, comer fora — não é walking real)
     const sortedBuckets = Object.keys(turnsMap).map(Number).sort((a, b) => a - b);
     const turnInfo = sortedBuckets.map(b => ({
-      ts: turnStats[b].ts, // ts do primeiro hit do turno (clustering)
+      ts: turnStats[b].ts,
       hits: turnStats[b].mobsHit
     }));
 
     const transitions = [];
     let i = 0;
     while (i < turnInfo.length) {
-      // 1. Encontrar próximo p5
       while (i < turnInfo.length && turnInfo[i].hits > exitP5) i++;
       if (i >= turnInfo.length) break;
       const p5Idx = i;
       i++;
 
-      // 2. Encontrar próximo p95 depois desse p5 (sem afastamento mínimo —
-      //    o algoritmo natural do "próximo da sequência" já garante ordem)
       while (i < turnInfo.length && turnInfo[i].hits < boxSizeP95) i++;
       if (i >= turnInfo.length) break;
 
-      // 3. Calcular gap; filtrar AFK (>60s não é walking real)
       const gap = turnInfo[i].ts - turnInfo[p5Idx].ts;
       if (gap > 0 && gap <= 60) transitions.push(gap);
 
-      // 4. Pular pra depois do p95
       i++;
     }
 
@@ -6175,7 +5933,6 @@ function parseServerLog(logText, isPaladin, combatProfile = null) {
     boxChangeTimeConfidence = 'weak';
     bctSource = 'guardrail';
   }
-  // Manter campo legado pra compatibilidade
   const boxChangeTimeEstimated = boxChangeTimeConfidence !== 'none';
 
   return {
@@ -6279,9 +6036,6 @@ function estimateRawXpFromLog(xpEvents, mobAttackCounts, durationSeconds) {
       animusSummary: ''
     };
   }
-  // A linha de XP do server log ja indica quando houve active prey bonus.
-  // Usamos todos os mobs reconhecidos como candidatos e deixamos a blindagem de
-  // ambiguidade decidir quando isso ficou incerto demais para exibir sem aviso.
   const preyEligible = new Set(recognized.map(m => m.name));
   const globals = [1.00, 1.50, 2.25];
   const animusValues = [1.00, 1.02, 1.03, 1.04];
@@ -6430,14 +6184,10 @@ function splitPaladinDamageByTurnOrder(turns, critMultObserved, preyMult, turnSt
 }
 
 function estimateDamageCycle(dmgs) {
-  // Tenta detectar 3 modas no histograma. Como cada ataque tem variação ±20%,
-  // a moda do histograma de cada ataque está perto do dano base.
   if (dmgs.length < 30) {
-    // Pouca data: usar quartis como aproximação
     const m = mean(dmgs);
     return [Math.round(m * 0.85), Math.round(m), Math.round(m * 1.15)];
   }
-  // Bucket de 25 em 25
   const buckets = {};
   for (const d of dmgs) {
     const b = Math.floor(d / 25) * 25;
@@ -6447,7 +6197,6 @@ function estimateDamageCycle(dmgs) {
     .map(([k, v]) => [+k, v])
     .sort((a, b) => a[0] - b[0]);
 
-  // Achar picos locais (com janela de 2 buckets pra cada lado)
   const peaks = [];
   for (let i = 2; i < sorted.length - 2; i++) {
     const v = sorted[i][1];
@@ -6456,18 +6205,14 @@ function estimateDamageCycle(dmgs) {
       peaks.push({ bucket: sorted[i][0], count: v });
     }
   }
-  // Pegar top 3 picos
   peaks.sort((a, b) => b.count - a.count);
   const topPeaks = peaks.slice(0, 3).map(p => p.bucket + 12).sort((a, b) => a - b);
 
   if (topPeaks.length === 3) return topPeaks;
 
-  // Fallback: aproximar com média ± offsets
   const m = Math.round(mean(dmgs));
   return [Math.round(m * 0.85), m, Math.round(m * 1.15)];
 }
-
-// ===== Renderização do validador =====
 
 function renderValidatorExtracted(data) {
   const fmtNum = n => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' :
@@ -6479,10 +6224,6 @@ function renderValidatorExtracted(data) {
     ? Math.floor(dur / 3600) + 'h ' + Math.round((dur % 3600) / 60) + 'min'
     : Math.floor(dur / 60) + 'min ' + (dur % 60) + 's';
 
-  // Card especial: boxChangeTime tem 3 estados de confiança:
-  // - 'strong' (≥10 amostras): valor fixo, mediana confiável
-  // - 'weak' (3-9 amostras): editável com aviso "estimativa fraca"
-  // - 'none' (<3 amostras): editável com aviso "não foi possível estimar"
   const bctConf = data.boxChangeTimeConfidence || (data.boxChangeTimeEstimated ? 'strong' : 'none');
   const bctEditable = bctConf !== 'strong';
   const bctVal = bctEditable
@@ -6614,9 +6355,6 @@ function renderValidatorExtracted(data) {
   });
 
   let html = '';
-  // Banner de aviso quando log é curto (< 30 turnos efetivos): estatísticas
-  // podem ser pouco confiáveis. Crit rate, charm rate, dmgCycle, p5/p95 todos
-  // ficam ruidosos com poucas amostras.
   if (data.effectiveTurnsCount < 30) {
     html += '<div style="grid-column:1/-1;padding:10px 14px;margin-bottom:8px;background:rgba(245,158,11,0.12);border:0.5px solid var(--amber);border-radius:6px;color:var(--amber);font-size:13px;line-height:1.5">' +
       '⚠ <strong>' + t('val_warn_short_log_title') + '</strong> ' +
@@ -6668,8 +6406,6 @@ function renderValidatorExtracted(data) {
   for (const c of modelCards) html += renderCard(c);
   $('valExtracted').innerHTML = html;
 
-  // Listener pro input editável de boxChangeTime — atualiza o data e re-roda a comparação
-  // automaticamente se já tiver sido feita. Aplica em weak e none (qualquer estado editável).
   if (bctEditable) {
     const inp = $('valBoxChangeInput');
     if (inp) {
@@ -6866,7 +6602,6 @@ function populateValidatorModelSelect(data) {
   } else if (data && data.isMage) {
     opts.push(['mage_ue_cycle', t('val_model_mage_ue_cycle')]);
     opts.push(['warm_carryover', t('val_model_warm_carryover')]);
-    // UE faz parte natural do Mage; o seletor compara só geometria/cobertura.
   } else {
     opts.push(['ek_post_walk', t('val_model_ek_post_walk')]);
     opts.push(['ek_flow', t('val_model_ek_flow')]);
@@ -6883,7 +6618,6 @@ function populateValidatorModelSelect(data) {
   renderValidatorModelHelp(data);
 }
 
-// Histograma dos mobs acertados/turno com linhas verticais marcando p10 (exit) e p90 (box size)
 let valFunnelChart = null;
 let valHistogramChart = null;
 let valTimelineHitsChart = null;
@@ -6901,8 +6635,6 @@ let lastSimHitsHist = null;
 let lastSimTemporalSeries = null;
 const VALIDATOR_TURN_DURATION = 2.25;
 
-// Roda N sessões de simulação (inline, sem worker) e coleta a distribuição de
-// mobs acertados por turno — usado para sobrepor o histograma simulado ao do log real.
 function collectSimHitDistribution(config, nSessions) {
   const { baseDmgs, charmDmg, critMult, autoDmg = 0, reflectDmg = 0, paladinArrowDmg = 0, mobHp, boxSize, exitThreshold, boxChangeTime, flags: inputFlags = {}, runSeed, aoeHitSamples = [], coverageMode = 'none', aoeBoxP90 = 0, aoeCoverage = 1, boxVariance = 0, paladinArrowCoverage = 1, paladinSpellCoverage = 1, spawnCurve = 2.0, rpGrenadeMode = false, mageUeMode = false, rpGrenadeDmg = 0, rpGrenadeDelaySeconds = 3, rpGrenadeIntervalSeconds = 24, rpRuneStartWithRune = true, mageUeDmg = 0, mageUeIntervalSeconds = 50, mageUeLockoutSeconds = 4, startMode = 'fresh', intelSpawnModel = 'timed' } = config;
   const CHARM_R = 0.1, CRIT_R = 0.1, TD = 2.25;
@@ -6910,7 +6642,7 @@ function collectSimHitDistribution(config, nSessions) {
   const RP_GRENADE_DELAY_SECONDS = 3, RP_GRENADE_DEFAULT_INTERVAL_SECONDS = 24, MAGE_UE_DEFAULT_INTERVAL_SECONDS = 50;
   const flags = { ...inputFlags, rpGrenadeMode: !!rpGrenadeMode, mageUeMode: !!mageUeMode };
   const SESSION_SECONDS = 3600;
-  const attacksPerTurn = flags.paladin ? 2 : 1; // só pra mecânica de dano, não pro histograma
+  const attacksPerTurn = flags.paladin ? 2 : 1;
   const splitPaladinDamage = flags.paladin && paladinArrowDmg > 0;
   const reflectActive = !flags.paladin && !flags.mage && reflectDmg > 0;
 
@@ -7071,7 +6803,6 @@ function collectSimHitDistribution(config, nSessions) {
       return Math.max(1, bFloor + a - b);
     };
 
-    // Inicializa primeira box
     const rpCycleTime = Math.max(TD, +(flags.rpCycleTime || grenadeInterval || boxChangeTime));
     const firstBudget = rpCycleActive ? rollCycleBudget() : 0;
     let firstN = rpCycleActive ? Math.min(rpCyclePeak, firstBudget) : rollBoxSize();
@@ -7189,7 +6920,6 @@ function collectSimHitDistribution(config, nSessions) {
         if (!handledEkReturn && !rpCycleActive) timeElapsed += boxChangeTime;
         if (timeElapsed >= SESSION_SECONDS) break;
         if (handledEkReturn) {
-          // retorno parcial jÃ¡ populou alive/spawn
         } else if (flowSpawnActive) {
           for (let i = 0; i < nextN; i++) pushSpawn(mobHp);
           spawnStep = 0;
@@ -7207,7 +6937,6 @@ function collectSimHitDistribution(config, nSessions) {
       timeElapsed += TD;
       if (timeElapsed > SESSION_SECONDS) break;
 
-      // Transição de spawn (mobs chegando)
       const activeSpawnTbl = flags.intel ? presentTbl : postWalkTbl;
       if (rpCycleActive) {
         admitRpCycleArrivals();
@@ -7318,8 +7047,6 @@ function collectSimHitDistribution(config, nSessions) {
         ? resolveAoeCoverage(aliveLen, flags, aoeHitSamples, rng, coverageMode, aoeBoxP90, exitThreshold, aoeCoverage)
         : null;
 
-      // Registra mobs acertados pela AoE principal, comparável ao log limpo.
-      // Loop de ataques
       for (let atkIdx = 0; atkIdx < attacksPerTurn; atkIdx++) {
         if (aliveLen === 0) { if (!splitPaladinDamage) ac++; break; }
         if (flags.charm) {
@@ -7438,7 +7165,7 @@ function collectSimHitDistribution(config, nSessions) {
     enumerable: false,
     configurable: true
   });
-  return hitsHist; // { [hitsValue]: count } + components (non-enumerable)
+  return hitsHist;
 }
 
 function collectSimTemporalSeries(config, maxTurns = 220) {
@@ -8357,7 +8084,6 @@ function renderValidatorHistogram(data, simHitsHist) {
   const hits = data.hitsPerTurn || [];
   if (hits.length === 0) return;
 
-  // Histograma do log real
   const counts = {};
   let maxHit = 0;
   for (const h of hits) {
@@ -8366,7 +8092,6 @@ function renderValidatorHistogram(data, simHitsHist) {
   }
   const realTotal = hits.length;
 
-  // Histograma simulado (opcional)
   let maxSimHit = 0;
   let simTotal = 0;
   if (simHitsHist) {
@@ -8377,11 +8102,10 @@ function renderValidatorHistogram(data, simHitsHist) {
     }
   }
 
-  // Eixo X: 0 até max(real, sim) + 1
   const xMax = Math.max(maxHit, maxSimHit) + 1;
   const labels = [];
-  const dataArr = [];    // real — % dos turnos
-  const simDataArr = []; // sim  — % dos turnos
+  const dataArr = [];
+  const simDataArr = [];
   for (let i = 0; i <= xMax; i++) {
     labels.push(i);
     dataArr.push(realTotal > 0 ? +((counts[i] || 0) / realTotal * 100).toFixed(2) : 0);
@@ -8390,7 +8114,6 @@ function renderValidatorHistogram(data, simHitsHist) {
 
   const hasSim = simHitsHist && simTotal > 0;
 
-  // Plugin: 2 linhas verticais (saída/box)
   const verticalLinesPlugin = {
     id: 'verticalLines',
     afterDatasetsDraw(chart) {
@@ -8679,27 +8402,19 @@ function runValidatorComparison(data) {
   renderValidatorModelHelp(data);
   lastSimHitsHist = null;
   lastSimTemporalSeries = null;
-  // Aplica os parâmetros do log na calculadora (sem sobrescrever os campos visuais)
-  // e roda a simulação com FLAGS forçadas pra refletir o que o log mostra.
-  // Inteligência: usar o que foi detectado pelo log; se não foi possível inferir
-  // (log curto), assumir ON como default.
   const intelOn = data.intelDetected !== null ? data.intelDetected : true;
   const flags = {
-    charm: true,    // log tem charms
-    crit: true,     // log tem crits
-    intel: intelOn, // detectado a partir de % de turnos vazios no log
-    var: true,      // dano variável é mecânica natural do jogo
-    paladin: data.isPaladin, // 2x atk/turno se paladino
+    charm: true,
+    crit: true,
+    intel: intelOn,
+    var: true,
+    paladin: data.isPaladin,
     mage: !!data.isMage,
     profile: data.isMage ? 'mage' : (data.isPaladin ? 'rp' : 'ek')
   };
 
-  const critMult = CRIT_BASE; // usar base 1.72x (modelo teórico, conforme decisão)
+  const critMult = CRIT_BASE;
 
-  // ===== APLICAR PARÂMETROS NA CALCULADORA PRINCIPAL =====
-  // Atualiza os inputs visíveis na UI principal pra que o usuário possa fechar
-  // o validador e ver os gráficos/tabelas com os mesmos parâmetros do log.
-  // Também marca os checkboxes correspondentes (charm/crit/int/var = ON).
   $('dmg1').value = data.dmgCycle[0];
   $('dmg2').value = data.dmgCycle[1];
   $('dmg3').value = data.dmgCycle[2];
@@ -8728,20 +8443,14 @@ function runValidatorComparison(data) {
   $('boxSize').value = data.boxSizeP95;
   $('exitThreshold').value = data.exitP5;
   $('boxTime').value = data.boxChangeTime;
-  // Crit boost = (critMultObserved - 1.72) × 100, arredondado
-  // Aplicado sempre, mesmo com valores estranhos (-20%, +99%, etc).
-  // Em logs curtos pode ficar inflado por procs como Transcendence ou viés
-  // de amostra pequena. Usuário pode ajustar manualmente se necessário.
   $('critBoost').value = Math.round((data.critMultObserved - CRIT_BASE) * 100);
-  // Marca checkboxes
   cbCharm.checked = true;
   cbCrit.checked = true;
-  cbInt.checked = intelOn; // detectado do log
+  cbInt.checked = intelOn;
   cbVar.checked = true;
   if (cbSpecial) cbSpecial.checked = data.isPaladin || (data.isMage && data.mageUeDetected);
   cbPaladin.checked = data.isPaladin;
   if (vocationMain) vocationMain.value = flags.profile;
-  // Atualiza UI dos checkboxes
   updateUI();
 
   $('valStatus').textContent = t('val_applied_to_main');
@@ -8754,8 +8463,6 @@ function runValidatorComparison(data) {
     ? data.temporalSeries.find(p => p && p.components && ((p.components.rune || 0) > 0 || (p.components.spell || 0) > 0))
     : null;
 
-  // Roda simulação SÓ pra comparação (nível 0, single run rápido)
-  // Usa o caminho serial inline (mais simples — não precisa criar workers só pra isso)
   const simConfig = {
     baseDmgs: data.dmgCycle,
     charmDmg: Math.round(data.avgCharm),
@@ -9300,8 +9007,6 @@ function runValidatorComparison(data) {
     renderValidatorFunnel(data);
     runSim(chosenSimState);
 
-    // Coleta distribuição de mobs acertados/turno da simulação escolhida (50 sessões de 1h = ~35k turnos).
-    // Falha nessa sobreposição não pode impedir a tabela principal de comparação.
     try {
       lastSimHitsHist = collectSimHitDistribution(chosen.cfg, cycleModelKeys.includes(chosen.key) ? 16 : 50);
       renderValidatorHistogram(data, lastSimHitsHist);
@@ -9310,7 +9015,6 @@ function runValidatorComparison(data) {
       lastSimHitsHist = null;
     }
 
-    // Pegamos resultado do nível +0 (parâmetros do log já são o "estado real")
     const sim = chosen.sim;
     sim.baselineXph = baselineResult[0].xph;
     sim.coverageXph = data.isPaladin ? null : visualResult[0].xph;
@@ -9405,7 +9109,6 @@ function renderValidatorComparison(real, sim) {
     return n.toFixed(2) + ' (' + label + ')';
   };
 
-  // Calcular erros %
   const calcErr = (r, s) => r === 0 ? 0 : (s - r) / r * 100;
 
   const rows = [
@@ -9443,7 +9146,6 @@ function renderValidatorComparison(real, sim) {
       '<td class="' + errCls + '">' + errStr + '</td>' +
       '</tr>';
   }
-  // Linha bonus: turnos médios por box (só simulado, real é difícil de medir confiável)
   const boxMeanUsed = sim.screenBoxSizeUsed || real.boxSizeP95;
   const boxVarianceUsed = sim.boxVarianceUsed || 0;
   const boxRangeUsed = Math.max(1, Math.round(boxMeanUsed - boxVarianceUsed)) + '&ndash;' + Math.round(boxMeanUsed + boxVarianceUsed);
@@ -9516,7 +9218,6 @@ function renderValidatorComparison(real, sim) {
     '<button id="btnValidatorHuntLog" style="background:var(--blue);color:#fff">' + t('val_open_hunt_log') + '</button>' +
     '</div>';
 
-  // Veredito
   let verdictCls, verdictMsg;
   if (sim.calibrationWorsenedXp) {
     verdictCls = 'warn';
@@ -9942,7 +9643,6 @@ $('valModelSelect').addEventListener('change', () => {
   if (lastValidatorData && $('valComparison').innerHTML.trim() !== '') runValidatorComparison(lastValidatorData).catch(() => {});
 });
 
-// ===== inicialização =====
 const hasUrlState = deserializeState();
 if (hasUrlState) applyI18n();
 updateUI();

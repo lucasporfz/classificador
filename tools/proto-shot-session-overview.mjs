@@ -1,4 +1,3 @@
-// PROTOTYPE — throwaway. Sanity check: abre as 3 variantes e tira print.
 import { chromium } from 'playwright';
 import path from 'node:path';
 const url = 'file:///' + path.resolve('prototypes/session-overview.prototype.html').replace(/\\/g, '/');

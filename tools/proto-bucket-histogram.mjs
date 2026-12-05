@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO (descartavel): confronta o histograma de dano-original observado nos logs
-// com o modelo de "buckets" do tibiatools (n de sorteios discretos por spell).
-//
-// Modelo: valor_j = ROUND(step * (P - B/2 + j)), j = 0..B
-//   step  = X / P  (X = dano medio "core"),  P = power,  B = buckets
-//   => B+1 valores distintos, espacados por ~step, largura total = B*step.
-//
-// Uso: node tools/proto-bucket-histogram.mjs [--json] [--values]
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -26,7 +18,6 @@ function bucketsFor(label) {
   const n = norm(label);
   const hits = SPELLS.filter(s => norm(s.displayName || s.name) === n);
   if (!hits.length) return null;
-  // Estagios (grenade/burst/exec throw/beam sides) compartilham buckets; pega o maior.
   let best = hits[0];
   for (const s of hits) if (s.buckets > best.buckets) best = s;
   return best;
@@ -69,10 +60,6 @@ const FIXTURES = [
   { key: 'dlc ms',   sv: 'logs/dlc ms Server Log.txt',     lc: 'logs/dlc ms Local Chat.txt' },
 ];
 
-// Periodograma: o reticulado v ~ F + step*K e periodico com periodo `step`.
-// Score(s) = |media de exp(2*pi*i*v/s)|. Harmonicos caem em s/k (menores), entao o
-// MAIOR s com score alto e o passo real. Busca limitada a s >= span/B (nao pode haver
-// mais de B intervalos) e s <= 60.
 function fitStep(values, B) {
   const vs = Array.from(new Set(values)).sort((a,b)=>a-b);
   if (vs.length < 4 || !(B > 0)) return null;
@@ -88,7 +75,6 @@ function fitStep(values, B) {
     scored.push([s, score]);
     if (score > best.score) best = { s, score };
   }
-  // maior s cujo score chega a 70% do pico (evita cair num harmonico s0/k)
   let chosen = best;
   for (let i = scored.length - 1; i >= 0; i--) {
     if (scored[i][1] >= best.score * 0.7) { chosen = { s: scored[i][0], score: scored[i][1] }; break; }
@@ -96,7 +82,6 @@ function fitStep(values, B) {
   return { step: +chosen.s.toFixed(3), score: +chosen.score.toFixed(3), span, bObs: +(span / chosen.s).toFixed(1) };
 }
 
-// Niveis distintos: agrupa valores separados por menos de `tol` (residuo da reversao).
 function levels(values, tol) {
   const vs = Array.from(new Set(values)).sort((a,b)=>a-b);
   let n = 0, last = -Infinity;

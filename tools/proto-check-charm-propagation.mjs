@@ -1,5 +1,3 @@
-// PROTOTYPE — throwaway. Confere que o switch propaga o charm para as MESMAS seções
-// da UI real: composicao (headline + donut), tabela de rotacao e grafico de dano.
 import { chromium } from 'playwright';
 import path from 'node:path';
 const [sv, lc] = process.argv.slice(2);

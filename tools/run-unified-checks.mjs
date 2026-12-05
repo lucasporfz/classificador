@@ -1,31 +1,3 @@
-// Roda a validacao obrigatoria do motor Unified apos qualquer mudanca no classificador.
-//
-// Substitui os antigos wrappers Python (`tools/run_classifier_evals.py`,
-// `tests/test_classifier_golden.py`, `tests/test_classification_rules.py`), que nao
-// continham logica propria: eram `subprocess.run(["node", ...])` sobre estes mesmos
-// alvos. Este repo e 100% Unified/JS, entao a camada Python so adicionava uma
-// dependencia (python/pytest no PATH) sem cobrir nada a mais — na verdade cobria
-// MENOS: os testes unified-bm-charm-witness / unified-minor-charm-global /
-// unified-owner-selection nunca eram chamados pelo pytest.
-//
-// O heap padrao do V8 (~4 GB) estoura ao classificar todas as fixtures pre-cutoff num
-// unico processo (reconstrucao holy + deteccao de BM em 2 passes), entao cada alvo
-// herda um teto de heap maior (ver HEAP abaixo).
-//
-// Uso:
-//   node tools/run-unified-checks.mjs           # tudo
-//   node tools/run-unified-checks.mjs --gabarito   # so o gabarito curado
-//   node tools/run-unified-checks.mjs --invariants # so a varredura de invariantes
-//   node tools/run-unified-checks.mjs --tests      # so os tests/*.test.mjs
-//   node tools/run-unified-checks.mjs --gabarito --match barrage
-//   node tools/run-unified-checks.mjs --engine-dir <pasta> [outros flags]
-//     valida OUTRO motor sem tocar em js/: <pasta>/js sobrepõe o js/ numa cópia do repo em
-//     reports/engine-dir-root/ (ex.: pasta de `audit-tolerance-residuals.mjs --dump-sources`).
-//
-// No fim, cada falha e comparada com tools/known-failures.json por assinatura de caso
-// (ver tools/known-failures.mjs). Saida: 0 = nada falhou; 1 = so falhas conhecidas;
-// 3 = alguma falha NOVA; 2 = uso invalido.
-
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -33,8 +5,6 @@ import { fileURLToPath } from 'node:url';
 import { compareFailures, failureSignatures, loadKnownFailures } from './known-failures.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// O gabarito + invariantes com cache frio passa de 8 GB (OOM medido em 07/Out/2026). O flag
-// passado ao filho vence o NODE_OPTIONS, entao o teto e ajustavel aqui: UNIFIED_CHECKS_HEAP_MB.
 const HEAP = `--max-old-space-size=${process.env.UNIFIED_CHECKS_HEAP_MB || 14336}`;
 
 const WORKFLOW = {
@@ -55,9 +25,6 @@ const RULE_INDEX = {
   expect: 'indice de regras em dia',
 };
 
-// Variantes da auditoria de folgas: as edições de cada uma precisam casar com o js atual
-// (sem medir); variante que apodreceu no porte falha aqui, não na hora de medir. Com
-// --engine-dir fica de fora: o js/ da cópia já é o de uma variante.
 const AUDIT_VARIANTS = {
   name: 'variantes da auditoria de folgas',
   args: ['tools/audit-tolerance-residuals.mjs', '--check-variants'],
@@ -70,8 +37,6 @@ const INVARIANTS = {
   expect: 'sem violacao de invariante mecanico',
 };
 
-// Todo tests/*.test.mjs, descoberto do disco em vez de lista fixa — era assim que o
-// pytest perdia testes novos silenciosamente.
 function discoverTests() {
   return fs
     .readdirSync(path.join(ROOT, 'tests'))
@@ -80,9 +45,6 @@ function discoverTests() {
     .map(f => ({ name: `tests/${f}`, args: [`tests/${f}`] }));
 }
 
-// Cópia do que os alvos leem, com o js/ da variante por cima. Fica dentro de reports/ para o
-// node ainda achar o node_modules do repo; é refeita a cada chamada, e o cache de
-// classificação não vem junto porque a chave depende do motor.
 const ENGINE_ROOT_ITEMS = ['app', 'css', 'docs', 'js', 'logs', 'scripts', 'tests', 'tools', 'index.html', 'package.json'];
 
 function runWithEngineDir(engineDir, forwarded) {

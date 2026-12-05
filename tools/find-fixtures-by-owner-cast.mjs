@@ -1,21 +1,4 @@
 #!/usr/bin/env node
-// find-fixtures-by-owner-cast.mjs — lista, dentre os pares de fixture do corpus, quais
-// têm o DONO do log (o jogador cuja identidade o motor já infere via
-// inferSelectedSpeakerBySelfHealing — não qualquer participante do chat) lançando uma
-// incantação específica em pelo menos uma sessão. Serve pra escopar baseline/gabarito
-// numa mudança que só pode afetar fixtures onde o dono exerce a mecânica em questão
-// (ex.: granada é exclusiva de Royal Paladin — bastion/uhax/monk nunca são afetados
-// por uma correção em buildGrenadeCastAssignments).
-//
-// Por que não grep no texto do local chat: logs de pack/party mostram TODOS os
-// participantes falando no mesmo chat. Um log cujo dono é Elite Knight pode ter outro
-// jogador (Royal Paladin) castando "exevo tempo mas san" no mesmo chat — grep cego
-// marcaria esse fixture como relevante por engano. `parseLocalChat` já filtra por
-// `selectedSpeaker` (o dono) antes de expor `playerCasts`; usamos exatamente isso.
-//
-// Uso: node tools/find-fixtures-by-owner-cast.mjs "<substring da incantação>"
-//   ex.: node tools/find-fixtures-by-owner-cast.mjs "exevo tempo mas san"
-// Saída: uma linha por fixture, "SIM"/"NAO", e em quais sessões (S<N>) o dono lança.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import process from 'node:process';
 import { discoverFixturePairs } from './fixture-pairs.mjs';
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
@@ -56,13 +39,6 @@ function buildPairs(svS, lcS) {
   return pairs;
 }
 
-// Descoberto de logs/ (ver tools/fixture-pairs.mjs), igual a
-// tools/report-unified-unclassified.mjs. A lista hardcoded anterior tinha ficado 14
-// fixtures atrás do corpus real (sem `uhax 3`, `serverlog6..9`, `monk 2`, `kim`,
-// `death echo`, `ingol ed`, `dlc ms`...) e ainda apontava para `highwin`/`uhax`, que
-// não existem mais — o que fazia esta ferramenta responder "nenhum fixture relevante"
-// para uma incantação que o dono lança de fato, escopando baseline para o lugar errado.
-// Não voltar a hardcodar.
 const PAIRS = discoverFixturePairs({ logDir: path.join(ROOT, 'logs') }).map(p => [p.label, p.server, p.local]);
 
 const needle = String(process.argv[2] || '').toLowerCase().trim();

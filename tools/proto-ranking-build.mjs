@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// PROTOTYPE — throwaway. Roda proto-ranking-extract.mjs em cada par do corpus (um processo
-// por par, por causa do heap) e junta o JSON de sessões. Uso:
-//   node tools/proto-ranking-build.mjs <saida.json> [--post-cutoff-only]
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { discoverFixturePairs } from './fixture-pairs.mjs';

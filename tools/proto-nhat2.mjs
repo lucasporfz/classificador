@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). Igual ao proto-nhat-corpus, mas a razao
-// usa o ESPERADO DO PROPRIO MOTOR (observedLeechAcceptsN -> expectations),
-// que ja cobre bounty/gravsan/EW/minor charm, em vez de taxa na mao.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 import { discoverFixturePairs } from './fixture-pairs.mjs';
 import { splitSessions, pairSessions, filterExcludedSessions } from './unified-corpus.mjs';
@@ -31,7 +28,6 @@ for(const p of discoverFixturePairs({logDir:'logs',warn:()=>{}})){
     const ratio=(h,ch)=>{const v=V.observedLeechAcceptsN(h,setup,1,ch,null,cx);
       if(!v||!v.usable||!v.expectations||!v.expectations.length)return null;
       const es=v.expectations.map(x=>x.expected).filter(Number.isFinite); if(!es.length)return null;
-      // maior esperado = razao MENOR = N maior: escolha conservadora contra falso N=1
       return v.observed/Math.max(...es);};
     const nhat=h=>{if(h.overkill)return null;const a=[N(ratio(h,'life')),N(ratio(h,'mana'))].filter(x=>x!=null);return a.length?Math.min(...a):null;};
     for(const t of u.turns){
@@ -47,8 +43,6 @@ for(const p of discoverFixturePairs({logDir:'logs',warn:()=>{}})){
         if(f==null)G.alvo.inutil++; else if(rf===1){G.alvo.n1++;perFixture[key].alvoN1++;}
         else if(Math.abs(f-k)<1)G.alvo.nk++; else G.alvo.outro++;
       } else if(arrowN===1&&main[0].comp==='arrow'){
-        // ESCOPO: so o resolvedor de alvo unico (knight/sorcerer/druid/monk).
-        // Em RP o AA e de area (varios hits), entao N=1 nao se aplica.
         const rsn=(comps.find(c=>c.comp==='arrow')||{}).reason||'';
         if(!/^(ek_|single_target|h005)/.test(rsn)){G.fora++;continue;}
         if(f==null)G.split.inutil++; else if(rf===1){G.split.n1++;perFixture[key].splitOk++;}

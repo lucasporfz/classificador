@@ -1,17 +1,3 @@
-// ms devoted (20/Out/2026, sorcerer `Nightt Gaze`): setup inferido por sessao depois que os
-// mobs da caca entraram na tabela pos-cutoff (vinham de mathiasbynens/tibia-json bestiary.json).
-//
-// Os esperados vem do log e de fato do usuario, nao da saida do motor:
-//   - leech conhecido nos dois canais, com evidencia forte: no HEAD sem os mobs, S0 nao tinha
-//     setup nenhum (0 observacoes-ouro) e S1 so 6. A TAXA nao e travada aqui: os tres mobs sao
-//     Human, entao este log nao separa "bonus de classe dentro da base de leech, vida 25%" de
-//     "fora da base, vida 25,75%" (o `ingol ed` mede fora: Bird/nao-Bird 0,9532, M-036);
-//   - estancia Decay: nenhum `uteta` no chat; o dano decide (M-043a) e o usuario confirmou;
-//   - stage 3 de Beam Mastery: em `02:38:36` lateral/central = 0,777 = 0,70 × 1,42 / 1,28;
-//   - Human +3% (M-036): curse charm do inquisitor, 2127 ×79 =
-//     FLOOR(FLOOR(ROUND(2001 × 1,1) × 0,939) × 1,03);
-//   - sem omega (M-039): as tres linhas de charm tem um nivel so (2127 ×79, 2851 ×182, 2963 ×115);
-//   - death pierce 0 (M-040a): a arma ainda nao tem o perk (fato do usuario).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -32,7 +18,6 @@ const check = (name, cond, extra) => {
   else { fail++; console.error(`  FAIL ${name}${extra ? ' — ' + extra : ''}`); }
 };
 
-// ---------------------------------------------------------------- dado de tabela (bestiary.json)
 const POST = ctx.MOB_ELEMENT_MODS_POST_2026_06_16;
 const EXPECTED_MOBS = {
   'devoted radiant templar': { hitpoints: 42550, armor: 135, mitigation: 5.36, physicalDmgMod: 0.95, holyDmgMod: 0.75, deathDmgMod: 1.05, fireDmgMod: 1.1, energyDmgMod: 0.8, iceDmgMod: 1.1, earthDmgMod: 0.95, bestiaryClass: 'Human' },
@@ -45,7 +30,6 @@ for (const [mob, expected] of Object.entries(EXPECTED_MOBS)) {
   check(`tabela pos-cutoff: ${mob}`, wrong.length === 0, wrong.join(','));
 }
 
-// ---------------------------------------------------------------------------- setup por sessao
 const HEADER_RE = /^Channel .+ saved /;
 function splitSessions(text) {
   const out = []; let cur = null;

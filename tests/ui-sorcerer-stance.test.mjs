@@ -1,17 +1,3 @@
-/*
- * Teste de UI da estância elemental do sorcerer (M-043).
- *
- * Roda a página REAL (index.html) num Chromium headless, carrega um par de logs pelos mesmos
- * file inputs que o usuário usa e verifica:
- *
- *   1. `alumnishocks 2` (sorcerer, Master of Thunder inferida pelo dano): o cartão de perks
- *      mostra a estância com a fonte; a legenda da conversão e a linha agregada aparecem;
- *   2. o detalhe de um turno que perdeu a conversão mostra o chip de conversão perdida;
- *   3. um log de knight (`tom`) não mostra linha de estância nem legenda de conversão.
- *
- * Requer `playwright` (já em devDependencies). Sem browser instalado, o teste PULA em vez de
- * falhar — a suíte roda em máquina sem Chromium.
- */
 import path from 'node:path';
 import process from 'node:process';
 
@@ -54,7 +40,6 @@ async function load(server, local) {
   return { page, errors };
 }
 
-// ------------------------------------------------------------- 1) sorcerer
 const sorc = await load('logs/alumnishocks 2 server log.txt', 'logs/alumnishocks 2 localchat.txt');
 const s = await sorc.page.evaluate(() => {
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : null);
@@ -82,12 +67,9 @@ check('legenda de conversão aparece com aproveitada e perdida',
 check('seção de conversão elemental aparece com tabela por magia',
   /Conversão elemental|Elemental conversion/.test(s.section || '') && /Death Echo/.test(s.section || '') && /Hell's Core/.test(s.section || ''), s.section);
 check('seção lista os turnos perdidos como chips', s.lostChips === 2, String(s.lostChips));
-// As faixas têm de estar desenhadas SEM hover: o gráfico nasce sem animação e desenhava
-// antes das marcas existirem.
 check('faixas de conversão desenhadas sem passar o mouse', s.bands > 1000, String(s.bands));
 check('existe turno com conversão perdida no trace', s.lostIndex >= 0, String(s.lostIndex));
 
-// ------------------------------------------------ 2) chip no detalhe do turno
 if (s.lostIndex >= 0) {
   const chip = await sorc.page.evaluate(idx => {
     const res = window.__lastClassifierResult;
@@ -100,7 +82,6 @@ if (s.lostIndex >= 0) {
 }
 check('nenhum erro de página no sorcerer', sorc.errors.length === 0, sorc.errors.slice(0, 3).join(' | '));
 
-// ---------------------------------------------------------------- 3) knight
 const knight = await load('logs/tom server log.txt', 'logs/tom local chat.txt');
 const k = await knight.page.evaluate(() => {
   const text = el => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');

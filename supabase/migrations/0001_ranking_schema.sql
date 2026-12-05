@@ -1,22 +1,17 @@
--- Ranking de jogadores: tabelas, RLS e envio. RASCUNHO, não aplicado a nenhum projeto.
--- Identidade anônima: o cliente gera um segredo local; guardamos só o hash dele. Isso liga
--- as sessões do mesmo jogador ("Best of each player") sem login. owner_id fica vazio para
--- um login com Discord futuro.
-
 create table ranking_players (
   id uuid primary key default gen_random_uuid(),
-  player_key_hash text not null unique,          -- sha256 do segredo do cliente
-  character_name text,                           -- só preenchido se is_public
-  is_public boolean not null default false,      -- opt-in: mostrar o nome do personagem
-  owner_id uuid references auth.users(id),       -- reservado (Discord)
+  player_key_hash text not null unique,
+  character_name text,
+  is_public boolean not null default false,
+  owner_id uuid references auth.users(id),
   created_at timestamptz not null default now()
 );
 
 create table ranking_sessions (
   id uuid primary key default gen_random_uuid(),
   player_id uuid not null references ranking_players(id),
-  log_hash text not null unique,                 -- sha256 do par de logs: rejeita duplicata
-  raw_log_path text not null,                    -- objeto no Storage (bucket ranking-raw-logs, privado)
+  log_hash text not null unique,
+  raw_log_path text not null,
   engine_version text not null,
   summary_version int not null,
   status text not null default 'pending' check (status in ('pending','verified','rejected')),
@@ -34,7 +29,7 @@ create table ranking_sessions (
   gravsan_bonus numeric(6,4) not null default 0,
   gravsan_used int not null default 0,
   gravsan_den int not null default 0,
-  summary jsonb not null,                        -- resumo completo como enviado
+  summary jsonb not null,
   created_at timestamptz not null default now()
 );
 create index on ranking_sessions (vocation, hunt, level);
@@ -51,14 +46,10 @@ create table ranking_session_components (
   primary key (session_id, kind, label)
 );
 
--- RLS: nenhuma política = nenhum acesso direto pela API pública. Escrita só pela função
--- abaixo; leitura só pelas views de agregados (arquivo seguinte).
 alter table ranking_players enable row level security;
 alter table ranking_sessions enable row level security;
 alter table ranking_session_components enable row level security;
 
--- Envio: valida o mínimo e insere tudo numa transação. p_summary = saída de
--- RankingSessionSummary.buildSessionSummary (js/ranking-session-summary.js).
 create function ranking_submit_session(
   p_player_key_hash text, p_character_name text, p_is_public boolean,
   p_log_hash text, p_raw_log_path text, p_summary jsonb
@@ -92,7 +83,7 @@ begin
     (p_summary#>>'{spellRune,perHour}')::numeric, (p_summary->>'maxTurnDamage')::int,
     (p_summary->>'maxSingleHit')::int, (p_summary#>>'{gravSan,bonus}')::numeric,
     (p_summary#>>'{gravSan,used}')::int, (p_summary#>>'{gravSan,den}')::int, p_summary)
-  returning id into v_session;     -- log_hash repetido estoura unique_violation (duplicata)
+  returning id into v_session;
 
   for c in select * from jsonb_array_elements(p_summary->'rows') loop
     insert into ranking_session_components (session_id, label, kind, turns, hits_mean, hits_adj, max_turn_dmg)
@@ -104,6 +95,3 @@ end $$;
 
 revoke all on function ranking_submit_session from public;
 grant execute on function ranking_submit_session to anon, authenticated;
-
--- Storage (criar no painel ou via CLI): bucket privado "ranking-raw-logs"; upload só por
--- URL assinada emitida no envio; leitura só com service role (reprocessamento do topo).

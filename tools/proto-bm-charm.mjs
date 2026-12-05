@@ -1,8 +1,3 @@
-// Protótipo: inferir BM pierce SÓ pelo dano de charm (fato de parsing), sem nenhuma
-// classificação. Ideia do usuário: charm é fixo por mob (hitpoints*0.05*mit*mod), e o BM
-// só mexe em holy/physical (pierceForElement) -> wound/overpower (físico) e divine wrath
-// (holy) são testemunhas diretas do perk. Charms de OUTROS elementos são imunes ao BM e
-// servem pra isolar o bônus de classe de bestiário (M-036) antes do teste.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const REPO = 'C:\\Users\\Lucas\\Desktop\\classificador - claude';
 const read = p => fs.readFileSync(p, 'utf8');
@@ -14,10 +9,6 @@ for (const f of ['js/stats.js','js/mob-element-mods.js','js/mob-element-mods-pos
 
 const E = ctx.UnifiedClassificationEngine, F = ctx.UnifiedFormulas;
 const { getMobMods, effectiveMod, mitigationMultiplier, ELEMENT_KEYS, normalizeName } = F;
-// Só wound (físico) e divine wrath (holy) testemunham o BM. `overpower` NÃO é físico
-// (correção do usuário) e fica fora, apesar de o CHARM_ELEMENT_MAP do motor mapeá-lo
-// como 'physical'. Os demais elementos entram só para medir o bônus de classe (M-036),
-// já que são imunes ao BM.
 const CHARM_ELEMENT = { freeze:'ice', enflame:'fire', curse:'death', poison:'earth', zap:'energy', divine_wrath:'holy', wound:'physical' };
 function charmSig(raw) {
   const r = String(raw||'').toLowerCase();
@@ -70,7 +61,6 @@ for (const [svN, lcN] of PAIRS) {
     } catch (e) { return; }
     const wins = (context.gravSanSetup && context.gravSanSetup.windows) || [];
 
-    // linhas de charm: mob | elemento | EW, exigindo repetição (>=3), fora de grav san
     const byKey = new Map();
     for (const ev of (server.events||[])) {
       if (!ev || ev.kind !== 'charm' || !(ev.dmg > 0) || ev.isPrey) continue;
@@ -99,7 +89,6 @@ for (const [svN, lcN] of PAIRS) {
     }
     if (!rows.length) return;
 
-    // Passo 1: elementos IMUNES ao BM isolam o bônus de classe de bestiário (M-036).
     const clsBonus = new Map();
     for (const r of rows.filter(x => !x.bmSensitive)) {
       const ratio = r.obs / r.expNoBm;
@@ -107,12 +96,11 @@ for (const [svN, lcN] of PAIRS) {
     }
     const clsMult = c => { const a = clsBonus.get(c); if (!a || !a.length) return null; return median(a); };
 
-    // Passo 2: testar BM só nas linhas holy/physical, corrigidas pelo bônus de classe.
     const sens = rows.filter(x => x.bmSensitive);
     let votesNo = 0, votesBm = 0, undecided = 0; const detail = [];
     for (const r of sens) {
       const m = clsMult(r.cls);
-      const corr = m == null ? 1 : m;               // sem testemunha imune: assume 1
+      const corr = m == null ? 1 : m;
       const eNo = r.expNoBm * corr, eBm = r.expBm * corr;
       const tol = v => Math.max(2, v * 0.0125);
       const okNo = Math.abs(r.obs - eNo) <= tol(eNo);

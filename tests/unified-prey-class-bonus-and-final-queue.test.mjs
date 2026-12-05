@@ -1,5 +1,3 @@
-// D-010f, D-010i e M-036b: fila de bonus finais com FLOOR por passo, Perfect Shot no fim e
-// bonus de classe pelos hits com prey.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -51,7 +49,6 @@ test('D-010f: o +20 do Perfect Shot sai antes da fila', () => {
   assert.match(source, /const PERFECT_SHOT_BONUS = 20;/);
   assert.doesNotMatch(source, /c0 - perfectShotBonus/);
   assert.doesNotMatch(source, /c - perfectShotBonus/);
-  // drone bounty 07:01:25: 953 - 20 = 933 = FLOOR(830 x 1,125); 953 sozinho e impossivel.
   const step = x => Math.floor(x * 1.125);
   const reach = new Set();
   for (let x = 1; x < 1000; x++) reach.add(step(x));

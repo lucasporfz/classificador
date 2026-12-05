@@ -1,5 +1,3 @@
-// Histograma pequeno por componente (só o necessário para o classificador).
-// Extraído do app principal: histogramFromArray, histTotal, renderSmallComponentHistogram.
 function histogramFromArray(values) {
   const hist = {};
   for (const v of values || []) {

@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Varredura de M-040 por sessao: em QUAIS sessoes do corpus o detector seleciona 0,09, e
-// com que corroboracao. Existe porque "zero drift fora de moonsilver" NAO prova que
-// nenhuma outra sessao selecionou o perk -- uma sessao pode seleciona-lo e classificar
-// igual. E o risco declarado em M-040 (tier unico com so dois tiers).
-//
-// Usa o pareamento CANONICO do corpus (`pairSessions`, por data + saveSec), o mesmo do
-// dump. Parear por indice descarta 30 sessoes com `log_too_short` nos fixtures cujo numero
-// de sessoes de server e local difere (bakra, drome, jaded, mazzerinbarrage, darklight).
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';

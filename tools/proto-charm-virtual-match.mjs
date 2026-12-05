@@ -1,5 +1,3 @@
-// PROTOTYPE — throwaway. Os procs de charm que NAO tem hit de dano seguinte no mesmo
-// mob/segundo casam com um hit VIRTUAL (dano 0, charm-kill, S-014e) que o motor criou?
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
 const silent = { log(){}, warn(){}, error(){}, info(){}, debug(){} };

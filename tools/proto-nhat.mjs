@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). Inversao: N = 0.9/(razao-0.1).
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT=process.cwd(); const read=p=>fs.readFileSync(p,'utf8');
 const silent={log(){},warn(){},error(){},info(){},debug(){}};
@@ -14,8 +13,6 @@ const T='single_target_aa_all_action_without_positive_aa_evidence';
 const rate=(h,ch)=>ch==='life'?setup.lifeBase+((setup.vampiricMob&&String(h.mob).toLowerCase()===String(setup.vampiricMob).toLowerCase())?(setup.vampiricBonus||0):0):setup.manaBase;
 const r=(h,ch)=>{const d=+h.dmg||0,v=ch==='life'?(+h.lifeLeech||0):(+h.manaLeech||0);return (d>0&&v>0)?v/(d*rate(h,ch)):null;};
 const N=x=>(x!=null&&x>0.1)?0.9/(x-0.1):null;
-// cap so pode DIMINUIR o leech observado, logo so pode AUMENTAR o N estimado.
-// O menor N entre os canais e a estimativa menos truncada.
 function nhat(h){if(h.overkill)return null;const v=[N(r(h,'life')),N(r(h,'mana'))].filter(x=>x!=null);return v.length?Math.min(...v):null;}
 const lines=[];let n1=0,nk=0,other=0,skip=0;const errs=[];
 for(const t of u.turns||[]){

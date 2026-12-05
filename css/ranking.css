@@ -1,4 +1,3 @@
-/* Ranking: carregado por index.html (e pela página de testes index-ranking.html). Porta do design de ranking.proto.html (versão C), escopado em #rankingSection. */
 #btnRanking { margin-left: auto; background: var(--bg-raised); color: var(--accent); border: 1px solid var(--accent); }
 #btnRanking:hover { background: var(--accent); color: var(--on-accent); }
 #btnRanking + #clsStatus { margin-left: 0; }
@@ -11,14 +10,12 @@
 #rankingSection .rk-err { color: var(--red); font-size: 12.5px; }
 #rankingSection .rk-box { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; }
 
-/* controles de grupo e contagem */
 #rankingSection .ctrl { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0 0 12px; }
 #rankingSection .seg { display: flex; gap: 6px; flex-wrap: wrap; }
 #rankingSection .seg button { background: var(--bg-raised); color: var(--text-muted); border: 1px solid var(--border); border-radius: 6px; padding: 0 14px; min-height: 36px; font-size: 12.5px; cursor: pointer; }
 #rankingSection .seg button:hover { border-color: var(--border-hover); color: var(--text); }
 #rankingSection .seg button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
 
-/* tiers */
 #rankingSection .tier { display: inline-block; min-width: 18px; text-align: center; font-weight: 700; font-size: 12px; line-height: 16px; border-radius: 4px; margin-right: 6px; border: 1px solid; }
 #rankingSection .tier.S { color: #f5c451; background: #f5c45126; border-color: #f5c45188; }
 #rankingSection .tier.A { color: #22C55E; background: #22C55E22; border-color: #22C55E77; }
@@ -29,7 +26,6 @@
 #rankingSection .tier.bigtier { min-width: 34px; height: 34px; line-height: 32px; font-size: 18px; border-radius: 8px; margin: 0; flex: 0 0 auto; }
 #rankingSection .tier.xl { min-width: 56px; height: 56px; line-height: 54px; font-size: 30px; border-radius: 12px; margin: 0; text-align: center; font-weight: 700; }
 
-/* topo: tier geral + quem é */
 #rankingSection .hero2 { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; background: var(--bg-surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; margin: 0; }
 #rankingSection .hero2 .ov { display: flex; align-items: center; gap: 14px; }
 #rankingSection .hero2 .ovl { font-size: 11.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .07em; }
@@ -39,7 +35,6 @@
 #rankingSection .hero2 .name { font-size: 19px; font-weight: 600; }
 #rankingSection .hero2 .meta { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
 
-/* cartões */
 #rankingSection h3.cls-h { color: var(--text-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; margin: 26px 0 10px; }
 #rankingSection .cls-metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin: 0; }
 #rankingSection .cls-metric.c2 { padding: 14px; display: flex; flex-direction: column; }
@@ -70,13 +65,11 @@
 #rankingSection .gap.lead { color: #f5c451; }
 #rankingSection .note { font-size: 12px; color: var(--text-muted); margin: 12px 0 0; }
 
-/* tabela de componentes */
 #rankingSection .cls-table td.num, #rankingSection .cls-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #rankingSection .cls-table td.rank, #rankingSection .cls-table th.rank { text-align: right; white-space: nowrap; width: 190px; }
 #rankingSection .cls-table td.strip-cell { width: 230px; }
 #rankingSection .cls-table .mini { max-width: 210px; height: 26px; }
 
-/* janela dos aceites */
 #rankingModal { border: 1px solid var(--border-hover); border-radius: var(--r); background: var(--bg-surface); color: var(--text); padding: 0; width: min(560px, 94vw); }
 #rankingModal::backdrop { background: rgba(4, 8, 16, .7); }
 #rankingModal .rk-muted { color: var(--text-muted); font-size: 12.5px; }
@@ -95,12 +88,10 @@
 .rk-actions button:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 640px) { #rankingSection .cls-metrics { grid-template-columns: minmax(0, 1fr); } #rankingSection .hero2 { padding: 14px; } #rankingSection .tier.xl { min-width: 48px; height: 48px; line-height: 46px; font-size: 26px; } }
 
-/* prévia: cartões travados (sem dado real, só barras decorativas) */
 #rankingSection .cls-metric.c2.locked { opacity: .75; border-style: dashed; }
 #rankingSection .cls-metric.c2.locked .cls-metric-label { color: var(--text-muted); }
 #rankingSection .lockbar { height: 26px; margin-top: 8px; border-radius: 6px; background: repeating-linear-gradient(90deg, var(--border) 0 14px, transparent 14px 22px); opacity: .6; }
 
-/* hover: tooltip do placar (fora da seção, no body) */
 .cls-chart-tip.rk-tip { position: fixed; z-index: 1000; max-width: 340px; min-width: 190px; }
 .cls-chart-tip.rk-tip.on { opacity: 1; }
 .rk-tip .cls-chart-tip-foot { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 10.5px; white-space: normal; line-height: 1.4; }
@@ -115,17 +106,15 @@
 #rankingSection .rc.tipped:hover, #rankingSection .rc.tipped:focus-visible { background: #ffffff10; border-radius: 4px; }
 #rankingSection .mini circle[data-tip]:hover { fill-opacity: 1; stroke-width: 2.2; }
 
-/* compartilhar */
 #rankingSection .shr { margin-top: 8px; text-align: right; }
 #rankingSection .rk-share { background: transparent; color: var(--text-muted); border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; min-height: 28px; font-size: 12px; cursor: pointer; }
 #rankingSection .rk-share:hover { color: var(--accent); border-color: var(--accent); }
 #rankingSection .rk-share:disabled { color: var(--accent); border-color: var(--accent); cursor: default; }
 
-/* ícones de spell no classificador (originais 32px; escala suave, sem pixelar, nos tamanhos reduzidos) */
 img.rk-ic { vertical-align: middle; flex: none; border-radius: 4px; margin: 0 8px 0 3px; }
-img.rk-ic.lg { width: 28px; height: 28px; }   /* tabela de rotação / grav san (linhas altas) */
-img.rk-ic.md { width: 22px; height: 22px; }   /* composição do dano, legenda do gráfico */
-img.rk-ic.sm { width: 18px; height: 18px; margin: 0 6px 0 0; }   /* detalhe do turno (linhas baixas) */
+img.rk-ic.lg { width: 28px; height: 28px; }
+img.rk-ic.md { width: 22px; height: 22px; }
+img.rk-ic.sm { width: 18px; height: 18px; margin: 0 6px 0 0; }
 img.rk-cic { position: absolute; top: 4px; width: 22px; height: 22px; border-radius: 4px; pointer-events: none; }
 .rk-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; }
 .rk-leg-item { display: inline-flex; align-items: center; background: transparent; color: var(--text-muted); border: 0; border-bottom: 2px solid var(--border); padding: 2px 2px 3px; min-height: 30px; font-size: 12px; cursor: pointer; }
@@ -134,19 +123,15 @@ img.rk-cic { position: absolute; top: 4px; width: 22px; height: 22px; border-rad
 .rk-leg-item img.rk-ic { margin-left: 2px; }
 .rk-leg-sw { width: 14px; height: 14px; border-radius: 3px; margin: 0 8px 0 3px; flex: none; }
 
-/* alinhamento: a legenda dos componentes começa onde começa a área de plotagem (eixo Y de 74px) */
 .rk-legend { padding-left: 74px; }
-/* tabela de rotação sem rolagem horizontal em telas largas: o app fixa 910px de colunas + 300 de nome (1210px), mais que o contêiner de 1100px.
-   Em telas largas as colunas numéricas encolhem (cabeçalhos quebram em mais linhas); abaixo disso a rolagem original continua. */
 @media (min-width: 900px) {
   table.cls-rotation-table { min-width: 0 !important; width: 100%; }
   table.cls-rotation-table col:not(:first-child) { width: 110px !important; }
-  table.cls-rotation-table col:nth-child(2) { width: 112px !important; }   /* turnos (uptime): "121 (93.8%)" */
-  table.cls-rotation-table col:nth-child(3) { width: 72px !important; }    /* hits méd */
-  table.cls-rotation-table col:last-child { width: 156px !important; }     /* dano total + parcela, sem reticências */
+  table.cls-rotation-table col:nth-child(2) { width: 112px !important; }
+  table.cls-rotation-table col:nth-child(3) { width: 72px !important; }
+  table.cls-rotation-table col:last-child { width: 156px !important; }
 }
 
-/* escolha de nome por sessão */
 #rankingSection .rk-vis { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 12px; font-size: 13px; }
 #rankingSection .rk-vis label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; min-height: 32px; }
 #rankingSection .rk-vis input { accent-color: var(--accent); width: 16px; height: 16px; }

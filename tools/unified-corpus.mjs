@@ -20,20 +20,6 @@ export const ENGINE_FILES = Object.freeze([
   'js/unified-classification-engine.js',
 ]);
 
-// VAZIO desde 23/Ago/2026 (`rescue-field-hits-with-impossible-leech`, issue #11).
-//
-// As tres entradas que viviam aqui — `temporary-drome-fixture`,
-// `temporary-jaded-session-2026-06-09-093047` e `temporary-bakra-session-2026-06-09-093047` —
-// eram a MESMA hunt `Tue Jun 09 09:30:47 2026`, que aparece em tres fixtures (`drome` o
-// arquivo inteiro, `bakra` S4 e `jaded` por data). O motivo declarado era "a mecanica dessa
-// hunt nao esta modelada": eram 4.386 ticks de campo de 21 `fire bomb runes` entrando como
-// hit principal. Isso virou M-038 (22/Ago) e M-038a (23/Ago) — o resIduo de 216 ticks que
-// tinham absorvido o restauro da ultimate spirit potion caiu para 1 —, e a hunt voltou ao
-// corpus com zero quebras de invariante.
-//
-// `radiant` S0 (24/Out/2026, decisao do usuario): o combate vai de 06:06:56 a 06:11:07 e o
-// unico Local Chat do dia comeca as 06:15:22. O pareamento por horario de save aceita esse
-// chat (48 min), mas nao ha fala nenhuma do combate, logo nao ha dono nem cast.
 export const CORPUS_EXCLUSIONS = Object.freeze([
   Object.freeze({
     id: 'radiant-session-2026-10-14-061109-no-local-chat',
@@ -169,9 +155,6 @@ export function filterExcludedSessions(serverName, pairs) {
   return pairs.filter(pair => !exclusionFor(serverName, pair.sv));
 }
 
-// `afterFile(file, context)` roda depois de cada arquivo do motor. Serve para sonda trocar
-// uma função exportada ANTES do arquivo que a desestrutura carregar (ver
-// tools/sweep-session-setups.mjs).
 export function createUnifiedContext(root = process.cwd(), { afterFile } = {}) {
   const context = {
     console: silentConsole,
@@ -228,9 +211,6 @@ function compactDeterministic(deterministic) {
     known: deterministic.known ?? null,
     unknown: deterministic.unknown ?? null,
     reason: deterministic.reason ?? null,
-    // S-004b: a classe de evidência do veredito reprovado. Sem ela na projeção, a
-    // auditoria de invariantes leria `undefined` e voltaria a tratar evidência ausente
-    // como contradição.
     evidence: deterministic.evidence ?? null,
     evidenceReason: deterministic.evidenceReason ?? null,
     declaredMultiLevel: deterministic.declaredMultiLevel ?? null,
@@ -403,7 +383,6 @@ export class UnifiedCorpus {
         this.stats.persistentHits++;
         return result;
       } catch (_error) {
-        // Cache corrompido ou de uma versao incompativel do Node: recalcula.
         fs.rmSync(persistentPath, { force: true });
       }
     }

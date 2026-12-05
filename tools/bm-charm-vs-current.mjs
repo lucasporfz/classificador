@@ -1,9 +1,3 @@
-// Comparativo (task 2 do change infer-bm-pierce-from-charm-damage): para cada sessão de
-// cada fixture, imprime o veredito de BM por testemunha de charm (sem classificar) e o
-// `bmPierce` que o motor infere hoje (via classificação completa). Divergência é
-// bloqueante — o atalho não pode ser ligado enquanto houver uma.
-//
-// Uso: node tools/bm-charm-vs-current.mjs > reports/bm-charm-vs-current.txt
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path'; import process from 'node:process';
 const ROOT = process.cwd();
 const read = p => fs.readFileSync(p, 'utf8');
@@ -28,7 +22,6 @@ function buildPairs(svS,lcS){ const p=[]; for(const sv of svS){ if(!sv.header) c
   const c=lcS.filter(lc=>lc.header&&lc.year===sv.year&&lc.month===sv.month&&lc.day===sv.day&&Math.abs(lc.saveSec-sv.saveSec)<=3600);
   if(!c.length) continue; c.sort((a,b)=>Math.abs(a.saveSec-sv.saveSec)-Math.abs(b.saveSec-sv.saveSec)); p.push({sv,lc:c[0]});} return p; }
 
-// PAIRS do dump-unified.mjs + os fixtures que ele NÃO cobre (ponto cego documentado).
 const PAIRS = [
   ['Server Log bakra.txt','Local Chat bakra.txt'],
   ['Mrowdy Server Log.txt','Mrowdy Local Chat.txt'],
@@ -50,7 +43,6 @@ const PAIRS = [
   ['uhax server log ed.txt','uhax local chat ed.txt'],
   ['RPBOSS Server Log.txt','RPBOSS Local Chat.txt'],
   ['ingol ed Server Log.txt','ingol ed Local Chat.txt'],
-  // fora do PAIRS do dump-unified.mjs:
   ['kim server log.txt','kim local chat.txt'],
   ['serverlog6.txt','localchat6.txt'],
   ['serverlog7.txt','localchat7.txt'],

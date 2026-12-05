@@ -126,12 +126,6 @@ const result1 = engine.classifyUnified(session1.text, local1.text, options);
 assert.ok(!result1.error, 'uhax 3 S1 deve classificar sem erro: ' + (result1.error || ''));
 assert.equal(result1.leechSetup.lifeBase, 0.31);
 assert.equal(result1.leechSetup.manaBase, 0.17);
-// D-021/D-021a: o que este caso fixa e que `walking pillar` NAO tem Vampiric Embrace — o
-// mob marcado por Bounty nao pode ser convertido em minor charm falso. A assercao anterior
-// exigia `vampiricMob === null`, ou seja, que NENHUM mob tivesse o charm; isso era mais
-// forte que a intencao declarada na propria mensagem e codificava um bug de inferencia:
-// `darklight matter` tem Vampiric Embrace +3,2% nas duas sessoes deste log, e S1 so nao o
-// detectava por ter poucos turnos ouro (ver change infer-minor-charm-in-low-gold-turn-sessions).
 assert.notEqual(result1.leechSetup.vampiricMob || null, 'walking pillar', 'walking pillar nao tem Vampiric Embrace');
 assert.equal(result1.leechSetup.vampiricMob || null, 'darklight matter', 'darklight matter tem Vampiric Embrace');
 assert.equal(result1.leechSetup.vampiricBonus, 0.032);
@@ -140,12 +134,6 @@ assert.equal(result1.leechSetup.voidsBonus, 0.016);
 assert.equal(result1.bountyTalismanSetup.damage.level, 26);
 assert.equal(result1.bountyTalismanSetup.damage.bonus, 0.1275);
 assert.equal(result1.bountyTalismanSetup.damage.source, 'comparable_charm_damage');
-// D-010g exige unanimidade também no fallback por componentes congelados. Até 14/Sep/2026
-// este teste exigia `fallbackConfirmation.level === 26`, mas o fallback do uhax 3 S1 dá
-// 26 com 9 encaixes e 3 contradições (ex.: Terra Wave `13:35:28`) — o nível só "vencia"
-// por ter menos contradições, que a regra proíbe. A troca desta asserção foi decidida pelo
-// usuário na change `infer-drone-bounty-talisman`; o Damage 26 continua cravado pela
-// testemunha de charm (asserções acima e abaixo).
 {
   const fallback = result1.bountyTalismanSetup.damage.fallbackConfirmation;
   assert.ok(fallback, 'o fallback continua avaliado como confirmação diagnóstica');
@@ -154,7 +142,6 @@ assert.equal(result1.bountyTalismanSetup.damage.source, 'comparable_charm_damage
     assert.equal(fallback.level, 26);
   }
 }
-// D-022b aditiva (27/Nov/2026): 0,31 + 0,03 = 0,34. Na forma multiplicativa era nível 14.
 assert.equal(result1.bountyTalismanSetup.life.level, 1);
 assert.equal(result1.bountyTalismanSetup.life.bonus, 0.03);
 
@@ -201,7 +188,6 @@ const unitAaEvidence = [
   [136, 42],
   [218, 66],
 ];
-// D-023: base inteira CEIL(dano / 1,1275). D-022b: o bônus de Life SOMA à taxa.
 const expectedBountyLife = (damage, level) => Math.ceil(
   Math.ceil(damage / 1.1275 - 1e-9) * (0.31 + formulas.bountyTalismanBonusForLevel(level)) - 1e-9,
 );
@@ -239,9 +225,6 @@ assert.ok(!result0.error, 'uhax 3 S0 deve classificar sem erro: ' + (result0.err
 assert.equal(result0.bountyTalismanSetup.damage.confidence, 'unknown');
 assert.equal(result0.bountyTalismanSetup.life.confidence, 'unknown');
 
-// M-036/C-012a: repetição da mesma linha holy mede o valor com precisão, mas não
-// separa bonus de classe de BM. `drone ingol` só tem liodile|holy para humanoid;
-// sem uma linha fire/ice/death/earth/energy da classe, o perk precisa abster.
 const droneIngol = engine.classifyUnified(
   read('logs/drone ingol Server Log.txt'),
   read('logs/drone ingol Local Chat.txt'),
@@ -255,11 +238,6 @@ assert.notEqual(
   'confirmed_by_charm_damage',
   'uma unica linha holy nao pode confirmar perk de classe confundido com BM',
 );
-// D-010g (fallback): o único charm do boar man é overpower, então o dano sai dos
-// componentes holy congelados. Só o valor modal repetido dos marcados vota, e a
-// comparação marcado x controle (mobs distintos) aceita o resíduo de 1 ponto de S-004a:
-// nível 25 fecha todos os componentes; 24 e 26 são contraditos. Com o dano conhecido,
-// a vida cai no nível 5 pela inferência conjunta de D-022b.
 const ingolDamage = droneIngol.bountyTalismanSetup.damage;
 assert.equal(ingolDamage.source, 'frozen_deterministic_component_original');
 assert.equal(ingolDamage.level, 25);
@@ -268,13 +246,9 @@ assert.ok(ingolDamage.evidenceCount >= 20, 'nível 25 precisa de evidência de v
 const ingolRanked = new Map(ingolDamage.ranked.map(row => [row.level, row]));
 assert.ok(ingolRanked.get(24).contradictions > 0, 'nível 24 precisa ser contradito');
 assert.ok(ingolRanked.get(26).contradictions > 0, 'nível 26 precisa ser contradito');
-// D-022b aditiva: 0,50 + 0,025 (nível 0). A forma multiplicativa dava nível 5 (0,50 × 1,05).
 assert.equal(droneIngol.bountyTalismanSetup.life.level, 0);
 assert.equal(droneIngol.bountyTalismanSetup.life.bonus, 0.025);
 
-// D-022b: medição da forma com o nível conhecido. O dono de `drone bounty` informou Life 2,5%
-// (nível 0). Life 50%, mana 16,25%, Vampiric +3,2% em converter, Damage 25 (base CEIL(dano/1,125)).
-// N_leech sai da linha de mana; a taxa aditiva 0,557 precisa vencer a multiplicativa 0,5453.
 {
   const lines = read('logs/drone bounty Server Log.txt').split(/\r?\n/);
   const hitRe = /^(\S+) A converter loses (\d+) hitpoints due to your (?:critical )?attack\.(.*)$/;

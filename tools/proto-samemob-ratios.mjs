@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #14, 2a rodada). Testa a leitura do usuario:
-// "sao varios perks existindo juntos" no eixo fisico.
-//
-// Predicao discriminante:
-//   - PERK (multiplicador discreto que incide em alguns hits e nao em outros):
-//     a razao entre os niveis de O dentro do MESMO cast/mob/estado se concentra em
-//     poucos valores limpos (1,03 / 1,06 / 1,10 ...), com pouca dispersao.
-//   - ROLL por alvo: as razoes formam um continuo sem picos.
-//
-// Roda so em blocos PUROS de spell (sem AA no grupo), 1 acao no turno, k>=3, eixo fisico.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -101,10 +91,8 @@ for (const fx of discoverFixturePairs()) {
       }
       for (const g of groups.values()) {
         if (g.length < 3) continue;
-        if (new Set(g.map(x => x.label)).size !== 1) continue; // bloco puro de UMA acao
-        // centro do intervalo O de cada hit
+        if (new Set(g.map(x => x.label)).size !== 1) continue;
         const cs = g.map(x => (x.p.interval[0] + x.p.interval[1]) / 2).sort((a, b) => a - b);
-        // so interessa quando a intersecao nao fecha
         let lo = -Infinity, hi = Infinity;
         for (const x of g) { lo = Math.max(lo, x.p.interval[0]); hi = Math.min(hi, x.p.interval[1]); }
         if (lo <= hi) continue;
@@ -124,7 +112,6 @@ console.log(`blocos puros de UMA acao fisica, k>=3, com intersecao vazia: ${out.
 console.log('ratio   fixture              ts        mob                  acao                            k  originais O');
 for (const r of out) console.log(`${r.ratio.toFixed(4)}  ${r.fixture.padEnd(19)} ${r.ts}  ${r.mob.padEnd(20)} ${r.label.padEnd(31)} ${r.k}  ${r.Os}`);
 
-// histograma das razoes
 const bins = new Map();
 for (const r of out) { const b = (Math.round(r.ratio * 100) / 100).toFixed(2); bins.set(b, (bins.get(b) || 0) + 1); }
 console.log('\nhistograma de razao (max/min do bloco), passo 1%:');

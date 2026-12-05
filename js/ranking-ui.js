@@ -1,36 +1,23 @@
-/*
- * ranking-ui.js — seção e janela de aceites do ranking (carregado por index.html e index-ranking.html, depois de js/app.js).
- *
- * Não altera js/app.js nem o motor: embrulha `ClassifyPort.classify` para receber cada resultado
- * completo (sessão inteira, nunca a fatia do gráfico) e cuida do resto: resumo, aceites, envio ao
- * Supabase e leitura da posição. O layout é a porta do protótipo (ranking.proto.html, versão C).
- * Os textos seguem o idioma escolhido no site (PT/EN), lendo a variável LANG do app (js/i18n.js) sem alterá-la.
- * Também põe os ícones de spell no classificador (decorate*, por observação do DOM), mesmo sem o Supabase.
- */
 (function () {
   'use strict';
   const SUPABASE_URL = 'https://uufjudpimzfovzxblsni.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_oiO0_nZHSQzvAlEgma6cPw_UvAI4HA8';   // chave publishable (pública)
+  const SUPABASE_KEY = 'sb_publishable_oiO0_nZHSQzvAlEgma6cPw_UvAI4HA8';
   const CUTOFF_KEY = 20260616, MIN_TURNS = 15, MAX_UNRESOLVED = 20;
-  const MIN_PERCENTILE_N = 20;   // card de compartilhar: abaixo disso não mostra percentil, mediana nem faixa
+  const MIN_PERCENTILE_N = 20;
   const SPAWNS_URL = 'docs/data/tibiainfo-spawns-2026-11.json';
-  const ICONS_URL = 'docs/data/ranking-icons.json';   // opcional: sem o arquivo, cai no ícone genérico
+  const ICONS_URL = 'docs/data/ranking-icons.json';
 
   const RS = window.RankingSessionSummary;
-  // Sem a biblioteca do Supabase (CDN fora do ar ou bloqueado) o ranking fica indisponível, mas o resto (ícones) segue.
   const sb = window.supabase && window.supabase.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
-  // Página aberta direto do disco (file://): o navegador bloqueia fetch de docs/data. Sem ranking e sem ícones, sem erro no console.
   const LOCAL_FILE = location.protocol === 'file:';
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  // Idioma: o app guarda o idioma em LANG ('pt' | 'en'); aqui só se lê.
   const L = () => (typeof LANG !== 'undefined' && LANG === 'en') ? 'en' : 'pt';
-  const fmtInt = n => String(Math.round(n));   // sem separador de milhar (1706, não 1.706 nem 1,706): vale para a UI inteira
+  const fmtInt = n => String(Math.round(n));
   const fmt2 = n => (+n).toFixed(2);
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
   const MONTHS_L = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], pt: ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'] };
   const MIN_RANK = 3;
-  // Cortes dos tiers (percentil): fonte única para o cálculo, a nota da página e o critério no card. D = o restante.
   const TIER_CUTS = [['S', 10], ['A', 30], ['B', 70], ['C', 90]];
   const tierOfTop = top => { for (const [tier, cut] of TIER_CUTS) if (top <= cut) return tier; return 'D'; };
 
@@ -132,17 +119,14 @@
       crit: '{t} = top {p}%', crit_d: 'D = the rest', pos: '#{r} of {n} · top {p}%', in_scope: 'in {s}', best_res: 'BEST RESULT', median: 'median'
     }
   };
-  // tr('chave', {var: valor}): texto no idioma atual; cai no inglês e, por fim, na própria chave.
   const tr = (k, v) => { let s = T[L()][k] != null ? T[L()][k] : (T.en[k] != null ? T.en[k] : k); if (v) for (const x in v) s = s.split('{' + x + '}').join(v[x]); return s; };
-  const rsn = r => Array.isArray(r) ? tr(r[0], r[1]) : String(r || '');   // motivo guardado como [chave, vars]: traduz na hora de desenhar
+  const rsn = r => Array.isArray(r) ? tr(r[0], r[1]) : String(r || '');
   const fmtDate = iso => { const p = String(iso || '').split('-'); return p.length === 3 ? (+p[2]) + ' ' + MONTHS_L[L()][+p[1] - 1] + ' ' + p[0] : tr('no_date'); };
   const metricUnit = m => tr(m === 'aa' ? 'u_aa' : m === 'cast' ? 'u_cast' : m === 'carpet' ? 'u_carpet' : 'u_hits');
   const tierCuts = () => TIER_CUTS.map(([t, c]) => t + ': top ' + c + '%').join(', ');
 
-  // run = id crescente: um resultado atrasado de uma classificação antiga não sobrescreve a nova.
   const S = { run: 0, phase: 'idle', summary: null, texts: null, key: null, reason: null, hash: null, sessionId: null, scope: 'hunt', best: false, busy: false, standing: null, icons: null, preview: undefined, isPublic: false, owner: false, ownerErr: false };
 
-  // ---------- cabeçalho do log ----------
   const MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Sept: 9, Oct: 10, Nov: 11, Dec: 12 };
   function headerInfo(text) {
     const m = /^Channel .+ saved \w+ (\w+) +(\d+) \d{2}:\d{2}:\d{2} (\d{4})/m.exec(text || '');
@@ -162,7 +146,6 @@
     return null;
   }
 
-  // ---------- util ----------
   async function sha256Hex(text) {
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -182,13 +165,11 @@
     return S.icons;
   }
 
-  // ---------- recebe cada classificação da UI ----------
   const orig = window.ClassifyPort;
   window.ClassifyPort = Object.freeze(Object.assign({}, orig, {
     classify(sv, lc, opts, handlers) {
       const run = orig.classify(sv, lc, opts, handlers);
       const id = ++S.run;
-      // summary zerado: até o resumo novo chegar, os ícones de auto-ataque esperam em vez de usar a vocação da sessão anterior
       Object.assign(S, { phase: 'classifying', summary: null, standing: null, sessionId: null, preview: undefined, scope: 'hunt', best: false, owner: false, ownerErr: false, isPublic: false }); render();
       run.promise.then(res => onClassified(id, sv, lc, res), () => { if (id === S.run) { S.phase = 'idle'; render(); } });
       return run;
@@ -210,20 +191,17 @@
     } catch (e) { if (id === S.run) { Object.assign(S, { phase: 'ineligible', reason: ['err_unavail', { e: e.message }] }); render(); } }
   }
 
-  // Se este mesmo par de logs já foi enviado, mostra a posição sem reenviar (só o hash trafega).
   async function lookupExisting(id) {
     const r = await sb.rpc('ranking_session_by_hash', { p_log_hash: S.hash });
     if (id !== S.run || r.error || !r.data) return;
     S.sessionId = r.data; S.phase = 'submitted';
     const o = await sb.rpc('ranking_session_owner_state', { p_log_hash: S.hash, p_player_key_hash: await keyHash() });
     if (id !== S.run) return;
-    S.ownerErr = !!o.error; if (o.error) console.warn('ranking_session_owner_state:', o.error.message);   // função ausente = migration 0015 não rodou
-    S.owner = !o.error && !!(o.data && o.data.length); S.isPublic = S.owner ? !!o.data[0].is_public : false;   // só o dono (mesmo navegador) vê e muda a escolha
+    S.ownerErr = !!o.error; if (o.error) console.warn('ranking_session_owner_state:', o.error.message);
+    S.owner = !o.error && !!(o.data && o.data.length); S.isPublic = S.owner ? !!o.data[0].is_public : false;
     render(); loadStanding();
   }
 
-  // Prévia antes de entrar: só os números do resumo vão ao servidor (nada é gravado) e ele devolve
-  // apenas a melhor métrica e contagens. O resto fica travado até o envio.
   async function loadPreview(id) {
     const [r] = await Promise.all([sb.rpc('ranking_preview', { p_summary: S.summary, p_player_key_hash: await sha256Hex(playerSecret() + '|' + String(S.summary.player).toLowerCase()) }), loadIcons()]);
     if (id !== S.run || S.phase !== 'ready') return;
@@ -231,33 +209,28 @@
     render();
   }
 
-  // ---------- helpers de dados ----------
   const BAND = lvl => { const lo = Math.floor(lvl / 250) * 250; return lo + '–' + (lo + 250); };
   const SCOPES = () => [['hunt', tr('sc_hunt')], ['hunt_level', tr('sc_level', { b: BAND(S.summary.level) })], ['vocation', tr('all_of', { v: S.summary.vocation })]];
   const MODES = () => [[false, tr('md_all')], [true, tr('md_best')]];
   const scopeLabel = () => ({ hunt: S.summary.hunt || tr('sc_hunt'), hunt_level: (S.summary.hunt || tr('sc_hunt')) + ' · level ' + BAND(S.summary.level), vocation: tr('all_of', { v: S.summary.vocation }) }[S.scope]);
   const shortLabel = l => l.replace(/\s*\([^)]*\)\s*$/, '');
   const enLabel = l => l === 'Auto ataque' ? tr('auto_attack') : l;
-  const DMG = new Set(['maxturn', 'maxhit', 'dmg']);   // dano: rank só em hunt_level, sem tier e fora do score
-  const keyOf = r => r.metric === 'hits' ? r.label : r.metric === 'dmg' ? 'dmg:' + r.label : r.metric;   // hits: "kind|label"
+  const DMG = new Set(['maxturn', 'maxhit', 'dmg']);
+  const keyOf = r => r.metric === 'hits' ? r.label : r.metric === 'dmg' ? 'dmg:' + r.label : r.metric;
   const fmtFor = metric => metric === 'carpet' ? (v => (v * 100).toFixed(1) + '%') : metric === 'hits' ? fmt2 : fmtInt;
   const fmtGap = (metric, d) => metric === 'carpet' ? (d * 100).toFixed(1) + ' pp' : metric === 'hits' ? fmt2(d) : fmtInt(d);
   const W = { S: 8, A: 5, B: 3, C: 2, D: 1 };
   const ranked = r => r && r.rank != null && r.tier;
   const scored = r => ranked(r) && !r.noTier;
 
-  // ---------- hover: placar com nome (só de quem optou) e valor, top 5 + vizinhos ----------
   const TIPS = [];
   const tipId = h => TIPS.push(h) - 1;
   const quantile = (asc, p) => asc[Math.min(asc.length - 1, Math.max(0, Math.ceil(p * asc.length) - 1))];
-  // Royal Paladin: o auto-ataque tem ranking separado por tipo de flecha (physical, energy, ice, fire, earth). O servidor põe o tipo
-  // na chave do componente ('arrow|Auto ataque#energy') e no rótulo do auto-ataque por hora; outras vocações não têm tipo.
   const arrowEl = () => S.summary && S.summary.vocation === 'paladin' ? (S.summary.aaElement || 'physical') : null;
   const arrowName = () => tr('arrow_' + arrowEl());
   const rowKey = r => r.kind + '|' + r.label + (r.kind === 'arrow' && arrowEl() ? '#' + arrowEl() : '');
   const rowName = r => r.kind === 'arrow' && arrowEl() ? cap(arrowName()) : enLabel(r.label);
   const aaTitle = () => tr('m_aa') + (arrowEl() ? ' · ' + arrowName() : '');
-  // ícone do auto-ataque: o da flecha elemental (ic.arrows[tipo], quando existir) ou o da vocação
   const aaIcon = (ic, voc) => (voc === 'paladin' && arrowEl() && arrowEl() !== 'physical' && ic.arrows && ic.arrows[arrowEl()]) || (ic.aa || {})[voc];
   const lab = r => r.label.split('|').slice(1).join('|').replace(/#[a-z]+$/, '');
   const metricName = r => r.metric === 'maxturn' ? tr('m_maxturn') : r.metric === 'maxhit' ? tr('m_maxhit') : r.metric === 'dmg' ? shortLabel(r.kind === 'arrow' || /^auto at/i.test(lab(r)) ? rowName({ kind: 'arrow', label: lab(r) }) : enLabel(lab(r))) + tr('m_dmg_sfx')
@@ -289,8 +262,6 @@
     const p = r.percentile == null ? '' : 'p' + Math.round(r.percentile * 100);
     return '<div class="rk"><span class="r"><span class="rc' + (r.others_values && r.others_values.length ? ' tipped' : '') + '"' + tipAttr(r) + '>' + tierBadge(r) + '<b>#' + r.rank + '</b><i>/ ' + (r.others_values ? r.others_values.length + 1 : (r.entries || r.players)) + '</i></span></span><span class="p" title="' + esc(tr('pctl')) + '">' + p + '</span></div>';
   }
-  // Faixa central dos valores: o que passa de 1,5 intervalo interquartil fora dos quartis é outlier. A faixa e o card de
-  // compartilhar cortam os outliers na ponta da linha (triângulo + quantidade) para a distribuição do resto aparecer.
   function outlierRange(others, mine) {
     const all = others.concat([mine]).sort((p, q) => p - q);
     const qt = p => all[Math.min(all.length - 1, Math.max(0, Math.ceil(p * all.length) - 1))];
@@ -299,7 +270,6 @@
     const nLo = others.filter(x => x < lo).length, nHi = others.filter(x => x > hi).length;
     return { all, lo, hi, nLo, nHi, cutL: nLo > 0 || mine < lo, cutR: nHi > 0 || mine > hi };
   }
-  // faixa de dispersão: pontos neutros, você em destaque; linha tracejada = mediana; outliers cortados nas pontas
   function miniStrip(r) {
     const others = (r && r.others_values || []).map(Number);
     if (!others.length) return '<div class="strip empty">' + tr('strip_none') + '</div>';
@@ -311,7 +281,7 @@
     const dots = others.map((x, i) => { if (x < lo || x > hi) return ''; const px = X(x), k = placed.filter(p => Math.abs(p - px) < 8).length; placed.push(px);
       const dy = (k % 2 ? 1 : -1) * Math.min(Math.ceil(k / 2), 2) * 5;
       return '<circle cx="' + px + '" cy="' + (Y + dy) + '" r="3.5" fill="#7F9CC2" fill-opacity=".55" stroke="#7F9CC2" data-tip="' + tipId(row(i)) + '"></circle>'; }).join('');
-    const cut = (dir, n, test) => {   // quebra na linha + triângulo para fora + "×n"; passar o mouse lista os valores cortados
+    const cut = (dir, n, test) => {
       if (!(n || (dir < 0 ? v < lo : v > hi))) return '';
       const x = dir < 0 ? L0 : Wd - R0, bx = dir < 0 ? PX0 - 4 : PX1 + 4, tip = n ? ' data-tip="' + tipId(others.map((_, i) => i).filter(i => test(others[i])).map(row).join('')) + '"' : '';
       return '<line x1="' + (bx + dir * 2) + '" y1="' + (Y - 4) + '" x2="' + (bx - dir * 2) + '" y2="' + (Y + 4) + '" stroke="#93AAC8" stroke-width="1.2"/>' +
@@ -322,7 +292,6 @@
       '<line x1="' + PX0 + '" x2="' + PX1 + '" y1="' + Y + '" y2="' + Y + '" stroke="#1d3350"/><line x1="' + med + '" x2="' + med + '" y1="3" y2="' + (H - 3) + '" stroke="#93AAC8" stroke-dasharray="2 2"/>' +
       dots + cut(-1, o.nLo, x => x < lo) + cut(1, o.nHi, x => x > hi) + '<circle cx="' + X(v) + '" cy="' + Y + '" r="6" fill="#00C49A" stroke="#E6EFF8" stroke-width="2" data-tip="' + tipId(statTip(r)) + '"></circle></svg></div>';
   }
-  // o que falta para subir (ou a folga de quem lidera)
   function gapHint(r) {
     if (!ranked(r)) return '';
     const v = +r.value, others = (r.others_values || []).map(Number), f = x => fmtGap(r.metric, x);
@@ -345,17 +314,12 @@
   }
   const rankedCard = (r, base) => card(Object.assign({ value: fmtFor(r.metric)(+r.value), tier: tierBadge(r, 'bigtier'), rank: rankRow(r), strip: miniStrip(r), gap: gapHint(r), first: ranked(r) && r.rank === 1, share: shareBtn(r) }, base));
 
-  // ---------- compartilhar: card em forma de escudo, 1024×1536 (retrato 2:3), na área de transferência ----------
-  // Estrutura (de cima para baixo): letra do tier + nome; número principal; unidade (com ícone, se houver); grupo; posição "#N de M · top X%";
-  // mediana; faixa de distribuição (você e mediana); rodapé. Com poucos jogadores (< MIN_PERCENTILE_N): sem percentil, mediana e faixa.
   const SHARES = [];
-  const CARD_TIER = { S: '#fbbf24', A: '#4ade80', B: '#60a5fa', C: '#c084fc', D: '#f87171' };   // D não estava na especificação: vermelho do ranking
+  const CARD_TIER = { S: '#fbbf24', A: '#4ade80', B: '#60a5fa', C: '#c084fc', D: '#f87171' };
   const FONT = 'Inter, "Segoe UI", system-ui, sans-serif';
   const SHIELD = 'M50 175 Q160 150 205 90 Q330 20 512 20 Q700 20 820 85 Q870 150 972 172 L972 1250 Q972 1330 900 1390 Q760 1470 512 1520 Q260 1470 124 1390 Q50 1330 50 1250 Z';
   const shareBtn = r => scored(r) ? '<div class="shr"><button type="button" class="rk-share" data-share="' + (SHARES.push(r) - 1) + '" title="' + esc(tr('share_tip')) + '">' + tr('share') + '</button></div>' : '';
   const loadImg = src => new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
-  // O card usa Inter 600–900 no canvas; a página declara esses pesos no link do Google Fonts. O canvas não dispara o
-  // download da fonte: espera os arquivos antes de desenhar.
   let cardFonts = null;
   function loadCardFonts() {
     if (!cardFonts) cardFonts = Promise.all([600, 700, 800, 900].map(w => document.fonts.load(w + ' 20px Inter'))).catch(() => {});
@@ -371,34 +335,29 @@
     const font = (w, size) => { c.font = w + ' ' + size + 'px ' + FONT; };
     const width = (str, w, size, ls) => { font(w, size); c.letterSpacing = (ls || 0) + 'px'; const m = c.measureText(str).width; c.letterSpacing = '0px'; return m; };
     const fitSize = (str, w, size, maxW, ls, min) => { while (size > (min || 24) && width(str, w, size, ls) > maxW) size -= 2; return size; };
-    // texto em partes (peso e opacidade próprios); align 'center' centraliza o conjunto em x
     const parts = (ps, x, y, size, color, align, ls) => {
       const ws = ps.map(p => width(p.t, p.w, size, ls)), total = ws.reduce((a, b) => a + b, 0); let cur = align === 'center' ? x - total / 2 : x;
       ps.forEach((p, i) => { font(p.w, size); c.letterSpacing = (ls || 0) + 'px'; c.globalAlpha = p.a == null ? 1 : p.a; c.fillStyle = p.c || color; c.textAlign = 'left'; c.textBaseline = 'alphabetic'; c.fillText(p.t, cur, y); cur += ws[i]; });
       c.globalAlpha = 1; c.letterSpacing = '0px'; return total;
     };
-    // ---- escudo ----
     const shield = new Path2D(SHIELD);
     c.fillStyle = '#121212'; c.fillRect(0, 0, 1024, 1536);
-    c.save(); c.globalAlpha = .9; c.translate(0, 6); c.fillStyle = col; c.fill(shield); c.restore();   // sombra de borda
-    const norm = new Path2D(); norm.addPath(shield, new DOMMatrix().scale(1 / 922, 1 / 1500).translate(-50, -20));   // gradiente definido sobre a caixa do escudo
+    c.save(); c.globalAlpha = .9; c.translate(0, 6); c.fillStyle = col; c.fill(shield); c.restore();
+    const norm = new Path2D(); norm.addPath(shield, new DOMMatrix().scale(1 / 922, 1 / 1500).translate(-50, -20));
     c.save(); c.translate(50, 20); c.scale(922, 1500); const g = c.createLinearGradient(0, 0, 1, 1); g.addColorStop(0, '#101c38'); g.addColorStop(1, '#080f20'); c.fillStyle = g; c.fill(norm); c.restore();
-    c.save(); c.clip(shield); c.translate(512, 0); c.scale(921.6, 810);   // brilho radial elíptico no topo, na cor do tier
+    c.save(); c.clip(shield); c.translate(512, 0); c.scale(921.6, 810);
     const rg = c.createRadialGradient(0, 0, 0, 0, 0, 1); rg.addColorStop(0, hexA(col, .28)); rg.addColorStop(1, hexA(col, 0)); c.fillStyle = rg; c.fillRect(-512 / 921.6, 0, 1024 / 921.6, 900 / 810); c.restore();
     [[[[760, 0], [1024, 0], [1024, 300]], .04], [[[0, 560], [520, 330], [0, 330]], .03], [[[820, 40], [1024, 330], [900, 330]], .02]].forEach(([pts, a]) => {
       c.save(); c.clip(shield); c.globalAlpha = a; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.restore(); });
     c.lineWidth = 8; c.strokeStyle = col; c.stroke(shield);
     const rect = (x, y, w, h, a) => { c.globalAlpha = a; c.fillStyle = '#fff'; c.fillRect(x, y, w, h); c.globalAlpha = 1; };
     rect(358, 215, 2, 190, .35); rect(62, 905, 900, 2, .14); rect(62, 1130, 900, 2, .14);
-    // ---- cabeçalho: tier + quem é ----
     parts([{ t: tr('tier_lbl'), w: 800 }], 217, 189, 34, TEXT, 'center', 2);
     parts([{ t: r.tier, w: 900 }], 217, 375, 210, col, 'center');
     const who = S.isPublic ? s.player : tr('anon');
     parts([{ t: who, w: 800 }], 395, 293, fitSize(who, 800, 74, 560), TEXT, 'left');
     const cl = cap(s.vocation) + ' · level ' + s.level; parts([{ t: cl, w: 600 }], 395, 350.7, fitSize(cl, 600, 38, 560), TEXT, 'left');
-    // ---- número principal (cor do tier, espaçamento -8) ----
     const val = f(+r.value); parts([{ t: val, w: 900 }], 512, 720, fitSize(val, 900, 290, 840, -8, 150), col, 'center', -8);
-    // ---- unidade, com o ícone real da spell/auto-ataque à esquerda quando existir ----
     const nm = r.metric === 'hits' ? lab(r) : '', isAuto = /^auto at/i.test(nm);
     const src = r.metric === 'aa' || isAuto ? aaIcon(ic, s.vocation) : r.metric === 'hits' ? (ic.spells || {})[nm] : null, img = src ? await loadImg(src) : null;
     const line = r.metric === 'hits' ? (isAuto ? (arrowEl() ? arrowName() + ' · ' : '') + tr('line_aa_hits') : tr('line_hits', { s: shortLabel(enLabel(nm)) })) : r.metric === 'aa' ? tr('line_aa') + (arrowEl() ? ' · ' + arrowName() : '') : tr(r.metric === 'cast' ? 'line_cast' : 'line_carpet');
@@ -406,20 +365,18 @@
     if (img) { c.imageSmoothingEnabled = false; c.drawImage(img, x0, 796, 64, 64); }
     parts([{ t: line, w: 700 }], x0 + iw + gap, img ? 840 : 835, us, TEXT, 'left');
     const grp = tr('in_scope', { s: scopeLabel() }); parts([{ t: grp, w: 600, a: .8 }], 512, 879, fitSize(grp, 600, 32, 800), TEXT, 'center');
-    // ---- posição (e percentil só com amostra suficiente) ----
     parts(big ? [{ t: tr('pos_a', { r: r.rank, n: entries }) + ' ', w: 900 }, { t: tr('pos_b', { p: top }).trim(), w: 600, a: .72 }] : [{ t: tr('pos_a', { r: r.rank, n: entries }), w: 900 }], 512, 989, 78, TEXT, 'center');
     if (big) {
       const all = (r.others_values || []).map(Number).concat([+r.value]).sort((p, q) => p - q), n = all.length;
       const qt = p => all[Math.min(n - 1, Math.max(0, Math.ceil(p * n) - 1))], med = qt(.5);
       parts([{ t: tr('median') + ' ', w: 600 }, { t: f(med), w: 900 }], 512, 1078, 50, TEXT, 'center');
-      // faixa: escala cortada nos percentis 5 e 95 (valores fora ficam presos na ponta da trilha)
       const pq = p => all[Math.min(n - 1, Math.max(0, Math.round(p * (n - 1))))]; let lo = pq(.05), hi = pq(.95); if (!(hi > lo)) { lo = all[0]; hi = all[n - 1]; } if (!(hi > lo)) { lo -= .5; hi += .5; }
       const X = v => 112 + Math.min(1, Math.max(0, (v - lo) / (hi - lo))) * 800, circ = (cx, rad, color, a) => { c.globalAlpha = a == null ? 1 : a; c.fillStyle = color; c.beginPath(); c.arc(cx, 1215, rad, 0, Math.PI * 2); c.fill(); c.globalAlpha = 1; };
       c.globalAlpha = .5; c.fillStyle = GREY; c.beginPath(); c.roundRect(112, 1212, 800, 5, 3); c.fill(); c.globalAlpha = 1;
       (r.others_values || []).map(Number).forEach(v => circ(X(v), 9, GREY, .7));
       const mx = X(med), yx = X(+r.value); circ(mx, 13, GREY); circ(mx, 9, '#fff'); circ(yx, 19, '#fff'); circ(yx, 14, col);
       const wM = width(tr('median'), 700, 30), wY = width(tr('you_lc'), 800, 30), yStart = yx - .82 * wY, mStart = mx - wM / 2;
-      const clash = !(yStart + wY < mStart - 8 || mStart + wM < yStart - 8);   // "você" e "mediana" se tocariam: a mediana vai para baixo da trilha
+      const clash = !(yStart + wY < mStart - 8 || mStart + wM < yStart - 8);
       parts([{ t: tr('median'), w: 700 }], mStart, clash ? 1262 : 1179, 30, TEXT, 'left');
       parts([{ t: tr('you_lc'), w: 800 }], yStart, 1179, 30, TEXT, 'left');
     } else {
@@ -430,9 +387,7 @@
       words.forEach(w => { const test = ln ? ln + ' ' + w : w; if (width(test, 600, 28) > 800 && ln) { parts([{ t: ln, w: 600, a: .75 }], 112, y, 28, TEXT, 'left'); ln = w; y += 34; } else ln = test; });
       if (ln) parts([{ t: ln, w: 600, a: .75 }], 112, y, 28, TEXT, 'left');
     }
-    // rodapé: logo à esquerda do nome + link, o conjunto centralizado (sem a logo, só o texto)
-    const foot = [{ t: 'Classificador', w: 900 }, { t: ' · lucasporfz.github.io/classificador', w: 700 }], logo = LOCAL_FILE ? null : await loadImg('brand/marca/logo-180.png');   // em file:// a imagem sujaria o canvas e o toBlob falharia
-    // o escudo afunila no rodapé (~800 px úteis em y≈1370): o conjunto cabe em 680 px, encolhendo fonte e logo juntos
+    const foot = [{ t: 'Classificador', w: 900 }, { t: ' · lucasporfz.github.io/classificador', w: 700 }], logo = LOCAL_FILE ? null : await loadImg('brand/marca/logo-180.png');
     let fs = 30; const footW = sz => (logo ? sz * 1.73 + 12 : 0) + foot.reduce((a, p) => a + width(p.t, p.w, sz), 0);
     while (fs > 20 && footW(fs) > 680) fs -= 1;
     const lw = logo ? Math.round(fs * 1.73) : 0, lg = logo ? 12 : 0, fx = 512 - footW(fs) / 2;
@@ -452,7 +407,6 @@
   }
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('#rankingSection .rk-share'); if (b) doShare(b); });
 
-  // ---------- render ----------
   function render() {
     const el = $('rankingBody'); if (!el) return;
     if (S.phase === 'idle') { el.innerHTML = '<p class="rk-muted">' + tr('idle') + '</p>'; return; }
@@ -480,7 +434,7 @@
     const join = '<div class="rk-actions" style="justify-content:flex-start;margin:14px 0 0"><button id="rkJoin" class="btn-blue">' + tr('join') + '</button></div>';
     if (p === undefined) return '<div class="rk-box">' + who + '<p class="rk-muted" style="margin:0">' + tr('comparing') + '</p></div>';
     if (p === null) return '<div class="rk-box">' + who + '<p class="rk-muted" style="margin:0">' + tr('not_in') + '</p>' + join + '</div>';
-    const n = Math.max(0, p.group_players - 1);   // group_players inclui você
+    const n = Math.max(0, p.group_players - 1);
     const head = '<p class="rk-muted" style="margin:0 0 10px">' + tr('prev_head', { n, w: tr(n === 1 ? 'w_one' : 'w_many', { v: esc(s.vocation) }), v: esc(s.vocation), h: esc(s.hunt || tr('this_hunt')) }) + '</p>';
     const open = p.metric ? bestCard(p) : '<div class="cls-metric c2 off"><div class="cls-metric-label">' + tr('your_pos') + '</div><div class="sub">' + tr('few_players') + '</div></div>';
     const locked = [1, 2, 3, 4, 5].map(i => '<div class="cls-metric c2 locked"><div class="cls-metric-label">🔒 ' + esc(tr('lock' + i)) + '</div><div class="lockbar"></div>' + (i === 2 && p.locked > 0 ? '<div class="sub">' + tr(p.locked === 1 ? 'more_one' : 'more_many', { n: p.locked }) + '</div>' : '') + '</div>').join('');
@@ -497,7 +451,6 @@
     renderStanding();
   }
 
-  // Score geral: média dos percentis ponderada pelo tier de cada métrica (só as com tier, isto é, 3+ jogadores).
   function overall(rows) {
     const parts = rows.filter(scored).map(r => ({ r, pct: Math.round(r.percentile * 100), w: W[r.tier] }));
     if (!parts.length) return null;
@@ -516,7 +469,6 @@
       : '<div class="ov"><span class="tier none xl">–</span><div><div class="ovl">' + tr('overall') + ' · ' + esc(scopeLabel()) + '</div><div class="ovs"><span class="ovt">' + tr('need3') + '</span></div></div></div>';
     const hero = '<div class="hero2">' + ovHtml + '<div class="who"><div class="name">' + esc(s.player) + '</div><div class="meta">' + esc(cap(s.vocation)) + ' · level ' + s.level + ' · ' + esc(s.hunt || '') + ' · ' + fmtDate(s.date) + ' · ' + fmtInt(s.totalTurns) + ' ' + tr('turns') + '</div></div></div>';
 
-    // métricas da sessão (ranqueadas) + referências de dano (sem tier)
     const sess = [];
     const aaRow = by.get('aa');
     if (aaRow) sess.push(rankedCard(aaRow, { label: aaTitle() }));
@@ -559,7 +511,6 @@
     });
   }
 
-  // ---------- janela dos aceites ----------
   function openModal() {
     const dlg = $('rankingModal'), body = $('rkModalBody'), s = S.summary, close = '<div class="rk-actions"><button class="ghost" id="rkClose">' + tr('m_close') + '</button></div>';
     if (S.phase === 'idle' || S.phase === 'classifying') body.innerHTML = '<h3>' + tr('m_title') + '</h3><p class="rk-muted">' + tr('m_first') + '</p>' + close;
@@ -603,26 +554,22 @@
     }
   }
 
-  // Ícones na tabela "rotação" do classificador: o app.js não é tocado; as linhas (tr[data-cls-comp]) ganham o ícone
-  // da spell logo depois do ponto de cor, por observação do DOM. Sem ícone para o rótulo, a linha fica como está.
   async function decorateRotation() {
     const rows = document.querySelectorAll('tr[data-cls-comp]:not([data-rk-ic])'); if (!rows.length) return;
     const ic = await loadIcons(), voc = S.summary && S.summary.vocation;
     rows.forEach(tr => {
-      if (tr.hasAttribute('data-rk-ic')) return;   // outra execução já tratou esta linha durante o await
+      if (tr.hasAttribute('data-rk-ic')) return;
       const key = tr.getAttribute('data-cls-comp');
-      if (key === 'arrow' && !voc) return;   // vocação ainda desconhecida: tenta de novo no próximo ciclo
+      if (key === 'arrow' && !voc) return;
       tr.setAttribute('data-rk-ic', '1');
       const src = key === 'arrow' ? aaIcon(ic, voc) : (ic.spells || {})[key], dot = tr.querySelector('.cls-share-dot');
       if (!src || !dot) return;
       const img = document.createElement('img'); img.className = 'rk-ic lg'; img.src = src; img.alt = '';
-      dot.replaceWith(img);   // o quadrado colorido sai: o ícone identifica o componente
+      dot.replaceWith(img);
     });
   }
-  // Ícone no título de cada gráfico por componente ("gráficos do log"). O título é desenhado no canvas pelo Chart.js,
-  // então o ícone é uma imagem sobreposta, à esquerda do texto centralizado. Sem ícone para o rótulo, nada muda.
   function placeChartIcon(wrap, chart, img) {
-    if (!chart.ctx || !chart.canvas || !chart.canvas.isConnected) return;   // gráfico destruído (o app redesenha ao trocar o idioma)
+    if (!chart.ctx || !chart.canvas || !chart.canvas.isConnected) return;
     const ctx = chart.ctx; ctx.save(); ctx.font = '500 12px ' + (Chart.defaults.font.family || 'sans-serif');
     const w = ctx.measureText(chart.options.plugins.title.text).width; ctx.restore();
     img.style.left = Math.max(4, chart.width / 2 - w / 2 - 25) + 'px';
@@ -642,10 +589,8 @@
       const img = document.createElement('img'); img.className = 'rk-cic'; img.src = src; img.alt = ''; wrap.appendChild(img);
       placeChartIcon(wrap, chart, img); new ResizeObserver(() => placeChartIcon(wrap, chart, img)).observe(wrap);
     });
-    if (pending && (tries || 0) < 12) setTimeout(() => decorateCharts((tries || 0) + 1), 200);   // o Chart.js cria os gráficos logo depois do HTML
+    if (pending && (tries || 0) < 12) setTimeout(() => decorateCharts((tries || 0) + 1), 200);
   }
-  // Demais lugares com nome de spell: lista "composição do dano", tabela do grav san e coluna "componente" do detalhe do turno.
-  // Casa o texto da célula com o nome da spell (inteiro ou só antes do parêntese); auto-ataque usa o ícone da vocação.
   let nameMap = null;
   function srcFor(text, ic, voc) {
     const k = String(text || '').replace(/\s+/g, ' ').trim().toLowerCase(); if (!k) return null;
@@ -677,17 +622,15 @@
     });
   }
 
-  // Legenda do gráfico de componentes por turno: o Chart.js desenha a legenda no canvas, onde não cabe imagem; ela vira HTML
-  // (ícone com contorno na cor da linha + nome; clicar liga/desliga a série, como a legenda original).
   async function decorateLegend() {
     const cv = document.getElementById('clsTimelineComponents'); if (!cv || !window.Chart) return;
     const chart = Chart.getChart(cv), wrap = cv.parentElement; if (!chart || !wrap) return;
-    if (wrap._rkLegChart === chart) return;   // marca ANTES do await: execuções simultâneas não duplicam a legenda
+    if (wrap._rkLegChart === chart) return;
     wrap._rkLegChart = chart;
     const old = wrap.previousElementSibling && wrap.previousElementSibling.classList.contains('rk-legend') ? wrap.previousElementSibling : null;
     if (old) old.remove();
     const ic = await loadIcons(), voc = S.summary && S.summary.vocation, ds = chart.data.datasets;
-    if (/^auto at/i.test(ds.map(d => d.label).join(' ')) && !voc) { wrap._rkLegChart = null; return; }   // vocação ainda desconhecida: tenta de novo na próxima mudança do DOM
+    if (/^auto at/i.test(ds.map(d => d.label).join(' ')) && !voc) { wrap._rkLegChart = null; return; }
     const srcs = ds.map(d => srcFor(d.label, ic, voc)); if (!srcs.some(Boolean)) return;
     const box = document.createElement('div'); box.className = 'rk-legend'; box._chart = chart;
     ds.forEach((d, i) => {
@@ -704,7 +647,6 @@
   new MutationObserver(() => { if (rotQueued) return; rotQueued = true; requestAnimationFrame(() => { rotQueued = false; decorateRotation(); decorateCharts(); decorateText(); decorateLegend(); }); })
     .observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
 
-  // tooltip único, posicionado perto do cursor (delegação: funciona para o que for redesenhado)
   const tipEl = document.createElement('div'); tipEl.className = 'cls-chart-tip rk-tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
   function placeTip(x, y) {
     const w = tipEl.offsetWidth, h = tipEl.offsetHeight;

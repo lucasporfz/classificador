@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// PROTOTYPE — throwaway. Extrai de um par de logs o que o ranking poderia guardar por
-// SESSÃO (vocação, level, mob dominante, hits por componente, uptime de AA, AA/h, maior
-// dano num turno), rodando o Unified com as opções da UI. Não é produto; não importar de js/.
-// Uso: node tools/proto-ranking-extract.mjs "logs/sv.txt" "logs/lc.txt" [--post-cutoff-only] [--split N]
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
@@ -45,7 +41,7 @@ const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const argv = process.argv.slice(2);
 const [svP, lcP] = argv.filter((a, k) => !a.startsWith('--') && argv[k - 1] !== '--split');
 const splitIdx = argv.indexOf('--split');
-const splitN = splitIdx >= 0 ? Math.max(1, +argv[splitIdx + 1] || 1) : 1;   // quebra cada sessão em N fatias contíguas de turnos
+const splitN = splitIdx >= 0 ? Math.max(1, +argv[splitIdx + 1] || 1) : 1;
 const MIN_CHUNK_TURNS = 10;
 const postOnly = argv.includes('--post-cutoff-only');
 const pairs = pairSessions(splitSessions(read(svP)), splitSessions(read(lcP)));
@@ -60,25 +56,21 @@ pairs.forEach((pair, idx) => {
   if (!u || u.error) { out.push({ file: path.basename(svP), session: idx, date: iso, error: u && u.error || 'sem resultado' }); return; }
   const speaker = u.selectedSpeaker || null;
 
-  // level: o Local Chat grava "Nome [2600]: ..." em toda fala
   let level = null;
   if (speaker) {
     const lv = [...lc.text.matchAll(new RegExp(escapeRe(speaker) + ' \\[(\\d+)\\]', 'gi'))].map(m => +m[1]);
     if (lv.length) level = Math.max(...lv);
   }
 
-  // A sessão é classificada UMA vez (setup de leech, crit etc. inferidos no log inteiro); as fatias só dividem os turnos já resolvidos.
   const visible = (u.turns || []).filter(t => t && !t.partialEdgeMissingEvidence);
   const size = Math.ceil(visible.length / splitN);
   for (let part = 0; part < splitN; part++) {
     const chunk = splitN === 1 ? u.turns : visible.slice(part * size, (part + 1) * size);
     if (splitN > 1 && chunk.length < MIN_CHUNK_TURNS) continue;
-    // _context não é enumerável: Object.assign o perde, e sem ele o bônus do tapete (grav san) e os setups sumiriam da fatia
     const part_u = Object.assign({}, u, { turns: chunk }); part_u._context = u._context;
     const ui = ctx.UnifiedMainClassifier.adaptUnifiedForClassifierUi(part_u);
     if (ui.error) continue;
 
-    // mob dominante (proxy de "hunt"): quem recebeu mais eventos de dano do jogador, dentro da fatia
     const t0 = ui.turnTrace.length ? ui.turnTrace[0].ts : -Infinity, t1 = ui.turnTrace.length ? ui.turnTrace[ui.turnTrace.length - 1].ts : Infinity;
     const mobCount = new Map(); let mobTotal = 0;
     for (const ev of (u.facts && u.facts.server && u.facts.server.events) || []) {
@@ -88,13 +80,10 @@ pairs.forEach((pair, idx) => {
     }
     const mobs = [...mobCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, n]) => ({ name, share: +(n / mobTotal).toFixed(3) }));
 
-    // Hits médios ajustados (grav san), mesma fórmula da UI (clsGravSanAdjustedHits em js/app.js): hitsMean × (1 + bônus do tapete × parcela dos hits do componente em turnos com tapete ativo)
     const bonus = +ui.gravSanBonus || 0, idOf = r => r.kind + '|' + r.label, carpetBy = new Map((ui.gravSanRows || []).map(g => [idOf(g), g]));
     const hitsAdj = new Map(ui.rows.map(r => { const tot = (+r.hitsMean || 0) * (+r.turns || 0), g = carpetBy.get(idOf(r)), ch = g ? (+g.hitsMean || 0) * (+g.turns || 0) : null, share = (ch != null && tot > 0) ? ch / tot : 0; return [idOf(r), (+r.hitsMean || 0) * (1 + bonus * share)]; }));
     const carpetDen = ui.rows.reduce((a, r) => a + (+r.turns || 0), 0), carpetUsed = +ui.gravSanComponentsUsed || 0;
     const maxTurnDamage = Math.max(0, ...ui.turnTrace.filter(t => !t.partialEdge).map(t => +t.damage || 0));
-    // maior dano somado numa única criatura dentro de um único turno (burst de alvo único, não cresce com AoE)
-    // maior hit isolado numa criatura (cada linha do log é um hit; o log não distingue criaturas de mesmo nome, então a soma por mob não serve)
     const maxSingleHit = Math.max(0, ...ui.turnTrace.filter(t => !t.partialEdge).flatMap(t => (t.lines || []).map(l => +l.dmg || 0)));
     const maxMobTurnDamage = Math.max(0, ...ui.turnTrace.filter(t => !t.partialEdge).map(t => { const by = new Map(); for (const l of t.lines || []) by.set(l.mob, (by.get(l.mob) || 0) + (+l.dmg || 0)); return Math.max(0, ...by.values()); }));
     out.push({

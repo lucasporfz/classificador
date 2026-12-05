@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// Sonda de viabilidade (Fase 3) — NÃO é ferramenta de validação, não entra no runner.
-//
-// Roda o critério de inferência do ELEMENTO DO AA (ver tools/probe-aa-element.mjs) em
-// TODOS os fixtures descobertos, POR SESSÃO — a inferência é por sessão, então medir o
-// arquivo inteiro misturaria regimes. Contexto de VM novo por par, como dump-unified.mjs.
-//
-// Objetivo: provar que o critério devolve `physical` em todo fixture antigo e só
-// `energy` em `thunder arrow`.
-//
-// Uso: node tools/probe-aa-element-all.mjs [--pairs "a,b,c"]
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 import { discoverFixturePairs } from './fixture-pairs.mjs';
 
@@ -54,9 +44,6 @@ function buildPairs(svAll, lcAll) {
   return out;
 }
 
-// Elementos candidatos: decisão do usuário 22/Jul/2026 — munição de área elemental só
-// existe em energy/ice/fire/earth. `holy` sairia circular (é o eixo da spell usada como
-// referência) e `death` não tem munição.
 const ELEMENTS = ['physical', 'energy', 'ice', 'fire', 'earth'];
 const KEY = { energy: 'energyDmgMod', ice: 'iceDmgMod', fire: 'fireDmgMod', earth: 'earthDmgMod', holy: 'holyDmgMod' };
 const HOLY_AREA = new Set(['exevo mas san', 'exori dir san']);
@@ -146,7 +133,6 @@ function inferForSession(ctx, svText, lcText) {
   }
   const ranked = ELEMENTS.map(e => [e, tally[e]]).sort((a, b) => b[1] - a[1]);
   const best = ranked[0][1];
-  // Sem NENHUMA evidência, ou empate no topo incluindo physical: físico é o padrão.
   const winners = ranked.filter(r => r[1] === best).map(r => r[0]);
   const decided = best === 0
     ? 'physical (sem evidência)'
@@ -160,7 +146,6 @@ const pairsArg = process.argv.indexOf('--pairs');
 const only = pairsArg >= 0 ? new Set(String(process.argv[pairsArg + 1] || '').split(',').map(s => s.trim().toLowerCase())) : null;
 const PAIRS = discoverFixturePairs({ logDir: path.join(ROOT, 'logs') }).filter(p => !only || only.has(p.label.toLowerCase()));
 
-// discoverFixturePairs devolve nome de arquivo, não caminho absoluto.
 const resolveLog = f => path.isAbsolute(f) ? f : path.join(ROOT, 'logs', path.basename(f));
 
 for (const p of PAIRS) {

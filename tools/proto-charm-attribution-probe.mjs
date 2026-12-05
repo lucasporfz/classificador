@@ -1,6 +1,3 @@
-// PROTOTYPE — throwaway. Mede se da pra atribuir dano de charm ao componente que o
-// disparou: o charm vem logo apos um hit no mesmo mob? esse mob levou hits de mais de
-// um componente no mesmo turno (ambiguidade)?
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT = process.cwd(); const read = p => fs.readFileSync(p, 'utf8');
 const silent = { log(){}, warn(){}, error(){}, info(){}, debug(){} };
@@ -30,7 +27,6 @@ const u = ctx.UnifiedMainClassifier.classifyUnified(sv.text, lc.text);
 if (u.error) { console.error(u.error); process.exit(1); }
 const server = u.facts.server;
 
-// mapa hit.id -> componente resolvido
 const compOf = new Map();
 for (const t of u.turns || []) for (const c of t.components || []) for (const h of c.hits || [])
   compOf.set(h.id, c.actionLabel || c.label || c.comp);
@@ -42,7 +38,6 @@ for (let i = 0; i < evs.length; i++) {
   const e = evs[i];
   if (e.kind !== 'charm') continue;
   total++;
-  // hit SEGUINTE (o charm e logado ANTES do hit que o disparou)
   let j = i + 1; while (j < evs.length && evs[j].kind !== 'hit') j++;
   if (j >= evs.length) { noPrev++; continue; }
   const prev = evs[j];
@@ -52,7 +47,6 @@ for (let i = 0; i < evs.length; i++) {
   if (!comp) continue;
   prevHitResolved++;
   byComp.set(comp, (byComp.get(comp) || 0) + e.dmg);
-  // ambiguidade: esse mob levou hits de >1 componente nesse mesmo segundo?
   const comps = new Set();
   for (const k of evs) if (k.kind === 'hit' && k.ts === e.ts && k.mob === e.mob && compOf.has(k.id)) comps.add(compOf.get(k.id));
   if (comps.size > 1) ambiguous++;

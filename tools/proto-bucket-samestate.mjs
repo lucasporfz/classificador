@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Quantos buckets os logs mostram, por spell, em hits do MESMO ESTADO.
-//
-// "Mesmo estado" = mesma criatura + mesmo conjunto de flags que mudam o dano final
-// (crit / low blow / savage / onslaught / prey / perfect shot / bounty talisman /
-// expose weakness / elemental amplification / utevo grav san). Dentro de um estado,
-// o dano final e funcao monotona do sorteio, entao o numero de valores distintos e
-// EXATAMENTE o numero de buckets sorteados. Overkill fica fora (dano truncado).
-//
-// Uso: node tools/proto-bucket-samestate.mjs [--min N] [--json]
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -70,7 +61,6 @@ const FIXTURES = [
 
 const FLAGS = ['realCrit','lowBlow','savageBlow','onslaught','perfectShot','isPrey','bountyTalisman','exposeWeakness','elementalAmplification'];
 
-// spell -> Map(stateKey -> {n, values:Set, min, max, flags})
 const spells = new Map();
 
 for (const fx of FIXTURES) {

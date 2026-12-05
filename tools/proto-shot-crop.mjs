@@ -1,5 +1,3 @@
-// PROTOTYPE — throwaway. Print recortado de uma seção (composicao/rotacao) da UI real
-// com o switch ligado, pra conferir a marcação "+N" e a faixa vermelha.
 import { chromium } from 'playwright';
 import path from 'node:path';
 const [sv, lc] = process.argv.slice(2);

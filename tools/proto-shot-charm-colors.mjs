@@ -1,5 +1,3 @@
-// PROTOTYPE — throwaway. Gera um print da composição + rotação para cada cor
-// candidata de charm (?charm=<hex>), para escolher no olho.
 import { chromium } from 'playwright';
 import path from 'node:path';
 
@@ -25,7 +23,6 @@ for (const hex of COLORS) {
     const a = share.getBoundingClientRect(), z = tbl.getBoundingClientRect();
     return { x: 0, y: a.top + window.scrollY - 34, width: document.body.clientWidth, height: (z.bottom + window.scrollY) - (a.top + window.scrollY) + 44 };
   });
-  // fullPage + clip exige a pagina inteira renderizada; sem isso o clip cai fora da imagem
   await page.screenshot({ path: 'proto-charmcolor-' + hex + '.png', clip: rect, fullPage: true });
   console.log('proto-charmcolor-' + hex + '.png');
 }

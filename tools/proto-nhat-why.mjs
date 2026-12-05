@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). Motivo dos turnos "CRIARIA AA".
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 import { discoverFixturePairs } from './fixture-pairs.mjs';
 import { splitSessions, pairSessions, filterExcludedSessions } from './unified-corpus.mjs';

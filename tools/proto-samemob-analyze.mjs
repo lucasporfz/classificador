@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #14) — agrega o CSV de proto-samemob-dispersion.mjs.
 import fs from 'node:fs';
 
 const files = process.argv.slice(2);
@@ -57,7 +56,6 @@ table('FISICO k>=4 PURO (1 acao, mesmo segundo)', x => x.axis === 'physical' && 
 table('ELEMENTAL k>=3 (controle)', x => x.axis === 'elemental' && x.k >= 3);
 table('ELEMENTAL k==2 (controle)', x => x.axis === 'elemental' && x.k === 2);
 
-// correlacao: residual vs armorWO e residual vs medDmg (so fisico, k>=3, residual>0)
 const s = rows.filter(x => x.axis === 'physical' && x.k >= 3 && x.residual > 0);
 function corr(a, b) {
   const n = a.length; if (n < 3) return 0;
@@ -70,7 +68,6 @@ console.log(`\n### correlacao (fisico, k>=3, residual>0, n=${s.length})`);
 console.log(`  r(residual, armorW_O) = ${corr(s.map(x => x.residual), s.map(x => x.armorWO))}`);
 console.log(`  r(residual, medDmg)   = ${corr(s.map(x => x.residual), s.map(x => x.medDmg))}`);
 
-// quanto de armor extra fecharia tudo?
 const need = rows.filter(x => x.axis === 'physical' && x.k >= 3).map(x => x.residual);
 console.log(`\n### largura extra de armor (em O) que fecharia o residual, fisico k>=3`);
 for (const p of [0.5, 0.75, 0.9, 0.95, 0.99]) console.log(`  p${(p * 100).toFixed(0)} = ${pct(need, p)}`);

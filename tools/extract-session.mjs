@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Extrai uma sessão específica de um arquivo multi-sessão para stdout ou arquivo.
-// Uso: node tools/extract-session.mjs "logs/file.txt" N [out.txt]
-// N = índice 1-based da sessão (por ordem de aparição no arquivo)
 import fs from 'node:fs'; import process from 'node:process'; import path from 'node:path';
 
 const [,, filePath, idxStr, outPath] = process.argv;

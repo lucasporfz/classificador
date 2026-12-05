@@ -70,9 +70,6 @@ function estimateRawXpFromLog(xpEvents, mobAttackCounts, durationSeconds) {
       animusSummary: ''
     };
   }
-  // A linha de XP do server log ja indica quando houve active prey bonus.
-  // Usamos todos os mobs reconhecidos como candidatos e deixamos a blindagem de
-  // ambiguidade decidir quando isso ficou incerto demais para exibir sem aviso.
   const preyEligible = new Set(recognized.map(m => m.name));
   const globals = [1.00, 1.50, 2.25];
   const animusValues = [1.00, 1.02, 1.03, 1.04];

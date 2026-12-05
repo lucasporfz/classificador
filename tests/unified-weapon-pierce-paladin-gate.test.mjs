@@ -1,17 +1,3 @@
-// M-040 (emendada) — o detector do perk de pierce fisico da arma so roda em sessao de
-// Royal Paladin.
-//
-// O gate de `aaElement` sozinho NAO protege as outras vocacoes: para quem nao e paladino,
-// `inferAaElementForSession` devolve `physical` por DEFAULT (`source: 'not_paladin'`,
-// `eligible: 0`), entao o gate passa sem ter medido nada.
-//
-// Caso-prova negativo: `alumnishocks 2` (sorcerer `Alumni Shocks`, `Sept 21 2026`). Os blocos
-// que o detector elege sao o 1o estagio do Death Echo (`exevo mort ora`, multiestagio
-// M-016d-1) — sorcerer nao tem AA de area fisica (V-016). O dano deles e elemental (fecha
-// exato no eixo energy), e revertido no eixo fisico so fecha com `+0,09`, porque esse e o
-// pierce que alinha o unico mob com `physicalDmgMod < 1` (dragolisk, 0,85) aos mobs de 1,0.
-//
-// Controle positivo: `moonsilver` S0 (Royal Paladin) continua selecionando 0,09.
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -55,7 +41,6 @@ const OPTS = {
 };
 const classify = s => engine.classifyUnified(s.sv, s.lc, OPTS);
 
-// -------------------------------------------- alumnishocks 2: sorcerer, detector barrado
 const alumni = classify(session('alumnishocks 2 server log.txt', 'alumnishocks 2 localchat.txt', 0));
 const alumniDet = alumni.weaponPhysicalPierceDetection || {};
 check('alumnishocks 2: vocacao inferida e sorcerer', alumni.vocation === 'sorcerer', `vocation=${alumni.vocation}`);
@@ -69,7 +54,6 @@ check('alumnishocks 2: fonte declara o gate de vocacao',
 check('alumnishocks 2: detector nao avaliou bloco nenhum', alumniDet.corroboration == null,
   JSON.stringify(alumniDet.corroboration));
 
-// ------------------------------------------------ moonsilver: controle positivo (paladino)
 const moon = classify(session('moonsilver Server Log.txt', 'moonsilver Local Chat.txt', 0));
 const moonDet = moon.weaponPhysicalPierceDetection || {};
 check('moonsilver: vocacao inferida e paladin', moon.vocation === 'paladin', `vocation=${moon.vocation}`);

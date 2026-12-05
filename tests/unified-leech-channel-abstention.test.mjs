@@ -1,23 +1,3 @@
-// C-006b: abstencao de canal de leech e explicita, nao taxa zero.
-//
-// Caso-prova HISTORICO: `aquatic` tem tres sessoes do MESMO personagem (`Stingz`, sorcerer) no
-// mesmo dia, contra o mesmo pack de quara. Antes de M-043 entrar na reversao, o conjunto-ouro de
-// S0 tinha 4 componentes / 11 observacoes, e 7 dos 9 hits estavam no cap de vida (`lifeLeech = 0`,
-// jogador cheio). Sobravam 2 observacoes de vida, explicadas dentro da tolerancia por 15 pontos
-// distintos da grade de D-020 — nenhum nivel determinavel (mesma recusa de C-006a (2) / D-021a).
-// O resultado correto era ABSTENCAO, marcada: `lifeBaseKnown: false` mais o motivo. O
-// `lifeBase: 0` continua desligando o canal a jusante, mas nao pode ser a unica marca do fato.
-//
-// Desde 26/Set/2026 (change infer-sorcerer-stance-before-resolution, aceito pelo usuario), os Death
-// Echo de S0 convertidos para energy fecham entre mobs e viram observacao-ouro: S0 fecha a vida
-// em 0,2775 com observacoes PROPRIAS (0,27 antes do perk de M-036b). O mecanismo de abstencao continua coberto pelas 11 observacoes
-// de S0 de antes da conversao, congeladas em
-// tests/fixtures/aquatic-s0-gold-observations-before-stance-conversion.json (dado real, nao
-// inventado) e reprocessadas pela inferencia atual.
-//
-// C-006 continua proibindo herdar a taxa de S1/S2 para S0, mesmo sendo o mesmo personagem
-// no mesmo dia: cada sessao e classificada so com o proprio texto, e a taxa de S0 tem de vir de
-// observacoes da propria S0.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -134,7 +114,5 @@ test('C-006b: canal com evidencia suficiente e marcado como conhecido', () => {
 });
 
 test('C-006: S0 nao herda a taxa de vida das outras sessoes do mesmo arquivo', () => {
-  // A taxa de S0 coincide com a de S1 (mesmo personagem), mas tem de vir de observacoes proprias:
-  // o voto de vida de S0 precisa de pelo menos o piso de observacoes utilizaveis de C-006b.
   assert.ok(setups[0].lifeVote && setups[0].lifeVote.ok >= 3, `voto de vida de S0: ${JSON.stringify(setups[0].lifeVote && { ok: setups[0].lifeVote.ok })}`);
 });

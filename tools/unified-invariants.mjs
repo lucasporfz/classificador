@@ -260,9 +260,6 @@ function turnInvariantViolations(turn, result) {
         violations.push({ ts: turn.ts, rule: 'M-023/M-028/N-004', msg: 'granada fora da janela cast+2..cast+4' });
       }
     }
-    // S-004b: `ok === false` mistura contradicao mecanica com evidencia ausente (D-006).
-    // O motor declara a classe do proprio veredito; a auditoria so le. Fail-loud: um
-    // motivo novo sem classe declarada continua sendo violacao.
     if (component.deterministic && component.deterministic.ok === false
       && component.deterministic.evidence !== 'absent') {
       violations.push({ ts: turn.ts, rule: 'S-004/H-001/H-002', msg: `${kind} contradiz diagnostico deterministico` });
@@ -366,9 +363,6 @@ function actionReuseViolations(turns) {
   return violations;
 }
 
-// T-004/M-025 (emenda de S-014e, 25/Out/2026): um charm-kill vira hit virtual de UM so
-// componente do turno. O `seq` do charm esta no id do virtual
-// (`virtual_zero_charm_<seq>_<turno>`).
 function virtualCharmOwnershipViolations(turn) {
   const owners = new Map();
   for (const component of turn.components || []) {
@@ -415,15 +409,6 @@ function setupViolations(result) {
   return violations;
 }
 
-// D-016 vale nos DOIS sentidos: sessao datada antes de 16/Jun/2026 usa a tabela pre-corte,
-// sessao datada de 16/Jun/2026 em diante usa exclusivamente uma tabela pos-corte. Sessao sem
-// data nao pode escolher regime por suposicao, entao nao e auditada aqui (D-006/D-016).
-//
-// O lado pos-corte NAO e um rotulo unico: cada patch do jogo que muda dado de mob abre um
-// regime novo (ex.: `post-2026-08-25`, patch Darklight Core), sempre como overlay sobre a
-// tabela de 16/Jun. O que D-016 exige e que a sessao nao caia na tabela PRE-corte — nao que
-// o rotulo seja literalmente `post-2026-06-16`. Travar o rotulo faria todo patch futuro
-// aparecer como violacao de invariante.
 const POST_CUTOFF_REGIME_RE = /^post-\d{4}-\d{2}-\d{2}$/;
 
 function regimeViolations(result) {
@@ -475,11 +460,6 @@ export function runUnifiedInvariants({
       continue;
     }
 
-    // Cobertura TOTAL por decisao do usuario (09/Ago/2026): toda sessao nao-excluida entra,
-    // em qualquer regime. O antigo gate de data (D-017) so valia "enquanto o conjunto
-    // pos-16-de-junho nao estiver preenchido", condicao ja expirada — e escondia quebras
-    // reais em turnos RESOLVIDOS de kim/rpboss/uhax 3 ed. As unicas exclusoes legitimas sao
-    // as canonicas de CORPUS_EXCLUSIONS, ja aplicadas por corpus.sessionsFor.
     let scopedTurns = 0;
     const violations = [];
     for (const pair of pairs) {

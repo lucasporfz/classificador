@@ -1,13 +1,3 @@
-// M-039 (14/Out/2026) — o omega entra ANTES da resistencia da criatura, com ROUND:
-//   O' = ROUND(O × 1,06)  e depois  E = ROUND(O' × m)   (D-010a/D-010b)
-// Antes era multiplicador pos-mitigacao dentro de P, invertido com FLOOR ∪ CEIL.
-//
-// Sintetico de proposito: mob controlado (mitigation 0, armor 0, pierce 0, mod 1,18) para que a
-// cadeia colapse em F = ROUND(ROUND(O × 1,06) × 1,18) e os originais sejam conferidos a mao.
-//   O = 720 com omega:  ROUND(763,2) = 763;  ROUND(763 × 1,18) = ROUND(900,34) = 900
-//   O = 720 sem omega:  ROUND(849,6) = 850
-// Na leitura antiga, F = 900 so admite A = 849 (CEIL(849 × 1,06) = 900), e ROUND(O × 1,18) pula
-// o 849: o hit ficava sem original.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';

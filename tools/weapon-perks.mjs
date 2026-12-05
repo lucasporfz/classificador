@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// weapon-perks.mjs — perks de proficiência das armas do jogo, lidos de
-// docs/data/weapon-proficiencies-2026-08.json (projeção da base TibiaPal, só campos numéricos).
-//
-// Uso:
-//   node tools/weapon-perks.mjs --weapon "moonsilver bow"   perks nível a nível (casa por substring)
-//   node tools/weapon-perks.mjs --totals                    somas possíveis por tipo e elemento
-//   node tools/weapon-perks.mjs --totals --json             o mesmo em JSON (usado pelos testes)
-//
-// Soma de um tipo numa arma: cada nível ativa UM perk, então o total é a soma, sobre os níveis,
-// de {0} ∪ valores daquele tipo no nível. É o que M-036c, M-039d e M-040/M-040a/M-040b usam.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const DATA_FILE = path.join(ROOT, 'docs/data/weapon-proficiencies-2026-08.json');
 
-// Type: 6 classe de bestiário, 28 alpha, 29 omega, 30 armor penetration, 31 pierce.
 export const PERK_TYPE = Object.freeze({ 6: 'class', 28: 'alpha', 29: 'omega', 30: 'armor_penetration', 31: 'pierce' });
 export const ELEMENT_ID = Object.freeze({ 1: 'physical', 8: 'fire', 16: 'earth', 32: 'energy', 64: 'ice', 128: 'holy', 256: 'death' });
 
@@ -34,7 +23,6 @@ function perkKey(p) {
 
 const round4 = v => Math.round(v * 10000) / 10000;
 
-// { key: { total: Set(weaponType) } } com as somas > 0 de cada arma.
 export function weaponTotals(weapons = loadWeapons()) {
   const out = {};
   for (const w of weapons) {
@@ -59,7 +47,6 @@ export function weaponTotals(weapons = loadWeapons()) {
   return out;
 }
 
-// Totais de um tipo restritos a tipos de arma (ex.: pierce:energy em Wand), ordenados.
 export function totalsFor(totals, key, weaponTypes = null) {
   return Object.entries(totals[key] || {})
     .filter(([, types]) => !weaponTypes || [...types].some(t => weaponTypes.includes(t)))

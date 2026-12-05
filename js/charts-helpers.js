@@ -1,7 +1,5 @@
-// Helpers de gráfico compartilhados com o app principal.
 const VALIDATOR_TURN_DURATION = 2.25;
 
-// média móvel de dano (Impact Analyser) — dano/s nos últimos `windowSeconds`.
 function movingImpact(series, windowSeconds = 30) {
   return series.map((cur, idx) => {
     const startTime = Math.max(0, (cur.relTime || 0) - windowSeconds);

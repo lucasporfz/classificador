@@ -1,8 +1,3 @@
--- Novas faixas de tier (percentis): S = P90–P100 (top 10%), A = P70–P90 (top 30%), B = P30–P70 (top 70%),
--- C = P10–P30 (top 90%), D = P0–P10. Antes: S ≤5, A ≤10, B ≤50, C ≤90 (top %). Mudam só os cortes do tier;
--- rank, percentil, regras de dano e o peso do score (S8 A5 B3 C2 D1) ficam como estavam.
--- Recria ranking_standing/ranking_score (do 0012) e ranking_preview (do 0010) com os cortes novos.
-
 drop function if exists ranking_score(uuid, text, boolean);
 drop function if exists ranking_standing(uuid, text, boolean);
 
@@ -76,7 +71,6 @@ language sql stable security definer set search_path = public as $$
   order by metric, label
 $$;
 
--- Score geral (0–100): média dos percentis ponderada pelo tier de cada métrica (S×8, A×5, B×3, C×2, D×1).
 create function ranking_score(p_session uuid, p_scope text, p_best boolean default false)
 returns table (score numeric, metrics int, provisional boolean)
 language sql stable security definer set search_path = public as $$
@@ -89,7 +83,6 @@ language sql stable security definer set search_path = public as $$
   ) t
 $$;
 
--- As funções são security definer e leem tabelas sem política de leitura; devolvem só números.
 revoke all on function ranking_standing, ranking_score from public;
 grant execute on function ranking_standing, ranking_score to anon, authenticated;
 

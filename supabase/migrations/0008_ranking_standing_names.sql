@@ -1,8 +1,3 @@
--- Ranking: o placar do hover. ranking_standing passa a devolver, junto de others_values (mesma ordem),
--- others_names (nome do personagem SÓ se o jogador marcou "mostrar meu nome"; senão nulo) e others_me
--- (true = outra sessão do próprio jogador). Anônimo continua anônimo: o nome nunca sai sem o opt-in.
--- Mesma lógica de grupo, rank e tier do 0005. Substitui ranking_standing e ranking_score.
-
 drop function if exists ranking_score(uuid, text, boolean);
 drop function if exists ranking_standing(uuid, text, boolean);
 
@@ -72,7 +67,6 @@ language sql stable security definer set search_path = public as $$
   order by metric, label
 $$;
 
--- Score geral (0–100): média dos percentis ponderada pelo tier de cada métrica (S×8, A×5, B×3, C×2, D×1).
 create function ranking_score(p_session uuid, p_scope text, p_best boolean default false)
 returns table (score numeric, metrics int, provisional boolean)
 language sql stable security definer set search_path = public as $$
@@ -84,6 +78,5 @@ language sql stable security definer set search_path = public as $$
   ) t
 $$;
 
--- As funções são security definer e leem tabelas sem política de leitura; devolvem só números.
 revoke all on function ranking_standing, ranking_score from public;
 grant execute on function ranking_standing, ranking_score to anon, authenticated;

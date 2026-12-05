@@ -1,5 +1,3 @@
-// PROTOTYPE — throwaway. Print recortado só do bloco novo (#protoSummary) + o que
-// vem logo abaixo, pra conferir espaçamento sem rolar a pagina inteira.
 import { chromium } from 'playwright';
 import path from 'node:path';
 const [sv, lc, out] = process.argv.slice(2);

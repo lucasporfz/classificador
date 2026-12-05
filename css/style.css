@@ -93,40 +93,23 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .cls-table th { text-align: left; color: var(--text-muted); font-weight: 500; padding: 5px 8px; border-bottom: 1px solid var(--border); }
 .cls-table td { padding: 5px 8px; border-bottom: 0.5px solid var(--border); font-variant-numeric: tabular-nums; }
-/* Só a tabela de rotação: larguras travadas pelo colgroup emitido em app.js. Sem isto,
-   trocar Hits<->Turno altera o sufixo do cabeçalho de dano e reflui a tabela inteira. */
 .cls-rotation-table { table-layout: fixed; }
 .cls-rotation-table th, .cls-rotation-table td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* A coluna de nome nunca trunca: com o min-width da tabela ela tem piso para caber numa
-   linha, e um nome fora do comum quebra em duas em vez de virar reticências. */
 .cls-rotation-table th:first-child, .cls-rotation-table td:first-child {
   white-space: normal; overflow: visible; text-overflow: clip;
 }
-/* Rede de segurança: nas larguras previstas a tabela cabe e a barra não aparece. */
 .cls-table-scroll { overflow-x: auto; }
-/* Cabeçalho numérico: rótulo livre para quebrar em duas linhas, com o slot da % ancorado
-   ao lado dele e alinhado embaixo, no mesmo eixo dos números do corpo. É o que deixa as
-   colunas serem dimensionadas pelo conteúdo em vez de pelo comprimento do rótulo. */
 .cls-rotation-table th { vertical-align: bottom; }
 .cls-th-inner { display: flex; align-items: flex-end; justify-content: flex-end; }
 .cls-th-inner > span:first-child { white-space: normal; text-align: right; min-width: 0; }
-/* O slot é item flex: sem isto ele encolhe quando o rótulo aperta e o cabeçalho
-   escorrega alguns px para a direita, saindo do eixo dos números. */
 .cls-th-inner > .cls-pct { flex: 0 0 auto; }
 
-/* Slot de largura fixa para o percentual que acompanha um número na tabela de rotação.
-   Sem largura fixa o número à esquerda termina num ponto diferente por linha (a % vai de
-   "0,3%" a "100,0%") e a coluna fica serrilhada. O mesmo span, vazio, vai no <th> para o
-   cabeçalho terminar no eixo dos NÚMEROS e não no do parêntese. */
 .cls-pct {
   display: inline-block; width: 8ch; margin-left: 6px; text-align: right;
   color: var(--text-dim); font-size: 11px; font-variant-numeric: tabular-nums;
-  /* peso fixo: `ch` é a largura do "0", e o <th> herda font-weight 500 enquanto o <td>
-     usa 400 — sem isto o slot fica ~1px mais largo no cabeçalho e desalinha dele. */
   font-weight: 400;
 }
 
-/* Composição do dano efetivo: donut + ranking. Mesma ordem e mesma cor da tabela. */
 .cls-share {
   display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
   background: var(--bg-surface); border: 1px solid var(--border);
@@ -159,7 +142,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-share-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; }
 .cls-share-note { font-size: 11px; color: var(--text-muted); margin: 6px 0 0; }
 
-/* perk de Highest Combat Skill (só paladino) */
 .cls-hcs-box { display: inline-flex; align-items: center; gap: 12px; border: 1px solid var(--accent); background: rgba(0,196,154,.07); border-radius: var(--r); padding: 10px 16px; }
 .cls-hcs-icon { image-rendering: pixelated; width: 40px; height: 40px; }
 .cls-hcs-name { font-size: 14px; font-weight: 600; color: var(--text); }
@@ -200,12 +182,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 
 .cls-hist-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 
-/* Faixa de turnos: overview da sessão inteira com uma janela arrastável. A janela
-   governa o eixo X dos quatro gráficos de turno; o botão manda classificar só ela. */
-/* Sem cartão: a faixa é do mesmo material dos gráficos, não um painel ao lado deles.
-   Sem padding lateral, o canvas ocupa a MESMA caixa horizontal dos canvas dos gráficos,
-   que é o que permite alinhar com o eixo. O recuo do cabeçalho é posto por app.js, na
-   medida do eixo Y — número fixo aqui sairia de sincronia. */
 .cls-brush { padding: 2px 0 6px; margin-bottom: 10px; }
 .cls-brush-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   margin-bottom: 6px; }
@@ -233,9 +209,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-brush-hint { flex-basis: 100%; font-size: 11px; color: var(--text-dim); margin-top: 2px; }
 #clsBrushCanvas { display: block; width: 100%; height: 46px; cursor: crosshair; }
 
-/* Tooltip externo dos gráficos de turno (componentes/hits/dano/impact). É HTML, não o
-   tooltip do canvas: com o hover em modo 'index' o gráfico de componentes lista todas as
-   séries de uma vez, e o nativo fica grande e fora de ordem. */
 .cls-chart-tip {
   position: absolute;
   pointer-events: none;
@@ -384,9 +357,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
   }
 }
 
-/* Tooltip "por criatura" da tabela de rotação: passar o mouse numa linha de componente
-   mostra em quais criaturas os hits daquele componente caíram. Segue o cursor, então
-   pointer-events: none — senão a camada rouba o mouse da linha e fica piscando. */
 .cls-row-targets { cursor: help; }
 .cls-row-targets:hover > td { background: rgba(0, 196, 154, .07); }
 #clsTargetTip {
@@ -409,8 +379,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-target-table td { padding: 2px 8px; text-align: right; border-top: 0.5px solid var(--border); white-space: nowrap; }
 .cls-target-table th:first-child, .cls-target-table td:first-child { text-align: left; }
 .cls-target-foot { color: var(--text-muted); font-size: 10.5px; margin-top: 8px; }
-/* Selo do charm: Low Blow e Savage Blow ficam colados numa criatura do bestiário,
-   então a informação é "qual bicho", não uma porcentagem de procs. */
 .cls-target-badge {
   display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 4px;
   font-size: 9.5px; font-weight: 600; letter-spacing: .04em; vertical-align: 1px;
@@ -419,16 +387,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-target-badge-sb { background: rgba(245, 158, 11, .18); color: #f5b74a; border: 1px solid rgba(245, 158, 11, .45); }
 
 
-/* ==========================================================================
-   Resumo de sessão + dano de charm  (js/session-summary.js)
-   ========================================================================== */
-
-/* A cor do charm NÃO pode sair de CLS_COMP_PALETTE (js/app.js): aquela paleta já ocupa
-   âmbar, verde, azul, VERMELHO #F87171, violeta, amarelo, menta, rosa, ciano #38BDF8,
-   laranja e roxo, e o charm apareceria colado no componente de mesma cor. Ciano #22D3EE
-   é bem mais saturado que o #38BDF8 da paleta (que só entra em sessão com 9+
-   componentes), e a faixa de charm é a ÚNICA hachurada da tela — a listra é o desempate
-   quando a cor sozinha não basta. */
 :root {
   --cls-charm: #22D3EE;
   --cls-charm-dark: #0E7F92;
@@ -455,8 +413,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
   color: var(--text-dim); margin-bottom: 8px;
 }
 
-/* Cards que se acomodam sozinhos em linha e têm a mesma altura: uma coluna alta ao lado
-   de um card baixo abria um vazio grande à direita em qualquer sessão. */
 .cls-summary-cards {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
   gap: 10px; align-items: stretch; margin-bottom: 10px;
@@ -482,7 +438,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 }
 .cls-kv { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-size: 13px; }
 .cls-kv b { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-variant-numeric: tabular-nums; }
-/* rótulo | taxa | total, com os números alinhados por coluna */
 .cls-kv3, .cls-kv-head { display: grid; grid-template-columns: 1fr 5.5em 6.5em; gap: 10px; }
 .cls-kv3 b { text-align: right; }
 .cls-kv-head {
@@ -493,7 +448,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-kv-sum { border-top: 1px solid var(--border); margin-top: 7px; padding-top: 8px; }
 .cls-charm-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; }
 
-/* Título de seção que hospeda o switch à direita. */
 .cls-h.cls-h-tools { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
 .cls-headtools { margin-left: auto; font-weight: 400; text-transform: none; letter-spacing: 0; }
 
@@ -521,11 +475,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-switch-text b { font-family: 'JetBrains Mono', monospace; color: var(--cls-charm); font-weight: 500; }
 .cls-switch-input:checked ~ .cls-switch-text { color: var(--text); }
 
-/* REGRA DE LAYOUT: ligar/desligar o switch não pode mover NADA de posição. O slot do
-   "+N" tem largura fixa (como .cls-pct) e é emitido sempre, vazio quando não há
-   acréscimo; a variante em bloco reserva a segunda linha da célula de dano total.
-   Sem isso o número da coluna (alinhada à direita) era empurrado ao aparecer o span, e
-   a linha da tabela mudava de altura. Coberto por tests/ui-session-summary.test.mjs. */
 .cls-charm-plus {
   display: inline-block; width: 7ch; margin-left: 6px; text-align: left;
   color: var(--cls-charm); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 500;
@@ -533,8 +482,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-charm-plus-block { display: block; width: auto; margin-left: 0; text-align: right; min-height: 1.25em; line-height: 1.25; }
 .cls-charm-note { min-height: 1.35em; }
 
-/* Faixa de charm na barra da composição: hachurada, para não se confundir com a cor de
-   nenhum componente. */
 .cls-share-bar { display: flex; }
 .cls-share-bar > i { flex: 0 0 auto; border-radius: 0; }
 .cls-share-bar > i:first-child { border-radius: 2px 0 0 2px; }
@@ -547,7 +494,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
   .cls-summary-spells { margin-left: 0; max-width: 100%; text-align: left; }
 }
 
-/* grav san: fúcsia, fora de CLS_COMP_PALETTE (js/app.js) */
 .cls-gs-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 6px 0 10px;
   font-size: 12px; color: var(--text-muted); }
 .cls-gs-legend b { color: var(--text); font-weight: 600; }
@@ -559,7 +505,6 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-gs-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; }
 .cls-gs-pill.is-on { background: #E879F9; color: #2B0730; }
 .cls-gs-pill.is-off { border: 1px dashed rgba(232,121,249,.55); color: #E879F9; }
-/* M-043: conversao elemental do sorcerer, no molde da marcacao do grav san. */
 .cls-conv-legend .cls-conv-title, .cls-conv-title { color: #34D399; }
 .cls-conv-sw { display: inline-block; width: 14px; height: 10px; border-radius: 2px; vertical-align: -1px; margin-right: 5px; }
 .cls-conv-sw.is-used { background: rgba(52,211,153,.22); border: 1px solid rgba(52,211,153,.7); }
@@ -585,19 +530,15 @@ textarea:focus { outline: none; border-color: var(--border-focus); }
 .cls-turn-detail-table tr.cls-gs-on td:first-child { box-shadow: inset 3px 0 0 #E879F9; }
 .cls-turn-detail-table tr.cls-gs-off td:first-child { box-shadow: inset 3px 0 0 rgba(232,121,249,.3); }
 
-/* Reflect da armadura: fora da rotação, hachurado em âmbar para não se confundir com a paleta
-   de componentes nem com o ciano do charm (js/session-summary.js, clsArmorReflect). */
 .cls-reflect-dot { background: repeating-linear-gradient(45deg, var(--amber) 0 2px, transparent 2px 4px); border: 1px solid var(--amber); }
 .cls-share-bar > .cls-reflect-bar { background: repeating-linear-gradient(45deg, var(--amber) 0 3px, rgba(245, 158, 11, .35) 3px 6px); border-radius: 2px; }
 .cls-reflect-tag { display: inline-block; margin-left: 6px; padding: 0 6px; border: 1px solid rgba(245, 158, 11, .5); border-radius: 4px; color: #f5b74a; font-size: 10px; font-weight: 600; letter-spacing: .03em; vertical-align: 1px; }
 .cls-reflect-row > td { border-top: 1px dashed rgba(245, 158, 11, .5); color: var(--text-muted); }
 .cls-reflect-share .cls-share-name, .cls-reflect-cell { color: #f5b74a; }
 
-/* Dano médio efetivo / turno (dano da linha ÷ todos os turnos da sessão) e rodapé que o soma. */
 .cls-session-turn, .cls-reflect-row > td.cls-session-turn { color: #7edcc0; }
 .cls-rotation-foot > td { border-top: 1px solid var(--border-hover); font-weight: 600; color: var(--text); }
 
-/* Tooltip explicativo de cabeçalho (data-cls-tip), na camada #clsTargetTip. */
 [data-cls-tip] { cursor: help; }
 th[data-cls-tip] > .cls-th-inner > span:first-child, th[data-cls-tip]:not(:has(.cls-th-inner)), .cls-share-head > [data-cls-tip] {
   text-decoration: underline dotted rgba(140, 170, 200, .55); text-underline-offset: 3px;

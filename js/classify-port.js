@@ -1,28 +1,3 @@
-/*
- * classify-port.js — C7: o seam entre a UI e o motor, com duas implementacoes.
- *
- * Antes a UI chamava `classifyWithLocalChat` direto, na mesma tick do clique: o
- * status "classificando…" era escrito e a thread travava antes de o navegador
- * pintar, por 25 a 40 segundos numa sessao de `15 sept`. Sem progresso e sem
- * cancelar.
- *
- * A interface e uma so:
- *
- *   ClassifyPort.classify(serverText, localText, opts, { onProgress })
- *     -> { promise, cancel() }
- *
- * Duas implementacoes por tras dela:
- *
- *   - WORKER (padrao): o motor roda num Worker, a aba continua respondendo e
- *     `cancel()` mata o trabalho de verdade (`terminate`);
- *   - MESMA THREAD (reserva): quando nao ha Worker — `file://` no Chrome bloqueia
- *     worker de script classico, e uma CSP pode bloquear tambem. Ai o
- *     comportamento e o de sempre, a menos de um `requestAnimationFrame` que
- *     deixa o navegador pintar o status antes de travar. `cancel()` nesse caminho
- *     so vale ANTES de comecar: uma vez dentro do motor, nao ha como interromper.
- *
- * Nenhum `js/unified-*.js` muda por causa deste arquivo.
- */
 (function(root) {
   'use strict';
 
@@ -48,8 +23,6 @@
 
       const runOnMainThread = () => {
         onProgress({ phase: 'main_thread' });
-        // Duas voltas: o rAF garante um frame pintado, o setTimeout garante que o
-        // trabalho so comeca depois dele.
         root.requestAnimationFrame(() => setTimeout(() => {
           if (cancelled) return;
           try {
@@ -63,7 +36,7 @@
 
       const disposeWorker = () => {
         if (!worker) return;
-        try { worker.terminate(); } catch (_err) { /* ja morto */ }
+        try { worker.terminate(); } catch (_err) { }
         worker = null;
       };
 
@@ -82,8 +55,6 @@
         else finish(() => rejectPromise(new Error(message.message || 'worker_failed')));
       };
 
-      // Falha de carga (file://, CSP) chega aqui ANTES de qualquer resultado: cai
-      // para a mesma thread em vez de deixar a tela pendurada.
       worker.onerror = event => {
         if (settled || cancelled) return;
         if (event && typeof event.preventDefault === 'function') event.preventDefault();
@@ -102,7 +73,7 @@
         cancelled = true;
         settled = true;
         if (worker) {
-          try { worker.terminate(); } catch (_err) { /* ja morto */ }
+          try { worker.terminate(); } catch (_err) { }
           worker = null;
         }
         reject(cancelledError());

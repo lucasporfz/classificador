@@ -71,6 +71,8 @@ Se uma implementação contradiz `docs/CLASSIFICATION_RULES.md`, a implementaç�
 - Não remover testes problemáticos.
 - Não inventar regra nova fora de `docs/CLASSIFICATION_RULES.md`.
 - Se uma regra estiver ambígua, registrar a ambiguidade no relatório em vez de decidir silenciosamente.
+- Código sem comentários (`docs/adr/0024`): decisão vai para `docs/adr/`, regra de classificação para
+  `docs/CLASSIFICATION_RULES.md`, gambiarra para issue.
 
 ## Comandos obrigatórios após mudanças
 
@@ -116,6 +118,9 @@ abre o stub da Microsoft Store e trava.
 - **Índice de regras:** depois de editar `docs/CLASSIFICATION_RULES.md`, rode
   `node tools/rule-index.mjs --write`. O hook `.githooks/pre-commit` e o CI conferem
   (`git config core.hooksPath .githooks` ativa o hook num clone novo).
+- **Catraca de comentários:** `node tools/no-comments.mjs` (hook e CI) falha com comentário novo
+  e também com arquivo abaixo do limite: depois de apagar comentários, rode
+  `node tools/no-comments.mjs --write`. A varredura é `/delete-comment`.
 - **Valores de perk de arma** (classe, omega, pierce): `node tools/weapon-perks.mjs --weapon
   "<nome>"` ou `--totals`, sobre `docs/data/weapon-proficiencies-2026-08.json`.
 - **Medir detector de sessão:** `node tools/sweep-setup.mjs --pick <caminho no contexto>` roda o

@@ -1,4 +1,3 @@
-// PROTOTYPE — throwaway. Sanity check da variante D (pagina inteira): PT, PT+charm, EN.
 import { chromium } from 'playwright';
 import path from 'node:path';
 const url = 'file:///' + path.resolve('prototypes/session-overview.prototype.html').split(path.sep).join('/');

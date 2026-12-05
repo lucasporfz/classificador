@@ -1,23 +1,3 @@
-// Auditoria de resíduos das folgas tipo B (mapa "Manutenção do motor Unified", tickets
-// "Folgas: como a auditoria troca o valor de cada folga" e "... rodar a auditoria").
-//
-// Para cada folga, carrega o motor no vm com o TEXTO da definição trocado por zero (antes
-// do carregamento: os módulos desestruturam UnifiedFormulas na carga, trocar depois não
-// tem efeito) e compara o corpus inteiro com o motor intacto. Motor de produção intocado.
-// Cada troca precisa casar o texto exatamente 1 vez, senão a ferramenta para.
-//
-// A passada de referência ("baseline") roda o motor intacto com SONDAS só de leitura nos
-// pontos de uso: quando uma comparação passa só por causa da folga (exata falharia), a
-// sonda grava a sobra com sinal e os multiplicadores do hit. Os casos salvos (turno que
-// muda quando a folga é zerada) recebem as sobras dos hits do seu componente.
-//
-// Opções da UI (strictLeech, maxOriginal 6000, float16), corpus inteiro sem recorte por
-// data (só CORPUS_EXCLUSIONS), um processo por par e por variante.
-//
-// Uso: node tools/audit-tolerance-residuals.mjs [--out reports/tolerance-audit]
-//        [--variants baseline,leech,...] [--pairs chave1,chave2] [--jobs 3] [--report-only]
-//        [--no-report]  (só as medições, para comparar com tools/compare-variant.mjs)
-//      node tools/audit-tolerance-residuals.mjs --check-variants  (só confere se as edições casam)
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -31,10 +11,8 @@ const valueOf = flag => { const i = argv.indexOf(flag); return i >= 0 ? argv[i +
 const OUT = path.resolve(valueOf('--out') || 'reports/tolerance-audit');
 const HEAP_MB = +(process.env.UNIFIED_CHECKS_HEAP_MB || 14336);
 
-// --- variantes: cada folga zerada pelo texto da definição --------------------------------
 const VARIANTS = {
   baseline: { label: 'motor intacto + sondas', edits: [], probes: true },
-  // Motor intacto SEM sondas: prova que as sondas não mudam nenhum turno.
   plain: { label: 'motor intacto sem sondas', edits: [] },
   leech: {
     label: 'valor de leech 3/1/5',
@@ -44,7 +22,6 @@ const VARIANTS = {
       ['js/unified-formulas.js', 'const LEECH_VALUE_TOLERANCE_SMALL_BLOCK_MAX = 5;', 'const LEECH_VALUE_TOLERANCE_SMALL_BLOCK_MAX = 0;'],
     ],
   },
-  // Fila 2 do prompt 6: folga de valor do leech zerada, com sondas (para onde a folga migra).
   leechProbe: { label: 'valor de leech 3/1/5 zerado, com sondas', probes: true, report: false,
     edits: [
       ['js/unified-formulas.js', 'const LEECH_VALUE_TOLERANCE_SMALL_BLOCK = 3;', 'const LEECH_VALUE_TOLERANCE_SMALL_BLOCK = 0;'],
@@ -68,31 +45,17 @@ const VARIANTS = {
     label: 'bloco elemental 2 (runa 4)',
     edits: [['js/unified-validation.js', "return (block && block.comp === 'rune' && block.action) ? 4 : 2;", "return (block && block.comp === 'rune' && block.action) ? 0 : 0;"]],
   },
-  // Ticket "Multiplicadores finais um por um, cada um com FLOOR": hipóteses de ordem dos
-  // multiplicadores finais. Medição com sondas; fora do relatório de folgas.
   postFloorOnly: { label: 'produto único, só FLOOR (sem CEIL)', probes: true, report: false,
     edits: [['js/unified-formulas.js', 'add(invCeil(displayDamage, post));', '']] },
-  // Fila 2 do prompt 4: sem o cluster elemental no bloco sem crítico (janela no físico e
-  // folga zero sem crítico já estão no motor, D-010a/D-010j).
   noCluNc: { label: 'sem cluster no bloco sem crítico', report: false, edits: noClusterNoCritEdits() },
   noCluNcProbe: { label: 'sem cluster no bloco sem crítico, com sondas', probes: true, report: false, edits: noClusterNoCritEdits() },
-  // Fila 2 do prompt 7: Executioner's Throw inverte o leech em dois passos (D-023/D-025).
-  // Medido 10/Nov/2026 contra tolerance-audit-cm/plain: 0/0/1, troca `tom 3` 10:01:24 (caso-prova
-  // de M-034b) de A1 + 2 para A0 S3. Usuário: fica com um arredondamento só (aproximação aceita).
   invisibleTarget: { label: 'leech: encaixe exato + alvo invisível (N = hits + 1), com sondas', probes: true, report: false,
     edits: invisibleTargetEdits() },
-  // Fila 5 do prompt 7: intermediária elemental de 1 ponto (inclui a prova do eco, que usa a mesma constante).
   intermediate: { label: 'intermediária elemental 1 (e prova do eco)', report: false,
     edits: [['js/unified-formulas.js', 'const ELEMENTAL_INTERMEDIATE_TOLERANCE = 1;', 'const ELEMENTAL_INTERMEDIATE_TOLERANCE = 0;']] },
   execTwoStep: { label: "Executioner's Throw: inversão do leech em dois passos", report: false, edits: execTwoStepEdits() },
 };
 
-// Fila 3a do prompt 7: alvo invisível (criatura que não toma dano entra na diluição). Sobre o
-// encaixe exato: quando N = hits visíveis não fecha exato em algum hit e N = hits + 1 fecha exato
-// em todos, o bloco aceita N = hits + 1 sem hit virtual (o rótulo continua com os visíveis).
-// Só em bloco de área (o mesmo portão do virtual de charm-kill). Uma hipótese extra por bloco.
-// Medido 10/Nov/2026 sobre leechFitExact: 7 perdidos e 16 trocados no recorte; rejeitada na busca.
-// D-024b entrou no motor como marcação depois da escolha (annotateInvisibleTargets).
 function invisibleTargetEdits() {
   const V = 'js/unified-validation.js';
   return [
@@ -125,10 +88,7 @@ function execTwoStepEdits() {
   const E = 'js/unified-classification-engine.js';
   return [
     [R, '    expectedLeech,\n    areaFactor,\n  } = root.UnifiedSetupInference;', '    expectedLeech,\n    realDamageIntervalFromLeech,\n  } = root.UnifiedSetupInference;'],
-    [R, `  // Dano real x F de um hit pelo leech absoluto (D-025). Exato so quando vida e mana concordam:
-  // os caps de vida e de mana sao independentes, e dois canais capados caindo no mesmo dano e o
-  // caso a ignorar. Canal zero, ausente ou disjunto => null (o hit so daria piso).
-  function exactLeechDamageTimesF(hit, context) {
+    [R, `  function exactLeechDamageTimesF(hit, context) {
     const setup = context && context.leechSetup;
     const life = +hit.lifeLeech || 0;
     const mana = +hit.manaLeech || 0;
@@ -140,11 +100,7 @@ function execTwoStepEdits() {
     const hi = Math.min(life / lifeRate, mana / manaRate);
     return hi > lo ? [lo, hi] : null;
   }`,
-    `  // Dano real (base de leech, inteira) de um hit pelo leech absoluto sob N alvos, invertendo os
-  // dois CEIL de D-023 (D-025). Exato so quando vida e mana concordam: os caps de vida e de mana
-  // sao independentes, e dois canais capados caindo no mesmo dano e o caso a ignorar. Canal zero,
-  // ausente ou disjunto => null (o hit so daria piso).
-  function exactLeechRealDamage(hit, context, n) {
+    `  function exactLeechRealDamage(hit, context, n) {
     const setup = context && context.leechSetup;
     const life = +hit.lifeLeech || 0;
     const mana = +hit.manaLeech || 0;
@@ -172,8 +128,6 @@ function execTwoStepEdits() {
 }
 
 
-// leechFitExact (encaixe exato do leech, folga só na contradição) foi portada para js/ em 11/Nov/2026.
-
 
 function noClusterNoCritEdits() {
   return [['js/unified-validation.js', '    if (sets.length && concreteAction) {\n      const cluster = minimalCandidateCluster(sets);',
@@ -181,7 +135,6 @@ function noClusterNoCritEdits() {
 }
 
 
-// --- sondas (só na baseline): gravam, não decidem ---------------------------------------
 const PROBES = [
   ['js/unified-validation.js',
     'const inter = intersectSets(sets, tolerance);\n',
@@ -203,8 +156,6 @@ const PROBES = [
     '        if (best) {\n          if (globalThis.__audit && best.delta > 0) globalThis.__audit.session(\'leechRate\', { channel, base, rate: best.rate, n: best.n, residual: best.observed - best.expected, expected: best.expected, observed: best.observed, mob: best.mob, dmg: best.dmg, clock: best.ts });\n          votes++;'],
 ];
 
-// Comparações de sessão (charm e Combat Mastery) viram chamada que devolve o MESMO booleano.
-// Vazia desde 09/Nov/2026: charm e Combat Mastery passaram a conta exata (M-036/M-042).
 const ENGINE_COMPARISONS = [
 ];
 
@@ -215,7 +166,6 @@ function replaceOnce(text, find, repl, where, expected = 1) {
 }
 
 function engineSources(variant) {
-  // CRLF -> LF para os textos de troca casarem (o vm não liga para o fim de linha).
   const sources = new Map(ENGINE_FILES.map(f => [f, fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n')]));
   for (const [file, find, repl, expected] of VARIANTS[variant].edits) {
     sources.set(file, replaceOnce(sources.get(file), find, repl, `${variant} ${file}`, expected));
@@ -236,7 +186,6 @@ function engineSources(variant) {
   return sources;
 }
 
-// --- sondas: cálculo da sobra -----------------------------------------------------------
 function createAudit(context) {
   const events = [];
   const sessionEvents = new Map();
@@ -245,10 +194,10 @@ function createAudit(context) {
   const hitInfo = (hit, ctx, extra = {}) => {
     const f = F();
     let gravSan = null, stance = null, cls = null, omega = null;
-    try { gravSan = f.gravSanMultiplierAtTs(ctx, hit.ts, hit); } catch { /* sem contexto */ }
-    try { stance = f.knightStanceMultiplierAtTs(ctx, hit.ts); } catch { /* idem */ }
-    try { cls = f.bestiaryClassMultiplierForHit(hit, ctx); } catch { /* idem */ }
-    try { omega = !!f.omegaActiveForHit(hit, ctx); } catch { /* idem */ }
+    try { gravSan = f.gravSanMultiplierAtTs(ctx, hit.ts, hit); } catch { }
+    try { stance = f.knightStanceMultiplierAtTs(ctx, hit.ts); } catch { }
+    try { cls = f.bestiaryClassMultiplierForHit(hit, ctx); } catch { }
+    try { omega = !!f.omegaActiveForHit(hit, ctx); } catch { }
     const bounty = hit.bountyTalisman
       ? (ctx && ctx.bountyTalismanSetup && ctx.bountyTalismanSetup.damage && ctx.bountyTalismanSetup.damage.multiplier) || 'unknown'
       : null;
@@ -273,7 +222,6 @@ function createAudit(context) {
   return {
     events,
     sessionEvents,
-    // Conjuntos discretos de originais: a referência é o original que mais hits têm exato.
     sets(folga, perHit, ctx, meta) {
       const sets = perHit.map(x => x.originals);
       if (F().intersectSets(sets, 0).length) return;
@@ -291,7 +239,6 @@ function createAudit(context) {
         mod: x.mod ?? null, mitigation: x.mitigation ?? null, post: x.post ?? null,
       })), { ...meta, ref });
     },
-    // Intervalos (físico): a referência é o ponto coberto pelo maior número de intervalos.
     intervals(folga, hits, intervals, ctx, meta) {
       if (!hits || hits.length !== intervals.length) return;
       if (context.UnifiedFormulas.intersectIntervalTol && (() => {
@@ -338,7 +285,6 @@ function staticHitInfo(hit, extra) {
   };
 }
 
-// --- filho: um par, uma variante --------------------------------------------------------
 function hashOf(value) {
   return crypto.createHash('sha1').update(JSON.stringify(value ?? null)).digest('hex').slice(0, 12);
 }
@@ -394,7 +340,6 @@ function runChild(variant, pairKey, outFile) {
       ms: Date.now() - started,
       error: error || (result && result.error) || null,
       setup: result ? Object.fromEntries(setupKeys.map(k => [k, hashOf(result[k])])) : null,
-      // Os charms menores vêm na frente: o corte de 400 caracteres os escondia do compare-variant.
       setupValues: result ? Object.fromEntries(setupKeys.map(k => [k, JSON.stringify((k === 'leechSetup' && result[k] ? { vampiricMob: result[k].vampiricMob ?? null, voidsMob: result[k].voidsMob ?? null, ...result[k] } : result[k]) ?? null).slice(0, 400)])) : null,
       turns: [],
     };
@@ -410,7 +355,6 @@ function runChild(variant, pairKey, outFile) {
       rec.turns.push(t);
     }
     if (audit) {
-      // Uma sobra pertence ao turno quando TODOS os seus hits caem num mesmo componente final.
       for (const ev of audit.events) {
         const owners = ev.hits.map(h => hitComponent.get(h.id));
         if (!owners.length || owners.some(o => !o)) continue;
@@ -418,7 +362,6 @@ function runChild(variant, pairKey, outFile) {
         const t = owners[0].t;
         (t.events || (t.events = [])).push({ ...ev, component: owners[0].ci, comp: t.comps[owners[0].ci].comp, compLabel: t.comps[owners[0].ci].label });
       }
-      // Leech: lido do N ACEITO de cada componente final (uma sonda veria todo N testado).
       for (const t of rec.turns) {
         const push = (ci, meta, hit, extra) => (t.events || (t.events = [])).push({
           folga: 'leech', component: ci, comp: t.comps[ci].comp, compLabel: t.comps[ci].label, meta, hits: [staticHitInfo(hit, extra)],
@@ -451,11 +394,10 @@ function runChild(variant, pairKey, outFile) {
   fs.writeFileSync(outFile, JSON.stringify(out));
 }
 
-// --- pai --------------------------------------------------------------------------------
 async function runAll() {
   const wantedVariants = (valueOf('--variants') || Object.keys(VARIANTS).join(',')).split(',');
   for (const v of wantedVariants) if (!VARIANTS[v]) throw new Error(`variante desconhecida ${v}`);
-  for (const v of wantedVariants) engineSources(v); // falha alto antes de gastar tempo
+  for (const v of wantedVariants) engineSources(v);
   const corpus = new UnifiedCorpus({ cacheEnabled: false });
   let pairs = corpus.discoverPairs().filter(f => !exclusionFor(f.server, {}));
   const wantedPairs = valueOf('--pairs');
@@ -493,8 +435,6 @@ async function runAll() {
   if (failed) process.exitCode = 1;
 }
 
-// --- relatório --------------------------------------------------------------------------
-// Folga de sessão (charm, Combat Mastery, taxa de leech): a sobra vem da sessão, não do turno.
 const EVENT_FOLGA = {
   omega: 'omega', leech: 'leech', physical: 'physical', cluster: 'cluster', elementalBlock: 'elementalBlock',
   charm: 'charm', combatMastery: 'combatMastery', leechRate: 'leechRate',
@@ -532,7 +472,6 @@ const multKey = h => [
   h.ew ? 'EW' : null,
 ].filter(Boolean).join('+') || 'nenhum';
 
-// Por componente, uma sobra por hit: a do evento que cobre mais hits do componente.
 function mergeComponentEvents(events) {
   const byComp = new Map();
   for (const ev of events) {
@@ -559,7 +498,6 @@ function shapeOf(hits) {
   if (!nz.length) return { shape: 'sem sobra', detail: '' };
   const abs = histogram(nz.map(h => Math.abs(h.residual)));
   const topShare = abs[0][1] / nz.length;
-  // Degraus: a sobra é função do conjunto de multiplicadores do hit?
   const byKey = new Map();
   for (const h of nz) {
     const k = multKey(h);
@@ -570,7 +508,6 @@ function shapeOf(hits) {
   for (const vals of byKey.values()) pure += histogram(vals)[0][1];
   const purity = pure / nz.length;
   const distinct = new Set(nz.map(h => h.residual)).size;
-  // Proporcional: correlação entre |sobra| e dano.
   const xs = nz.map(h => +h.dmg || 0), ys = nz.map(h => Math.abs(h.residual));
   const mx = xs.reduce((a, b) => a + b, 0) / xs.length, my = ys.reduce((a, b) => a + b, 0) / ys.length;
   let sxy = 0, sxx = 0, syy = 0;
@@ -592,7 +529,6 @@ function report() {
   lines.push('# Auditoria de resíduos das folgas B', '');
   lines.push(`Gerado por \`tools/audit-tolerance-residuals.mjs\` em ${new Date().toISOString().slice(0, 10)}. Opções da UI, corpus inteiro (só CORPUS_EXCLUSIONS), um processo por par.`, '');
 
-  // Sondas inertes?
   let same = 0, diff = 0, missing = 0, totalTurns = 0, resolved = 0, errors = [];
   for (const [pair, b] of base) {
     for (const s of b.sessions) {
@@ -711,11 +647,9 @@ function report() {
 if (argv[0] === '--child') {
   runChild(argv[1], argv[2], argv[3]);
 } else if (argv[0] === '--dump-sources') {
-  // Grava o motor da variante (sem sondas) numa pasta, para diagnosticar um turno com ele.
   const sources = engineSources(argv[1]);
   for (const [file, text] of sources) { const out = path.join(argv[2], file); fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, text); }
 } else if (argv[0] === '--check-variants') {
-  // Aplica as edições (e sondas) de cada variante no js atual, sem medir; lista as que não casam.
   const broken = [];
   for (const name of Object.keys(VARIANTS)) {
     try { engineSources(name); } catch (e) { broken.push([name, e.message]); }

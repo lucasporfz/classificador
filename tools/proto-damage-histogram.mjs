@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Histograma do DANO FINAL (o numero que aparece no log), por par / sessao / spell / mob.
-// Sem reversao, sem modelo: so os valores observados.
-// Uso: node tools/proto-damage-histogram.mjs [--json]
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';

@@ -1,12 +1,3 @@
-/*
- * ranking-session-summary.js
- *
- * Resumo de sessão para o ranking de jogadores. Módulo PURO: lê o resultado do Unified
- * (e a visão de UI dele) e devolve o que o cliente envia. Não altera o motor e não faz I/O
- * (index.html o carrega junto com js/ranking-ui.js, que faz o envio).
- *
- * Exporta globalThis.RankingSessionSummary (+ module.exports quando disponível).
- */
 (function(root) {
   'use strict';
 
@@ -17,7 +8,6 @@
   const num = v => (Number.isFinite(+v) ? +v : 0);
   const idOf = r => r.kind + '|' + r.label;
 
-  // Level do Local Chat: toda fala é gravada como "Nome [2600]: ...". Maior level visto.
   function levelFromLocalChat(localText, player) {
     if (!player || !localText) return null;
     const re = new RegExp(escapeRe(player) + ' \\[(\\d+)\\]', 'gi');
@@ -25,7 +15,6 @@
     return levels.length ? Math.max(...levels) : null;
   }
 
-  // Singulariza o nome (plural) que o tibiainfo lista; devolve as variantes candidatas.
   function singulars(plural) {
     const p = String(plural).toLowerCase().trim(), out = new Set([p]);
     if (p.endsWith('men')) out.add(p.slice(0, -3) + 'man');
@@ -36,7 +25,6 @@
     return out;
   }
 
-  // spawns: { "Nome da hunt": ["Monstros Plurais", ...] } (campo `spawns` de docs/data/tibiainfo-spawns-*.json)
   function buildMonsterIndex(spawns) {
     const index = new Map();
     for (const [spawn, mons] of Object.entries(spawns || {})) {
@@ -48,8 +36,6 @@
     return index;
   }
 
-  // Hunt = spawn com maior soma da fração de mobs da sessão que ele contém. Sem spawn (boss),
-  // cai no nome do mob dominante em Title Case; sem mobs, null.
   function huntOf(mobs, spawns) {
     const index = spawns instanceof Map ? spawns : buildMonsterIndex(spawns);
     const score = new Map();
@@ -60,7 +46,6 @@
     return mobs && mobs[0] ? String(mobs[0].name).replace(/\b\w/g, c => c.toUpperCase()) : null;
   }
 
-  // Os 3 mobs com mais eventos de dano; window = [t0, t1] restringe (com folga de 1s).
   function dominantMobs(events, window) {
     const count = new Map(); let total = 0;
     for (const ev of events || []) {
@@ -72,8 +57,6 @@
       .map(([name, n]) => ({ name, share: +(n / total).toFixed(3) }));
   }
 
-  // Hits médios ajustados pelo tapete (grav san); mesma fórmula de clsGravSanAdjustedHits (js/app.js):
-  // hitsMean × (1 + bônus × parcela dos hits do componente que caíram em turnos com tapete).
   function adjustedHits(row, bonus, carpetRow) {
     const total = num(row.hitsMean) * num(row.turns);
     const carpet = carpetRow ? num(carpetRow.hitsMean) * num(carpetRow.turns) : null;
@@ -81,7 +64,6 @@
     return num(row.hitsMean) * (1 + num(bonus) * share);
   }
 
-  // `ui` = UnifiedMainClassifier.adaptUnifiedForClassifierUi(u) (ou de uma fatia de u).
   function summarizeUi(u, ui, opts) {
     const bonus = num(ui.gravSanBonus);
     const carpetBy = new Map((ui.gravSanRows || []).map(g => [idOf(g), g]));
@@ -104,7 +86,6 @@
       engineVersion: u.version || null,
       player: u.selectedSpeaker || null,
       vocation,
-      // Royal Paladin: tipo de flecha do auto-ataque (physical, energy, ice, fire, earth), inferido pelo motor por sessão.
       aaElement: vocation === 'paladin' ? (u.aaElement || 'physical') : null,
       level: opts.level == null ? null : opts.level,
       date: opts.date || null,
@@ -121,16 +102,12 @@
     };
   }
 
-  // Resumo a partir do resultado da UI (compat de adaptUnifiedForClassifierUi, que carrega unifiedSource).
-  // Usado quando o motor rodou num Worker e só o resultado da UI voltou. opts: { level, date, spawns }.
   function summaryFromUiResult(ui, opts) {
     const u = ui && ui.unifiedSource;
     if (!ui || ui.error || !u || u.error) return { error: (ui && ui.error) || (u && u.error) || 'sem resultado' };
     return summarizeUi(u, ui, opts || {});
   }
 
-  // Resumo da sessão inteira. opts: { level, date: 'YYYY-MM-DD', spawns, adapt }.
-  // `adapt` padrão = UnifiedMainClassifier.adaptUnifiedForClassifierUi.
   function buildSessionSummary(u, opts) {
     opts = opts || {};
     if (!u || u.error) return { error: (u && u.error) || 'sem resultado' };
@@ -141,8 +118,6 @@
     return summarizeUi(u, ui, opts);
   }
 
-  // Só para o protótipo/estudos: fatia os turnos já resolvidos em N partes contíguas.
-  // _context não é enumerável (Object.assign o perde): sem ele o bônus do tapete vira 0.
   function buildSessionSummaryParts(u, parts, opts) {
     opts = opts || {};
     if (!u || u.error) return [{ error: (u && u.error) || 'sem resultado' }];

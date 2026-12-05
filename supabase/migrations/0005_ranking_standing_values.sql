@@ -1,19 +1,3 @@
--- Ranking: posição por métrica e score geral, agora com a lista anônima de valores dos concorrentes (others_values)
--- para o cliente desenhar a dispersão e calcular "faltam X para passar #N". Substitui as funções do 0002. RASCUNHO.
--- Só jogabilidade entra (decisão: sem placar de poder). Dano e maior hit são exibidos pelo
--- cliente a partir do resumo, sem rank/percentil/tier.
---
--- p_scope: 'hunt' | 'hunt_level' (faixas de 250 níveis: 750–1000, 1000–1250…) | 'vocation'.
--- Todos os escopos comparam só a mesma vocação.
--- p_best:  false = "All sessions" (cada sessão é uma entrada; as outras sessões do próprio
---          jogador também concorrem). true = "Best of each player" (o melhor de cada outro
---          jogador; o melhor do próprio jogador entra como mais um concorrente se for de outra
---          sessão e maior que o valor da sessão escolhida).
--- Regras: rank = 1 + quantos têm valor maior; percentil = (abaixo + 0,5 × empatados) ÷ outros;
--- rank só com 3+ jogadores no grupo; tier e percentil só confirmados com 30+ (antes: provisional).
--- Tier por "top X%": S ≤5, A ≤10, B ≤50, C ≤90, D resto.
--- Métricas: aa (só com aa_pct >= 10), cast, carpet (só paladin), hits (componentes com >= 10 turnos).
-
 drop function if exists ranking_score(uuid, text, boolean);
 drop function if exists ranking_standing(uuid, text, boolean);
 
@@ -80,7 +64,6 @@ language sql stable security definer set search_path = public as $$
   order by metric, label
 $$;
 
--- Score geral (0–100): média dos percentis ponderada pelo tier de cada métrica (S×8, A×5, B×3, C×2, D×1).
 create function ranking_score(p_session uuid, p_scope text, p_best boolean default false)
 returns table (score numeric, metrics int, provisional boolean)
 language sql stable security definer set search_path = public as $$
@@ -92,6 +75,5 @@ language sql stable security definer set search_path = public as $$
   ) t
 $$;
 
--- As funções são security definer e leem tabelas sem política de leitura; devolvem só números.
 revoke all on function ranking_standing, ranking_score from public;
 grant execute on function ranking_standing, ranking_score to anon, authenticated;

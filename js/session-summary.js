@@ -1,28 +1,7 @@
-/*
- * Resumo de sessão: leech inferido, charms equipados, perks e dano de charm.
- *
- * Tudo aqui é LEITURA do resultado que o motor Unified já produziu (`res.unifiedSource`).
- * Nenhuma decisão de classificação é tomada neste arquivo — ele não infere componente,
- * não reverte dano e não altera turno. É camada de exibição.
- *
- * A única coisa que ele ESCREVE é o fold-in opcional do dano de charm nas linhas da
- * rotação (`clsCharmApplyToRows`), e mesmo essa escrita é reversível a partir de um
- * snapshot: com o switch desligado, `res.rows` volta byte a byte ao que o adaptador
- * entregou. Ver a regra de layout em `clsCharmPlus`.
- *
- * Carrega ANTES de js/app.js (escopo global compartilhado, ver index.html).
- */
-
-/* Charm de dano é logado com o nome dentro do parêntese, mas nem sempre no começo dele:
-   "(active prey bonus, overflux charm, increased damage by Expose Weakness)". Ancorar no
-   "(" perdia o nome nesses casos, então ancoramos no separador imediatamente anterior. */
 const CLS_CHARM_NAME_RE = /(?:^|[(,]\s*)([a-zA-Z' -]+?)\s+charm/i;
 
-/* Cores dos charms na ficha: identificam o charm, não o componente. */
 const CLS_CHARM_PALETTE = ['#F87171', '#F59E0B', '#A78BFA', '#38BDF8', '#34D399', '#F472B6'];
 
-/* Estado do switch "somar dano de charm ao componente". Off por padrão: a tabela de
-   rotação é a mesma que valida o motor, e o default tem de ser o número do motor. */
 let clsCharmDamageOn = false;
 
 function clsCharmClock(ts) {
@@ -31,19 +10,6 @@ function clsCharmClock(ts) {
     .map(v => String(v).padStart(2, '0')).join(':');
 }
 
-/*
- * Atribuição do dano de charm ao componente que o disparou.
- *
- * Um proc de charm vem de UM hit, e o servidor grava a linha do charm IMEDIATAMENTE ANTES
- * da linha do hit que o disparou (mesmo mob, mesmo segundo). Quando o proc mata o alvo não
- * existe linha de dano visível — nesse caso o hit existe como hit VIRTUAL de dano zero
- * criado pelo motor por charm-kill (S-014e), e é ele que nomeia o componente.
- *
- * Medido no corpus: `tom` 92/92 e `uhax 2` 420/420 procs atribuídos (89+3 e 401+19).
- * `moonsilver` deixa 9 de 150 sem atribuição porque o motor só criou 1 hit virtual na
- * sessão — é lacuna de cobertura de S-014e, não ambiguidade da regra, e esses procs
- * aparecem como "charm sem hit correspondente" em vez de sumirem da soma.
- */
 function clsCharmAttribution(unified) {
   const server = (unified && unified.facts && unified.facts.server) || {};
   const events = server.events || [];
@@ -83,8 +49,6 @@ function clsCharmAttribution(unified) {
   return { byComponent, unattributed };
 }
 
-/* Charms equipados: os de dano têm linha própria (kind 'charm'); low blow e savage blow
-   NÃO têm — marcam o próprio hit principal, então são lidos das flags do hit. */
 function clsCharmsEquipped(unified) {
   const server = (unified && unified.facts && unified.facts.server) || {};
   const charms = [];
@@ -134,13 +98,6 @@ function clsCharmsEquipped(unified) {
   return { charms, total };
 }
 
-/*
- * Reflect da ARMADURA: linhas `(damage reflection)` com `due to your attack`. O parser já as tira
- * dos hits principais como kind 'reflect' (C-008/D-027) — aqui só se soma. Não é componente: vem
- * do ataque do mob, não de uma ação do jogador, então fica fora da rotação, do N_leech e do uptime.
- * O reflect do PARRY CHARM (`damage reflection, parry charm`) fica de fora: o parser o marca como
- * kind 'charm', e a guarda por /charm/ mantém isso explícito.
- */
 function clsArmorReflect(unified) {
   const server = (unified && unified.facts && unified.facts.server) || {};
   const byMob = new Map();
@@ -201,15 +158,6 @@ function clsCharmForRow(model, row) {
   return model.charmByComponent.get(row.label) || null;
 }
 
-/*
- * Fold-in do charm nas linhas da rotação, ANTES de app.js montar tabelas e gráficos —
- * assim donut, composição, rotação, dano total e séries saem coerentes entre si, sem
- * remendo de DOM. Só o dano EFETIVO recebe o charm:
- *   - dano BASE não muda (charm não passa por reversão: não crita, não sofre pierce);
- *   - hits médios não mudam (um proc de charm não é um hit a mais).
- * `damageTimeline` recebe o charm rateado pelo próprio perfil de dano da linha, o que
- * mantém os gráficos por turno consistentes com os totais.
- */
 function clsCharmApplyToRows(res, model) {
   (res.rows || []).forEach(row => {
     if (!row._clsCharmOriginal) {
@@ -240,14 +188,6 @@ function clsCharmApplyToRows(res, model) {
   });
 }
 
-/*
- * REGRA DE LAYOUT: ligar/desligar o switch não pode mover NADA de posição.
- * Por isso o slot do "+N" é emitido sempre — vazio quando não há acréscimo — e tem
- * largura fixa (`.cls-charm-plus`, espelhando o slot da % em `.cls-pct`). Sem isso o
- * span aparecia/sumia e empurrava horizontalmente o número numa coluna alinhada à
- * direita, e a segunda linha do dano total mudava a altura da linha da tabela.
- * Coberto por tests/ui-session-summary.test.mjs.
- */
 function clsCharmPlus(value) {
   const text = (value == null || !(value >= 0.5)) ? '' : '+' + clsFmtInt(value);
   return '<span class="cls-charm-plus">' + text + '</span>';
@@ -270,7 +210,6 @@ function clsCharmSwitchHtml(id, model) {
       ' <b>+' + clsFmtInt(attributed) + '</b></span></label>';
 }
 
-/* Cabeçalho de seção que hospeda o switch à direita. */
 function clsSectionHeadHtml(labelKey, switchId, model) {
   const tools = clsCharmSwitchHtml(switchId, model);
   return '<h3 class="cls-h' + (tools ? ' cls-h-tools' : '') + '">' + t(labelKey) +
@@ -283,7 +222,6 @@ function clsSessionSummaryHtml(res, model) {
   const leech = unified.leechSetup || {};
   const esc = clsEscapeHtml;
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
-  // f2 é local a renderClassifier em app.js; o resumo formata o seu próprio percentual
   const pct = v => (v == null ? '—' : (v * 100).toFixed(2) + '%');
   const ladder = (unified._context || {}).combatMasteryLadder || {};
   const bounty = unified.bountyTalismanSetup || {};
@@ -306,7 +244,6 @@ function clsSessionSummaryHtml(res, model) {
         '<div class="cls-summary-spell-list">' + spells.map(esc).join(' · ') + '</div></div>' : '') +
     '</div>';
 
-  // taxa inferida e total observado do leech na MESMA linha: são o mesmo assunto.
   const leechCard =
     '<div class="cls-summary-card"><div class="cls-summary-lab">' + t('cls_summary_leech') + '</div>' +
       '<div class="cls-kv cls-kv-head"><span></span><b>' + t('cls_summary_rate') + '</b><b>' + t('cls_summary_total') + '</b></div>' +
@@ -323,16 +260,12 @@ function clsSessionSummaryHtml(res, model) {
     [t('cls_summary_weapon_pierce'), unified.weaponPhysicalPierce ? '+' + pct(unified.weaponPhysicalPierce) : null],
     [t('cls_summary_bestiary'), (unified.bestiaryClassDamageBonus || {}).bonus
       ? '+' + pct(unified.bestiaryClassDamageBonus.bonus) + ' (' + (unified.bestiaryClassDamageBonus.class || '?') + ')' : null],
-    // omegaSetup vive no contexto do motor, não na raiz do resultado
     ['Omega', ((unified._context || {}).omegaSetup || {}).active ? '×' + unified._context.omegaSetup.multiplier : null],
     ['Bounty Talisman · ' + t('cls_summary_damage'), bountyValue(bounty.damage)],
     ['Bounty Talisman · Life Leech', bountyValue(bounty.life)],
     ['Expose Weakness → mana', leech.exposeWeaknessManaPerk ? t('cls_summary_yes') : null],
   ].filter(p => p[1]);
-  // O elemento do auto ataque só é inferido (e só faz diferença) no regime RP.
   if (model.vocation === 'paladin') perks.push([t('cls_summary_aa_element'), cap(unified.aaElement || '—')]);
-  // M-043: estância elemental do sorcerer. Desconhecida e "não se aplica" são exibidas como
-  // tais — nunca omitidas nem trocadas por uma estância assumida.
   if (model.vocation === 'sorcerer') {
     const stance = unified.sorcererStanceSetup || {};
     const names = { fire: 'Master of Flames', death: 'Master of Decay', energy: 'Master of Thunder' };
@@ -350,7 +283,6 @@ function clsSessionSummaryHtml(res, model) {
           bountyMobs.map(esc).join(' · ') + '</b></div>' : '') +
     '</div>';
 
-  // A coluna de reflect só existe quando houve reflect da armadura na sessão (knight).
   const hasReflect = model.reflect.procs > 0;
   const tipTh = (key, label, right) => '<th' + (right ? ' style="text-align:right"' : '') +
     ' data-cls-tip="' + esc(t(key)) + '">' + label + '</th>';

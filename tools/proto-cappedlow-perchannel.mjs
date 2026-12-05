@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #15). Contraste POR CANAL, overkill como cota superior.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 const ROOT=process.cwd(); const read=p=>fs.readFileSync(p,'utf8');
 const silent={log(){},warn(){},error(){},info(){},debug(){}};
@@ -21,10 +20,8 @@ for(const t of u.turns||[]){
   const main=hits.filter(h=>!h.charmOnly&&!h.reflect); if(main.length<2)continue;
   const f=main[0]; const per=[]; let verdict='SEM BASE';
   for(const ch of ['life','mana']){
-    // 1o golpe: overkill infla a razao (leech sobre dano real, dano exibido truncado) => inutil
     if(f.overkill){per.push(`${ch}: 1o overkill`);continue;}
     const r1=r(f,ch); if(r1==null){per.push(`${ch}: 1o sem leech`);continue;}
-    // sufixo: overkill vira COTA SUPERIOR (razao observada >= razao real) => conservador
     const rs=main.slice(1).filter(h=>!h.overkill).map(h=>r(h,ch)).filter(x=>x!=null);
     if(rs.length<2){per.push(`${ch}: sufixo ${rs.length}`);continue;}
     const lo=Math.min(...rs),hi=Math.max(...rs),w=hi-lo;

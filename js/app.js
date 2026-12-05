@@ -1,5 +1,3 @@
-// Glue da UI do Classificador (página standalone). Reusa classifyWithLocalChat
-// (js/unified-main.js) e os helpers de gráfico. Sem simulação — só leitura dos dois logs.
 const $ = id => document.getElementById(id);
 
 let clsTimelineComponentsChart = null;
@@ -112,9 +110,6 @@ function clsSessionLabel(s) {
 }
 
 function clsParseSessionDate(s) {
-  // header: "Channel ... saved Www Mmm DD HH:MM:SS YYYY" — hora = quando o arquivo foi salvo.
-  // C8: a DATA sai de `sessionDateKey` (D-016, dono único do mês da sessão — é ele que
-  // conhece `Sept`); daqui sai só o horário de save, que o motor não precisa.
   const m = /saved \w+ \w+ +\d+ (\d{2}):(\d{2}):(\d{2}) \d{4}/.exec(s.header);
   if (!m) return null;
   const dateKey = UnifiedFormulas.sessionDateKey(s.header);
@@ -196,10 +191,6 @@ function clsLoadFile(inputId, isServer) {
   reader.readAsText(file);
 }
 
-// `mode` casa com o hover do gráfico. Os gráficos de turno usam
-// CLS_CHART_INDEX_INTERACTION (coluna inteira, qualquer altura do mouse), então o clique
-// tem de abrir o mesmo turno que o tooltip está mostrando; os histogramas continuam com
-// 'nearest'/intersect, que é o certo para barra.
 function clsChartClickHandler(res, resolver, mode) {
   const hitMode = mode || { mode: 'nearest', intersect: true };
   return function(evt, activeEls, chartArg) {
@@ -256,9 +247,6 @@ function clsDetailCritLabel(hit) {
   return '-';
 }
 
-// M-039 (D8): a coluna que mostrava só Expose Weakness virou coluna de ESTADO DO HIT.
-// Expose Weakness vem de sufixo do Server Log (fato observado); omega é inferido por
-// bloco na validação — os dois são estados do hit e podem coexistir.
 function clsDetailHitStateLabel(hit) {
   if (!hit) return '-';
   const parts = [];
@@ -267,9 +255,6 @@ function clsDetailHitStateLabel(hit) {
   return parts.length ? parts.join(' + ') : '-';
 }
 
-// Grav san do turno por COMPONENTE (o motor infere o bônus por bloco): quantos
-// componentes existem, quantos caíram numa janela de utevo grav san (`gravSanTested`) e
-// quantos foram inferidos com o bônus (`gravSanActive === true`).
 function clsTurnGravSan(turn) {
   const comps = new Map();
   for (const l of (turn && turn.lines) || []) {
@@ -341,7 +326,6 @@ function renderTurnDetail(turns, res, selectedIndex) {
     const gravSanChip = gravSan.tested === 0 ? '' : ' &nbsp;·&nbsp; ' + (gravSan.active > 0
       ? '<span class="cls-gs-pill is-on">' + t('cls_gravsan_turn_on').replace('{n}', gravSan.active).replace('{total}', gravSan.total) + '</span>'
       : '<span class="cls-gs-pill is-off">' + t('cls_gravsan_turn_off') + '</span>');
-    // M-043: a sequência decide a marca; o dano, quando mensurável, só reforça (selo) ou veta.
     const conv = turn.stanceConversion;
     const conversionChip = !conv || !conv.result ? '' : ' &nbsp;·&nbsp; ' +
       '<span class="cls-conv-pill is-' + conv.result + (conv.result === 'used' && !conv.proven ? ' is-weak' : '') + '">' +
@@ -350,7 +334,6 @@ function renderTurnDetail(turns, res, selectedIndex) {
           .replace('{el}', clsEscapeHtml(conv.effectiveElement || conv.stance || '')) +
         t(conv.proven ? 'cls_conv_proven' : 'cls_conv_sequence_only') +
       '</span>';
-    // Borda lateral nas linhas do cast convertido/perdido, como a do grav san.
     const convRowClass = h => (conv && conv.result && h.component === 'spell') ? ' cls-conv-row-' + conv.result : '';
     panel.innerHTML =
       headerHtml +
@@ -399,42 +382,6 @@ function renderTurnDetail(turns, res, selectedIndex) {
   setTimeout(() => document.addEventListener('mousedown', onOutside), 0);
 }
 
-// Hits médios ajustados pelo ganho de `utevo grav san` que a sessão de fato colheu.
-// Derivação PURA sobre saídas já publicadas pelo motor (`rows`, `gravSanRows`,
-// `gravSanComponentsUsed`, `gravSanBonus`) — não relê hits nem reclassifica nada, e a
-// `res.rows` primária não é modificada.
-//
-//   share_c     = hits do componente sob tapete / hits totais do MESMO componente
-//                 = (carpet.hitsMean * carpet.turns) / (row.hitsMean * row.turns)
-//                 (0 quando o componente nunca apareceu num turno de tapete)
-//   ajustado_c  = hits méd_c * (1 + bônus * share_c)
-//
-// O PESO É POR COMPONENTE, NÃO GLOBAL. A versão anterior multiplicava por um `uptime` da
-// sessão inteira (aproveitados / soma dos turnos de TODAS as rows), idêntico em toda linha:
-// um componente que caiu sob tapete uma única vez recebia o mesmo fator de um que esteve
-// sob tapete a hunt inteira. `share_c` decompõe esse uptime — ele vale exatamente
-// `uptime_c * razao_c`, onde `uptime_c = carpet.turns / row.turns` é a frequência que
-// faltava e `razao_c = carpet.hitsMean / row.hitsMean` é a intensidade que já existia.
-// Medido no log `barrage`: a Divine Grenade tem 7 dos 9 turnos sob tapete (77,8%, 5,1x o
-// uptime global de 15,2%) e recebia o MENOR ganho da tabela (+1,8%) porque sua razão é
-// levemente abaixo de 1; com o share recebe o maior (+9,2%). Os ganhos das 4 linhas saíam
-// todos entre +1,8% e +2,4% enquanto a exposição real ia de 9,3% a 77,8% — era o uptime
-// global comprimindo tudo. Ver `prototypes/grav-san-share-hits.prototype.html`.
-//
-// Contar HITS (e não turnos) trata certo o turno em que só parte dos hits caiu sob tapete:
-// 3 de 10 hits dão 30%, enquanto uma frequência por turnos daria 1/1 = 100%.
-//
-// `uptime`/`uptimeNumerator`/`uptimeDenominator` saem da fórmula mas continuam sendo
-// computados e retornados: a seção do grav san segue exibindo o uptime global, que
-// permanece honesto por ser a média dos `uptime_c` ponderada por turnos. A coluna continua
-// reconstruível a partir da tela — `turnos` e `hits méd` estão nas DUAS tabelas e o bônus
-// na linha de parâmetro.
-// Identidade da linha para casar rotação x grav san. NÃO usar `row.key`: o builder
-// (`buildRotationRows` em unified-main.js) faz `delete row.key` antes de publicar, então
-// `row.key` é undefined em TODAS as linhas — casar por ele colapsa a rotação inteira num
-// bucket só e emparelha a última linha com a primeira do grav san. `kind` + `label`
-// reproduz exatamente o `rowKeyFor` do builder (arrow tem label fixo 'Auto ataque'), e as
-// duas tabelas saem do mesmo builder, então a identidade é a mesma dos dois lados.
 function clsGravSanRowIdentity(row) {
   return String(row && row.kind) + '|' + String(row && row.label);
 }
@@ -458,7 +405,6 @@ function clsGravSanAdjustedHits(res) {
     const totalHits = hitsMean * (+r.turns || 0);
     const carpet = carpetByIdentity.get(clsGravSanRowIdentity(r));
     const carpetHits = carpet ? (+carpet.hitsMean || 0) * (+carpet.turns || 0) : null;
-    // sem turno de tapete => share 0 => a coluna repete o hits méd (decisão do autor)
     const share = (carpetHits != null && totalHits > 0) ? carpetHits / totalHits : 0;
     adjustedByKey[clsGravSanRowIdentity(r)] = hitsMean * (1 + carpetBonus * share);
   });
@@ -468,21 +414,11 @@ function clsGravSanAdjustedHits(res) {
     uptimeNumerator,
     uptimeDenominator,
     carpetBonus,
-    // sem tapete confirmado ou sem bônus, a coluna seria cópia idêntica de "hits méd"
     showColumn: componentCount > 0 && carpetBonus > 0,
     adjustedByKey,
   };
 }
 
-// Perk de Highest Combat Skill (só paladino): cada perk soma, POR HIT, uma % do skill de
-// distance — Auto-Attack Damage 10% nos hits de AA, Spell Damage 8% nos hits de spell e
-// granada (runa não conta). O skill é o mesmo dos dois lados e se cancela na comparação:
-//   ganho/turno de um perk = % × Σ_componentes (hits ajustados por grav san × turnos × mod médio) ÷ turnos
-// O mod médio de cada componente sai do trace, hit a hit, com o mod elemental da criatura
-// atingida (AA no elemento do AA da sessão; spell no elemento da spell). "Turnos" são os
-// que a rotação enxerga (sem partialEdge, o mesmo denominador do uptime).
-// equivPerSkill × distance = (ganho do vencedor − do perdedor) ÷ hits por turno do log
-// inteiro (todos os componentes, também ajustados por grav san).
 const CLS_HCS_PERKS = {
   aa: { pct: 0.10, kinds: { arrow: 1 }, icon: 'img/perks/hcs-aa.png', name: 'Highest Combat Skill Percentage Auto-Attack Damage' },
   spell: { pct: 0.08, kinds: { spell: 1, grenade: 1 }, icon: 'img/perks/hcs-spell.png', name: 'Highest Combat Skill Percentage Spell Damage' },
@@ -502,7 +438,6 @@ function clsHcsPerkModel(res) {
   const visible = (res.turnTrace || []).filter(tr => !tr.partialEdge);
   const turns = Math.max(1, visible.length);
 
-  // Mod médio por componente (mesma identidade kind|label das linhas da rotação).
   const modByRow = new Map();
   for (const tr of visible) {
     for (const line of tr.lines || []) {
@@ -549,7 +484,7 @@ function clsHcsPerkModel(res) {
 
 function clsHcsDistance() {
   let raw = '';
-  try { raw = localStorage.getItem(CLS_HCS_DISTANCE_KEY) || ''; } catch (_e) { /* storage bloqueado */ }
+  try { raw = localStorage.getItem(CLS_HCS_DISTANCE_KEY) || ''; } catch (_e) { }
   const v = parseFloat(String(raw).replace(',', '.'));
   return v > 0 ? v : null;
 }
@@ -582,59 +517,35 @@ function clsHcsPerkHtml(res) {
   '</div>';
 }
 
-// A caixa de distance só reescreve o texto do equivalente: re-renderizar a tela inteira a
-// cada tecla recriaria os gráficos e tiraria o foco do campo.
 function clsWireHcsDistance(res) {
   const input = document.querySelector('#clsResults .cls-hcs-dist input');
   if (!input) return;
   const model = clsHcsPerkModel(res);
   input.addEventListener('input', () => {
-    try { localStorage.setItem(CLS_HCS_DISTANCE_KEY, input.value); } catch (_e) { /* storage bloqueado */ }
+    try { localStorage.setItem(CLS_HCS_DISTANCE_KEY, input.value); } catch (_e) { }
     const span = document.querySelector('#clsResults .cls-hcs-equiv');
     if (span) span.textContent = clsHcsEquivText(model);
   });
 }
 
-// Paleta compartilhada por TUDO que colore componente: tabela de rotação, donut de
-// composição, histogramas por componente e o gráfico de componentes por turno. Antes ela
-// existia duplicada em renderClassifier e renderClassifierCharts, cada uma numerando a sua
-// própria lista filtrada — o que deixava as cores divergirem entre a tabela e os gráficos.
 const CLS_COMP_PALETTE = ['#F59E0B', '#22C55E', '#60A5FA', '#F87171', '#A78BFA', '#FBBF24', '#34D399', '#F472B6', '#38BDF8', '#FB923C', '#C084FC'];
 
-// Dano efetivo TOTAL da linha = soma do damageTimeline (por turno alinhado, já sem os
-// turnos partialEdge, que buildRotationRows não inclui). Não vem do motor: é derivado
-// aqui, na UI, do array que a UI já recebe.
 function clsRowTotalEff(row) {
   return row && Array.isArray(row.damageTimeline)
     ? row.damageTimeline.reduce((sum, v) => sum + (+v || 0), 0)
     : 0;
 }
 
-// Inteiro sem separador de milhar (decisão do usuário, 20/Nov/2026): 1706, não 1.706 nem 1,706. Vale para a UI inteira,
-// inclusive os eixos dos gráficos (ver Chart.defaults abaixo).
 function clsFmtInt(n) {
   return String(Math.round(+n || 0));
 }
-// Eixos do Chart.js também sem separador de milhar.
 if (typeof Chart !== 'undefined' && Chart.defaults && Chart.defaults.scales && Chart.defaults.scales.linear) Chart.defaults.scales.linear.ticks.format = { useGrouping: false };
 
-// ---------------------------------------------------------------------------
-// Divisão por criatura de cada componente (tooltip da tabela de rotação).
-//
-// Responde "em quais criaturas meu auto ataque (ou esta spell) caiu?" sem inventar
-// nada: só agrupa por `mob` os hits que a classificação já atribuiu ao componente.
-// A chave do componente é a mesma da linha da rotação — `arrow` para o auto ataque,
-// senão o rótulo da ação — para o `data-cls-comp` da linha casar com este mapa.
-// ---------------------------------------------------------------------------
 const CLS_TARGET_PALETTE = CLS_COMP_PALETTE;
 
 function clsTargetsByComponent(res) {
   const trace = (res && res.turnTrace) || [];
   const comps = new Map();
-  // Charm é ATRIBUIÇÃO, não estatística: Low Blow e Savage Blow ficam colados numa
-  // criatura do bestiário. Por isso viram um selo na criatura — não uma coluna de
-  // porcentagem, que só mediria a sorte dos procs daquela amostra. O selo vale para a
-  // sessão inteira, independente do componente em que o charm procou.
   const charmByMob = new Map();
   let anyLowBlow = false, anySavage = false;
 
@@ -653,8 +564,6 @@ function clsTargetsByComponent(res) {
       m.hits++; m.dmg += dmg;
       if (h.lowBlow) { charm.lb++; anyLowBlow = true; }
       if (h.savageBlow) { charm.sb++; anySavage = true; }
-      // Dano médio ignora overkill: o log mostra só o que faltava de vida (D-011),
-      // então o golpe que mata puxaria a média para baixo sem significar nada.
       if (!(h.ok || h.overkill)) { m.cleanHits++; m.cleanDmg += dmg; }
     }
   }
@@ -673,8 +582,6 @@ function clsTargetsByComponent(res) {
   return { comps, anyLowBlow, anySavage };
 }
 
-// Selo do charm ao lado do nome da criatura. O `title` guarda quantos procs
-// sustentam a marca, para quem quiser conferir a evidência.
 function clsTargetCharmBadges(row) {
   const badge = (cls, label, key, procs) =>
     '<span class="cls-target-badge ' + cls + '" title="' +
@@ -712,8 +619,6 @@ function clsTargetsTooltipHtml(comp, data) {
     '<div class="cls-target-foot">' + t('cls_targets_foot_avg') + charmLegend + '</div>';
 }
 
-// Tooltip que segue o cursor. `pointer-events: none` (no CSS) é o que impede a camada
-// de roubar o mouse da própria linha e ficar piscando.
 function clsTargetTooltipEl() {
   let el = document.getElementById('clsTargetTip');
   if (!el) {
@@ -738,8 +643,6 @@ function clsPlaceTargetTooltip(e) {
   el.style.top = y + 'px';
 }
 
-// Liga o tooltip nas linhas da rotação recém-renderizadas. As linhas de tier (sub-linhas)
-// não têm `data-cls-comp` e ficam de fora — o recorte por criatura é do componente.
 function clsWireTargetTooltips(res) {
   clsHideTargetTooltip();
   const table = document.querySelector('#clsResults .cls-rotation-table');
@@ -760,9 +663,6 @@ function clsWireTargetTooltips(res) {
   });
 }
 
-// Tooltip explicativo dos cabeçalhos (`data-cls-tip`): rotação, composição e criaturas.
-// Reusa a mesma camada do tooltip por criatura, que já é fixed e não é cortada pelo
-// overflow da tabela.
 function clsWireHeaderTips() {
   document.querySelectorAll('#clsResults [data-cls-tip]').forEach(el => {
     el.addEventListener('mouseenter', e => {
@@ -776,9 +676,6 @@ function clsWireHeaderTips() {
   });
 }
 
-// Ordem de exibição = dano efetivo total decrescente, com a cor derivada dessa ordem.
-// Função pura de `res`, então renderClassifier e renderClassifierCharts chegam à mesma
-// ordem e às mesmas cores sem precisar passar nada entre elas.
 function clsRowsByDamage(res) {
   const rows = ((res && res.rows) || []).slice()
     .sort((a, b) => clsRowTotalEff(b) - clsRowTotalEff(a));
@@ -787,15 +684,11 @@ function clsRowsByDamage(res) {
   return { rows, colorOf: row => colors.get(row) || CLS_COMP_PALETTE[0] };
 }
 
-// Denominador do uptime por componente: o MESMO das duas métricas do topo da tela —
-// auto ataque contra aaUptime, spell/runa/granada contra spellRuneUptime. Logo a linha
-// do auto ataque na tabela reproduz o "AA uptime" já exibido acima dela.
 function clsTurnUptimeDen(res, row) {
   const metric = row && row.kind === 'arrow' ? res.aaUptime : res.spellRuneUptime;
   return (metric && +metric.expected) || res.totalTurns || 0;
 }
 
-// Donut SVG (sem Chart.js: é estático e não precisa de interação).
 function clsShareDonut(rows, colorOf, total, size) {
   const R = size / 2, inner = R * 0.60, cx = R, cy = R;
   let angle = -Math.PI / 2;
@@ -831,14 +724,10 @@ function renderClassifier(res) {
   const tierLabel = (tier, mult, frac) => {
     if (tier.kind === 'tier_primary') return t('cls_tier_death_echo_primary');
     if (tier.kind === 'tier_echo') {
-      // M-016e: Spiritual Outburst's delayed stage resolves to one of three candidate
-      // power tiers; Death Echo's echo never carries a resolved stage, so it keeps the
-      // plain label.
       return tier.stage != null
         ? t('cls_tier_death_echo_echo') + ' (' + t('cls_tier_stage_' + tier.stage) + ')'
         : t('cls_tier_death_echo_echo');
     }
-    // M-035: beam central/side. O lateral mostra a fração F resolvida (fixa por log).
     if (tier.kind === 'tier_central') return t('cls_tier_beam_central');
     if (tier.kind === 'tier_side') return t('cls_tier_beam_side') + (frac ? ' (×' + f2(frac) + ')' : '');
     return tier.kind === 'tier_bonus'
@@ -858,8 +747,6 @@ function renderClassifier(res) {
     return row.hitsMean > 0 ? Math.round(value / row.hitsMean) : 0;
   };
   const rowDmg = rowDmgFor(clsRotationDamageMetric);
-  // Acréscimo de charm que a célula já contém, para ser sinalizado como "+N". O slot é
-  // emitido sempre (vazio quando não há charm) — ver a regra de layout em clsCharmPlus.
   const rowCharmTotal = row => {
     if (!clsCharmDamageOn) return null;
     const charm = clsCharmForRow(summary, row);
@@ -877,21 +764,13 @@ function renderClassifier(res) {
   const gravSanDmgModeSuffix = clsGravSanDamageMetric === 'turn' ? t('cls_metric_turn_suffix') : t('cls_metric_hit_suffix');
   const gravSanAdjusted = clsGravSanAdjustedHits(res);
   const showAdjustedHits = gravSanAdjusted.showColumn;
-  // Resumo de sessão + fold-in opcional do dano de charm (js/session-summary.js).
-  // Precisa vir ANTES de `ranked`/`shareTotal`: com o switch ligado o charm entra em
-  // `damageTimeline`, que é a fonte da ordem, das cores, do donut e do dano total.
   const summary = clsSessionSummaryModel(res);
   clsCharmApplyToRows(res, summary);
   const ranked = clsRowsByDamage(res);
   const shareTotal = ranked.rows.reduce((sum, row) => sum + clsRowTotalEff(row), 0);
-  // Percentual que acompanha um número, em slot de largura fixa (ver .cls-pct no CSS).
   const pctCell = v => '<span class="cls-pct">(' + f1(v) + '%)</span>';
   const pctSpacer = '<span class="cls-pct" aria-hidden="true"></span>';
-  // Cabeçalho de coluna numérica. O rótulo vai num span próprio para poder quebrar em
-  // duas linhas sem empurrar o slot da % para uma linha só dele — é isso que permite
-  // colunas estreitas o bastante para a tabela inteira caber sem rolagem horizontal.
   const charmSpacer = '<span class="cls-charm-plus" aria-hidden="true"></span>';
-  // Tooltip de cabeçalho: texto base + frase do reflect quando a sessão tem reflect da armadura.
   const reflect = summary ? summary.reflect : { total: 0, procs: 0 };
   const hasReflect = reflect.procs > 0;
   const tipText = (key, reflectKey) => t(key) + (hasReflect && reflectKey ? ' ' + t(reflectKey) : '');
@@ -899,11 +778,7 @@ function renderClassifier(res) {
   const numTh = (label, spacer, charmSlot, tip) =>
     '<th style="text-align:right"' + (tip || '') + '><div class="cls-th-inner"><span>' + label + '</span>' +
       (charmSlot ? charmSpacer : '') + (spacer ? pctSpacer : '') + '</div></th>';
-  // "Dano médio efetivo / turno": dano total da linha ÷ TODOS os turnos da sessão — a
-  // contribuição da linha a um turno qualquer da hunt. Difere do toggle "Turno" (que divide
-  // pelos turnos em que o componente saiu); a coluna soma o dano médio por turno da sessão.
   const sessionTurns = Math.max(1, +res.totalTurns || 0);
-  // Sem slot "+N": com o switch de charm ligado o valor já inclui o charm (sai do dano total).
   const sessionTurnCell = value =>
     '<td style="text-align:right" class="cls-session-turn">' + (value == null ? '' : f1(value)) + '</td>';
   const rowsHtml = ranked.rows.map(r => {
@@ -911,8 +786,6 @@ function renderClassifier(res) {
       '<td style="text-align:right">' + f2(gravSanAdjusted.adjustedByKey[clsGravSanRowIdentity(r)] || 0) + '</td>';
     const den = clsTurnUptimeDen(res, r);
     const rowEff = clsRowTotalEff(r);
-    // `data-cls-comp` liga a linha ao mapa de clsTargetsByComponent (tooltip por
-    // criatura). Mesma chave dos dois lados: 'arrow' para o AA, senão o rótulo da ação.
     const main = '<tr data-cls-comp="' + clsEscapeHtml(r.kind === 'arrow' ? 'arrow' : r.label) +
       '"><td><span class="cls-share-dot" style="background:' + ranked.colorOf(r) + '"></span>' +
       (r.kind === 'arrow' ? t('cls_comp_arrow') : r.label) + '</td><td style="text-align:right">' + r.turns +
@@ -926,22 +799,9 @@ function renderClassifier(res) {
       clsCharmPlusBlock(rowCharmTotal(r)) + '</td></tr>';
     if (!r.tiers || !r.tiers.length) return main;
     const sub = r.tiers.map(tier => {
-      // "Dano médio sem crítico" pools non-crit hits across many different casts (Terra
-      // Burst's underlying damage roll varies cast to cast), which can misleadingly show the
-      // no-bonus tier averaging higher than the bonus tier even when the resolved bonus is
-      // real. Suppress it for these two tiers specifically; "Dano médio com crítico" pools
-      // raw shown damage (not cast-roll-sensitive in the same way) and already shows the
-      // expected order.
       const tierBaseCell = (tier.kind === 'tier_base' || tier.kind === 'tier_bonus' || tier.kind === 'tier_primary' || tier.kind === 'tier_echo' || tier.kind === 'tier_central' || tier.kind === 'tier_side') ? '—' : rowDmg(tier, 'base');
-      // A coluna ajustada é por COMPONENTE (a razão vem de `gravSanRows`, que não se
-      // subdivide em tiers), então a sub-linha emite uma célula vazia — mas emite, senão
-      // o tier desalinha das colunas de dano.
       const tierAdjustedCell = showAdjustedHits ? '<td></td>' : '';
-      // O tier é um recorte dos hits do componente: não tem turnos próprios (célula de
-      // turnos vazia) e o seu dano total sai do dano/turno × turnos do componente-pai.
       const tierEff = Math.round((+tier.dmgEffPerTurn || 0) * r.turns);
-      // O tier NÃO recebe charm (a atribuição é por componente, não por recorte de tier),
-      // mas emite os mesmos slots vazios para não desalinhar das colunas do componente.
       return '<tr style="color:var(--text-muted);font-size:12px"><td style="padding-left:22px">└ ' + tierLabel(tier, r.bonusMult, r.beamFraction) +
         '</td><td></td><td style="text-align:right">' + f2(tier.hitsMean) + '</td>' + tierAdjustedCell +
         '<td style="text-align:right">' + tierBaseCell + '</td>' +
@@ -952,8 +812,6 @@ function renderClassifier(res) {
     }).join('');
     return main + sub;
   }).join('');
-  // Reflect da armadura: linha hachurada FORA da rotação (não é componente — js/session-summary.js,
-  // clsArmorReflect). Sem turnos, hits nem dano base; a % é sobre jogador + reflect.
   const reflectDenom = shareTotal + reflect.total;
   const reflectPct = reflectDenom > 0 ? (reflect.total / reflectDenom) * 100 : 0;
   const reflectAvg = hasReflect ? reflect.total / reflect.procs : 0;
@@ -966,7 +824,6 @@ function renderClassifier(res) {
       '<td style="text-align:right">' + (clsRotationDamageMetric === 'turn' ? '—' : f1(reflectAvg)) + clsCharmPlus(null) + '</td>' +
       sessionTurnCell(reflect.total / sessionTurns) +
       '<td style="text-align:right">' + clsFmtInt(reflect.total) + pctCell(reflectPct) + clsCharmPlusBlock(null) + '</td></tr>';
-  // Rodapé: a coluna "efetivo / turno" soma o dano médio por turno da sessão (com reflect).
   const rotationFootHtml =
     '<tfoot><tr class="cls-rotation-foot"><td>' + t('cls_rotation_total') + ' <span class="cls-dim">' +
       t(hasReflect ? 'cls_rotation_total_turns_reflect' : 'cls_rotation_total_turns').replace('{n}', res.totalTurns) + '</span></td>' +
@@ -994,9 +851,6 @@ function renderClassifier(res) {
       '<div class="cls-metric"><div class="cls-metric-label">' + t('cls_spell_rune_per_hour') + '</div><div class="cls-metric-value">' + Math.round(sr.perHour) + '</div></div>' +
     '</section>';
 
-  // gráficos do log (só dados observados, sem simulação) — um histograma de hits por
-  // LINHA da rotação (cada spell/componente: AA, cada spell nominal, runa, granada).
-  // compPalette compartilhado com o gráfico de componentes por turno — índice i = mesma cor.
   const compDefs = ranked.rows
     .filter(r => Array.isArray(r.hitsPerTurn) && r.hitsPerTurn.some(v => v > 0))
     .map((r, i) => ({
@@ -1007,13 +861,6 @@ function renderClassifier(res) {
       color: ranked.colorOf(r),
     }));
   const hasSeries = (res.temporalSeries || []).length > 0;
-  // Larguras travadas: sem isto, trocar Hits<->Turno muda o sufixo do cabeçalho de dano
-  // ("/ hit" <-> "/ turno") e a tabela inteira reflui. "componente" fica sem largura e
-  // absorve a sobra.
-  // Larguras das colunas numéricas + piso para a coluna de nome. A de nome é a única
-  // "auto": ela absorve a sobra, mas as colunas fixas somadas podiam espremê-la a ~97px
-  // (caso com a coluna de grav san) e o nome do componente saía truncado. O piso vira um
-  // min-width na tabela; quando nem ele cabe, quem rola é o container, não o texto.
   const rotationCols = { turns: 150, hits: 74, gravSan: 120, dmgBase: 150, dmgEff: 150, sessionTurn: 120, total: 146 };
   const CLS_NAME_COL_MIN = 300;
   const rotationMinWidth = CLS_NAME_COL_MIN + rotationCols.turns + rotationCols.hits +
@@ -1035,10 +882,6 @@ function renderClassifier(res) {
   const gravSanComponentTotal = res.gravSanComponentCount || 0;
   const gravSanComponentUsed = res.gravSanComponentsUsed || 0;
   const gravSanComponentPct = gravSanComponentTotal > 0 ? Math.round((gravSanComponentUsed / gravSanComponentTotal) * 100) : 0;
-  // Turnos + hits méd (presentes nas DUAS tabelas) e o bônus tornam a coluna "hits médios
-  // ajustados" reconstruível a partir da tela. O uptime global é exibido como métrica da
-  // sessão: desde que o peso passou a ser por componente ele não entra mais na coluna, mas
-  // segue honesto por ser a média dos uptime por componente ponderada por turnos.
   const gsParam = 'font-size:11.5px;color:var(--text-muted);margin:2px 0';
   const gravSanCastsHtml = gravSanComponentTotal > 0 ?
     '<p style="' + gsParam + '">' +
@@ -1068,7 +911,6 @@ function renderClassifier(res) {
       '<table class="cls-table"><thead><tr><th>' + t('cls_th_comp') + '</th><th style="text-align:right">' + t('cls_th_turns') +
         '</th><th style="text-align:right">' + t('cls_th_hits') + '</th><th style="text-align:right">' + t('cls_th_dmg_base') + gravSanDmgModeSuffix +
         '</th><th style="text-align:right">' + t('cls_th_dmg_eff') + gravSanDmgModeSuffix + '</th></tr></thead><tbody>' + gravSanRowsHtml + '</tbody></table>');
-  // Painel de composição: donut + ranking, na mesma ordem e cor da tabela.
   const shareTop = ranked.rows.slice(0, 3);
   const shareTopPct = shareTotal > 0 ? (shareTop.reduce((sum, row) => sum + clsRowTotalEff(row), 0) / shareTotal) * 100 : 0;
   const shareLegend = ranked.rows.map(row => {
@@ -1076,9 +918,6 @@ function renderClassifier(res) {
     const p = shareTotal > 0 ? (eff / shareTotal) * 100 : 0;
     const den = clsTurnUptimeDen(res, row);
     const tp = den > 0 ? (row.turns / den) * 100 : 0;
-    // Com o charm somado, a barra mostra a parcela dele numa faixa própria — hachurada e
-    // fora da paleta de componentes (ver --cls-charm), para não se confundir com o
-    // componente vizinho quando este for o vermelho da paleta.
     const charmEff = clsCharmDamageOn ? ((clsCharmForRow(summary, row) || {}).dmg || 0) : 0;
     const charmPct = shareTotal > 0 ? (charmEff / shareTotal) * 100 : 0;
     return '<div class="cls-share-row">' +
@@ -1141,14 +980,10 @@ function renderClassifier(res) {
 
   box.style.display = 'block';
   box.innerHTML =
-    // O resumo de sessão absorve a antiga linha solta "jogador · dano do jogador":
-    // mesma informação, dentro da faixa de identificação.
     clsSessionSummaryHtml(res, summary) +
     aaMetricHtml +
     shareHtml +
     clsSectionHeadHtml('cls_h_rotation', 'clsCharmSwitchRotation', summary) +
-    // A nota é emitida SEMPRE (vazia quando desligado): condicioná-la à existência
-    // empurrava a tabela inteira para baixo ao ligar o switch.
     '<p class="cls-share-note cls-charm-note">' + (clsCharmDamageOn ? t('cls_charm_note') : '&nbsp;') + '</p>' +
     rotationMetricHtml +
     '<div class="cls-table-scroll"><table class="cls-table cls-rotation-table" style="min-width:' + rotationMinWidth + 'px">' + rotationColgroup +
@@ -1178,7 +1013,6 @@ function renderClassifier(res) {
   clsWireBrush(res);
   clsWireTargetTooltips(res);
   clsWireHeaderTips();
-  // Os dois switches de charm (composição e rotação) compartilham um estado só.
   document.querySelectorAll('#clsResults [data-cls-charm-switch]').forEach(input => {
     input.addEventListener('change', function() {
       clsCharmDamageOn = this.checked;
@@ -1201,7 +1035,6 @@ function renderClassifier(res) {
       renderClassifier(res);
     });
   });
-  // M-043: chips dos turnos com conversão perdida abrem o detalhe do turno.
   document.querySelectorAll('#clsResults [data-conv-turn]').forEach(btn => {
     btn.addEventListener('click', () => renderTurnDetail(res.turnTrace, res, +btn.getAttribute('data-conv-turn')));
   });
@@ -1215,11 +1048,6 @@ function renderClassifier(res) {
   });
 }
 
-// Hover dos gráficos de turno: `interaction/hover` em modo 'index' com `intersect:false`
-// casa o hover pela COLUNA (o turno), não pela proximidade do ponto — o tooltip aparece
-// com o mouse em qualquer altura da área do gráfico, e não só exatamente em cima da linha.
-// O crosshair vertical existe para o olho saber qual turno está sendo lido quando o mouse
-// está longe das linhas.
 const CLS_CHART_INDEX_INTERACTION = { mode: 'index', intersect: false };
 
 const clsChartCrosshairPlugin = {
@@ -1241,9 +1069,6 @@ if (typeof Chart !== 'undefined' && !Chart.registry.plugins.get('clsChartCrossha
   Chart.register(clsChartCrosshairPlugin);
 }
 
-// Handler do tooltip externo. `opts.hideZeros` esconde componentes que não dispararam no
-// turno; `opts.showTotal` soma as séries visíveis (só faz sentido no gráfico de
-// componentes). O div vive dentro do wrapper `position:relative` do canvas.
 function clsChartExternalTooltip(opts) {
   return ctx => {
     const chart = ctx.chart, tooltip = ctx.tooltip;
@@ -1288,7 +1113,6 @@ function clsChartExternalTooltip(opts) {
     tip.innerHTML =
       '<div class="cls-chart-tip-title">' + esc(t('val_axis_turn')) + ' ' + (idx + 1) + '</div>' +
       body + total;
-    // dentro da área do gráfico, virando de lado ao chegar na borda direita
     const w = tip.offsetWidth || 160, area = chart.chartArea, cx = tooltip.caretX;
     const left = (cx + 14 + w > area.right) ? cx - 14 - w : cx + 14;
     tip.style.left = Math.max(area.left, left) + 'px';
@@ -1297,33 +1121,21 @@ function clsChartExternalTooltip(opts) {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Faixa de turnos (brush) + reclassificação da faixa.
-//
-// `clsTurnView` é a janela de turnos que os quatro gráficos de turno enxergam; é só
-// visão — arrastar o brush NÃO reclassifica nada. Classificar a faixa é uma ação
-// separada, com botão: ela recorta o log pelos timestamps da faixa e roda o motor de
-// novo, que então infere o setup (leech, referência de AA, perks) SÓ dela.
-// ---------------------------------------------------------------------------
-let clsTurnView = null;          // { start, end } em índices de turnTrace; null = tudo
-let clsBrushCharts = [];         // gráficos de turno que seguem a faixa
-let clsBrushWindowWired = false; // listeners de janela são globais: só uma vez
+let clsTurnView = null;
+let clsBrushCharts = [];
+let clsBrushWindowWired = false;
 let clsBrushDrag = null;
-let clsSliceActive = false;      // o resultado em vigor veio de "classificar a faixa"
-let clsBrushSetView = null;      // escritos por clsWireBrush; o zoom por scroll dos
-let clsBrushRedraw = null;       // gráficos e o resize da janela precisam deles de fora
+let clsSliceActive = false;
+let clsBrushSetView = null;
+let clsBrushRedraw = null;
 const CLS_BRUSH_MIN_SPAN = 8;
 const CLS_BRUSH_HANDLE_PX = 6;
 
-// Turno sem classificação: o motor devolve os hits em componentes `unresolved_*`, que
-// `buildCounts` soma em `counts.unresolved`.
 function clsUnresolvedFlags(res) {
   const tr = (res && res.turnTrace) || [];
   return tr.map(t => !!(t && t.counts && t.counts.unresolved > 0));
 }
 
-// Faixa de grav san nos gráficos de turno: 'on' = algum componente do turno inferido com
-// o bônus; 'off' = caiu em janela de grav san mas nenhum ficou com o bônus.
 function clsGravSanFlags(res) {
   const tr = (res && res.turnTrace) || [];
   return tr.map(turn => {
@@ -1341,13 +1153,8 @@ function clsGravSanLegendHtml(res) {
   '</div>';
 }
 
-// M-043: conversão elemental do sorcerer por turno. A SEQUÊNCIA decide: 'used' (magia de
-// outro elemento com a carga armada) e 'lost' (magia de outro elemento sem carga). O dano só
-// reforça ou veta — o veto já vem aplicado pelo motor.
 const CLS_STANCE_NAMES = { fire: 'Master of Flames', death: 'Master of Decay', energy: 'Master of Thunder' };
 
-// Estado da faixa por turno, no molde do grav san: 'used' (aproveitada e provada pelo dano),
-// 'used-weak' (aproveitada só pela sequência) e 'lost' (perdida).
 function clsConversionFlags(res) {
   const tr = (res && res.turnTrace) || [];
   return tr.map(turn => {
@@ -1369,8 +1176,6 @@ function clsConversionLegendHtml(res) {
   '</div>';
 }
 
-// Seção de conversão elemental, no molde da tabela do grav san: indicadores da sessão, uma
-// linha por magia de outro elemento e os turnos perdidos como chips que abrem o detalhe.
 function clsConversionSummaryHtml(res) {
   const stance = res && res.sorcererStance;
   const s = stance && stance.summary;
@@ -1436,15 +1241,12 @@ function clsBrushHtml(res) {
 
 function clsBrushClampView(start, end, n) {
   const span = Math.max(CLS_BRUSH_MIN_SPAN, Math.round(end - start + 1));
-  if (span >= n) return null;                       // null = sessão inteira
+  if (span >= n) return null;
   let s = Math.max(0, Math.round(start));
   if (s + span - 1 > n - 1) s = n - span;
   return { start: s, end: s + span - 1 };
 }
 
-// Recorta o log por timestamp. Linhas sem `HH:MM:SS` no começo (o cabeçalho
-// `Channel ... saved ...`, de onde sai a data da sessão e portanto o regime de tabela de
-// mob) são SEMPRE preservadas — perdê-las mudaria a tabela de mobs junto com a faixa.
 function clsSliceLogByTs(text, tsStart, tsEnd) {
   const out = [];
   for (const line of String(text || '').split(/\r?\n/)) {
@@ -1466,9 +1268,6 @@ function clsBrushApplyView() {
 }
 
 function clsWireBrush(res) {
-  // O painel é reconstruído a cada render: solta os ponteiros do render anterior antes
-  // de qualquer coisa, para o zoom por scroll nunca escrever numa faixa de outro
-  // resultado (acontece quando o novo resultado é curto demais para ter brush).
   clsBrushSetView = null;
   clsBrushRedraw = null;
   const cv = $('clsBrushCanvas');
@@ -1482,14 +1281,8 @@ function clsWireBrush(res) {
   const ctx = cv.getContext('2d');
 
   const view = () => clsTurnView || { start: 0, end: n - 1 };
-  let hoverZone = null;            // 'left' | 'right' | 'pan' | null
+  let hoverZone = null;
 
-  // Alinhamento com os gráficos: o turno 1 do brush tem de cair na mesma coluna de
-  // pixels que o turno 1 dos gráficos de turno. Eles têm o eixo Y à esquerda (74px por
-  // `afterFit`) e o brush tem o padding do próprio cartão, então a área útil NÃO é a
-  // largura do canvas. Em vez de repetir os números aqui — que sairiam de sincronia na
-  // primeira mudança de layout — a faixa lê o `chartArea` de um gráfico vivo e converte
-  // para coordenadas do canvas do brush via as duas bounding boxes.
   function plotBounds() {
     const rect = cv.getBoundingClientRect();
     const ref = clsBrushCharts.find(c => c && c.chartArea && c.canvas && c.canvas.isConnected);
@@ -1514,17 +1307,13 @@ function clsWireBrush(res) {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
     const p = plotBounds();
-    // O texto do cabeçalho começa onde o eixo dos gráficos começa. Fica aqui, e não no
-    // syncHead, porque o resize refaz o desenho mas não o cabeçalho.
     const head = cv.parentNode && cv.parentNode.querySelector('.cls-brush-head');
     if (head) head.style.paddingLeft = Math.round(p.l) + 'px';
 
-    // turnos sem classificação, no fundo: o mapa de onde o motor não fechou
     ctx.fillStyle = 'rgba(248,113,113,.32)';
     const barW = Math.max(1, (p.r - p.l) / n);
     for (let i = 0; i < n; i++) if (unresolved[i]) ctx.fillRect(idxToX(i, p) - barW / 2, 0, barW, h);
 
-    // sparkline do dano da sessão inteira
     const max = damage.reduce((a, b) => Math.max(a, b), 0) || 1;
     ctx.beginPath();
     for (let i = 0; i < n; i++) {
@@ -1535,10 +1324,6 @@ function clsWireBrush(res) {
     ctx.fillStyle = 'rgba(245,158,11,.16)'; ctx.fill();
     ctx.strokeStyle = 'rgba(245,158,11,.55)'; ctx.lineWidth = 1; ctx.stroke();
 
-    // Janela. Os dois gestos se distinguem de propósito: CORTAR mora nas bordas e é uma
-    // lâmina de altura cheia que engrossa no alvo; MOVER é o corpo da janela, que acende
-    // por inteiro. Antes as duas coisas eram o mesmo retângulo com o mesmo cursor, e não
-    // dava para saber o que ia acontecer antes de arrastar.
     const v = view();
     const x0 = idxToX(v.start, p), x1 = idxToX(v.end, p);
     const zone = clsBrushDrag ? clsBrushDrag.kind : hoverZone;
@@ -1546,7 +1331,6 @@ function clsWireBrush(res) {
     ctx.fillStyle = 'rgba(8,15,29,.72)';
     ctx.fillRect(p.l, 0, x0 - p.l, h); ctx.fillRect(x1, 0, p.r - x1, h);
 
-    // corpo da janela: acende de leve quando o gesto é mover
     if (zone === 'pan') {
       ctx.fillStyle = 'rgba(0,196,154,.07)';
       ctx.fillRect(x0, 0, x1 - x0, h);
@@ -1555,7 +1339,6 @@ function clsWireBrush(res) {
     ctx.lineWidth = 1;
     ctx.strokeRect(x0 + .5, .5, Math.max(1, x1 - x0) - 1, h - 1);
 
-    // alças de corte: lâmina de altura cheia, mais larga e clara quando é o alvo
     const blade = (x, active) => {
       const bw = active ? 4 : 2;
       ctx.fillStyle = active ? '#7CF0D2' : '#00C49A';
@@ -1578,8 +1361,6 @@ function clsWireBrush(res) {
     btn.textContent = whole
       ? t('cls_brush_same')
       : t('cls_brush_classify').replace('{a}', v.start + 1).replace('{b}', v.end + 1);
-    // "Ver tudo" só apaga quando não há nada para desfazer: nem zoom, nem faixa
-    // classificada no lugar da sessão.
     if (resetBtn) resetBtn.disabled = whole && !clsSliceActive;
   }
 
@@ -1589,17 +1370,12 @@ function clsWireBrush(res) {
     draw();
     syncHead();
   }
-  clsBrushSetView = setView;   // o zoom por scroll dos gráficos escreve aqui
+  clsBrushSetView = setView;
   clsBrushRedraw = draw;
 
-  // x do mouse em coordenadas do canvas do brush; a conversão para turno passa pelo
-  // mesmo plotBounds do desenho, senão o clique cairia num turno diferente do que a
-  // faixa mostra debaixo do cursor.
   const pos = ev => Math.max(0, Math.min(cv.getBoundingClientRect().width,
     ev.clientX - cv.getBoundingClientRect().left));
 
-  // Uma definição só de "que gesto é este x", usada pelo cursor, pelo desenho e pelo
-  // mousedown — se divergissem, o cursor prometeria um gesto e o clique faria outro.
   function zoneAt(x) {
     const v = view(), p = plotBounds();
     const x0 = idxToX(v.start, p), x1 = idxToX(v.end, p);
@@ -1612,7 +1388,7 @@ function clsWireBrush(res) {
     : z === 'pan' ? 'grab' : 'crosshair';
 
   cv.addEventListener('mousemove', ev => {
-    if (clsBrushDrag) return;          // durante o arrasto quem manda é o cursor do arrasto
+    if (clsBrushDrag) return;
     const z = zoneAt(pos(ev));
     cv.style.cursor = cursorFor(z);
     const shown = z === 'new' ? null : z;
@@ -1635,8 +1411,6 @@ function clsWireBrush(res) {
   });
   cv.addEventListener('dblclick', () => setView(0, n - 1));
 
-  // listeners de janela são globais e o painel é re-renderizado a cada render:
-  // registrá-los uma vez só evita empilhar um por render.
   if (!clsBrushWindowWired) {
     clsBrushWindowWired = true;
     window.addEventListener('mousemove', ev => {
@@ -1662,10 +1436,6 @@ function clsWireBrush(res) {
     window.addEventListener('resize', () => { if (clsBrushRedraw) clsBrushRedraw(); });
   }
 
-  // classificar só a faixa: recorta o log pelos timestamps dela e roda o motor de novo.
-  // O local chat leva uma folga PARA TRÁS porque o cast que produz o dano do primeiro
-  // turno pode estar segundos antes dele (a granada explode em [cast+2, cast+4]). No
-  // server log a folga não existe: ela criaria turnos fora da faixa pedida.
   btn.addEventListener('click', () => {
     if (!clsTurnView) return;
     const a = tr[clsTurnView.start], b = tr[clsTurnView.end];
@@ -1683,8 +1453,6 @@ function clsWireBrush(res) {
   if (resetBtn) {
     resetBtn.addEventListener('click', () => {
       if (!clsSliceActive) { setView(0, n - 1); return; }
-      // O resultado em vigor é de uma faixa: voltar ao todo é reclassificar a sessão.
-      // Os textareas nunca foram tocados pelo recorte, então ainda têm o log completo.
       clsRunClassification($('clsServerInput').value, $('clsLocalInput').value, full => {
         clsTurnView = null;
         clsSliceActive = false;
@@ -1699,7 +1467,6 @@ function clsWireBrush(res) {
 }
 
 
-// Marca de turno sem classificação, rente ao eixo X dos gráficos de turno.
 const clsUnresolvedTicksPlugin = {
   id: 'clsUnresolvedTicks',
   beforeDatasetsDraw(chart) {
@@ -1722,7 +1489,6 @@ if (typeof Chart !== 'undefined' && !Chart.registry.plugins.get('clsUnresolvedTi
   Chart.register(clsUnresolvedTicksPlugin);
 }
 
-// Faixa de fundo dos turnos com grav san, atrás das séries dos gráficos de turno.
 let clsGravSanHatch = null;
 const clsGravSanBandsPlugin = {
   id: 'clsGravSanBands',
@@ -1756,9 +1522,6 @@ if (typeof Chart !== 'undefined' && !Chart.registry.plugins.get('clsGravSanBands
   Chart.register(clsGravSanBandsPlugin);
 }
 
-// M-043: faixa de fundo da conversão do sorcerer, no molde da do grav san: lisa verde =
-// aproveitada (mais clara quando só a sequência a sustenta), hachurada vermelha = perdida.
-// Não disputa com o grav san porque ele é magia de paladino.
 let clsConversionHatch = null;
 const clsConversionBandsPlugin = {
   id: 'clsConversionBands',
@@ -1794,8 +1557,6 @@ if (typeof Chart !== 'undefined' && !Chart.registry.plugins.get('clsConversionBa
   Chart.register(clsConversionBandsPlugin);
 }
 
-// Gráficos do classificador (só log observado, sem linha de simulação): componentes por
-// turno, hits/turno, dano/turno, Impact Analyser e histograma por componente.
 function renderClassifierCharts(res, compDefs) {
   const destroy = c => { try { if (c && typeof c.destroy === 'function') c.destroy(); } catch (e) {} };
   destroy(clsTimelineComponentsChart); destroy(clsTimelineHitsChart); destroy(clsTimelineDamageChart); destroy(clsImpactChart);
@@ -1803,9 +1564,6 @@ function renderClassifierCharts(res, compDefs) {
   clsTimelineComponentsChart = clsTimelineHitsChart = clsTimelineDamageChart = clsImpactChart = null;
   const series = res.temporalSeries || [];
   if (typeof Chart === 'undefined' || !series.length) return;
-  // Labels como STRING de propósito: assim `scales.x.min/max` numérico é lido pelo
-  // CategoryScale como ÍNDICE de turno. Com labels numéricos ele procuraria o VALOR no
-  // array e a faixa sairia deslocada de um.
   const labels = series.map((_, i) => String(i + 1));
   const gridColor = 'rgba(139,164,194,0.1)';
   const toRgba = (hex, a) => { const [r, g, b] = [hex.slice(1, 3), hex.slice(3, 5), hex.slice(5, 7)].map(h => parseInt(h, 16)); return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; };
@@ -1851,9 +1609,6 @@ function renderClassifierCharts(res, compDefs) {
       return chart;
     } catch (err) { console.error('[classifier chart] failed:', canvasId, err); return null; }
   };
-  // componentes por turno — uma linha por componente/spell REAL da rotação (das linhas
-  // observadas), não o set fixo do validador. Assim pega as spells de qualquer vocação e
-  // não inventa runa/granada quando não há. Usa o hitsTimeline alinhado de cada linha.
   const rankedForCharts = clsRowsByDamage(res);
   const compRows = rankedForCharts.rows.filter(r =>
     Array.isArray(r.hitsTimeline) &&
@@ -1898,9 +1653,6 @@ function renderClassifierCharts(res, compDefs) {
   clsTimelineDamageChart = lineChart('clsTimelineDamage', selectedDamage, t('val_timeline_damage'), '#F59E0B');
   clsImpactChart = lineChart('clsImpactAnalyser', movingImpact(selectedSeries), t('val_impact_analyser'), '#3B82F6');
 
-  // Os quatro gráficos de turno seguem a mesma faixa e mostram as mesmas marcas de turno
-  // sem classificação. O scroll sobre qualquer um deles dá zoom ancorado no turno que
-  // está debaixo do cursor.
   const unresolvedFlags = clsUnresolvedFlags(res);
   const gravSanFlags = clsGravSanFlags(res);
   const conversionFlags = clsConversionFlags(res);
@@ -1909,8 +1661,6 @@ function renderClassifierCharts(res, compDefs) {
     chart.$clsUnresolved = unresolvedFlags;
     chart.$clsGravSan = gravSanFlags;
     chart.$clsConversion = conversionFlags;
-    // Os gráficos de turno nascem com `animation: false` e já desenharam no construtor, ANTES
-    // destas marcas existirem: sem redesenhar, as faixas só apareciam no primeiro hover.
     chart.draw();
     chart.canvas.addEventListener('wheel', ev => {
       if (!clsBrushSetView || labels.length < 2) return;
@@ -1938,18 +1688,13 @@ function renderClassifierCharts(res, compDefs) {
   }
 }
 
-// re-renderiza ao trocar de idioma se já houver resultado
 let lastClsResult = null;
 function setLastClassifierResult(res) { lastClsResult = res; }
 function onLangChange() {
   if (lastClsResult) renderClassifier(lastClsResult);
-  // O painel do turno é montado uma vez; reabre no idioma novo se estiver aberto.
   if (clsTurnDetailArgs && document.getElementById('clsTurnDetail')) renderTurnDetail(...clsTurnDetailArgs);
 }
 
-// C7: toda classificação da UI passa por aqui. O motor roda fora da thread da UI
-// (`ClassifyPort`), então a aba continua respondendo, o status conta os segundos e
-// o botão de cancelar mata o trabalho de verdade. Uma execução por vez.
 let clsRunning = null;
 
 function clsRunClassification(sv, lc, apply, runningKey) {
@@ -1993,7 +1738,6 @@ function clsRunClassification(sv, lc, apply, runningKey) {
   });
 }
 
-// ---- wiring ----
 $('btnClsServerFile').addEventListener('click', () => { $('clsServerFileInput').value = ''; $('clsServerFileInput').click(); });
 $('btnClsLocalFile').addEventListener('click',  () => { $('clsLocalFileInput').value  = ''; $('clsLocalFileInput').click(); });
 $('clsServerFileInput').addEventListener('change', () => clsLoadFile('clsServerFileInput', true));
@@ -2006,7 +1750,7 @@ $('btnClassify').addEventListener('click', () => {
   const lc = $('clsLocalInput').value.trim();
   if (!sv || !lc) { $('clsStatus').textContent = t('cls_status_need_both'); return; }
   clsRunClassification(sv, lc, res => {
-    clsTurnView = null;   // classificação nova = faixa volta a ser a sessão inteira
+    clsTurnView = null;
     clsSliceActive = false;
     lastClsResult = res;
     renderClassifier(res);

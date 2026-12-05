@@ -1,9 +1,3 @@
--- Ranking de DANO, só no escopo 'hunt_level' (mesma hunt + mesma faixa de 250 níveis + mesma vocação).
--- Métricas novas em ranking_standing: 'maxturn' (maior dano num turno), 'maxhit' (maior hit) e 'dmg'
--- (maior dano num turno por componente, só com 10+ turnos). Têm rank e percentil, mas o cliente não mostra
--- tier nelas e elas NÃO entram no score geral (ranking_score as ignora). Nos outros escopos nada muda.
--- Substitui ranking_standing e ranking_score do 0008.
-
 drop function if exists ranking_score(uuid, text, boolean);
 drop function if exists ranking_standing(uuid, text, boolean);
 
@@ -77,7 +71,6 @@ language sql stable security definer set search_path = public as $$
   order by metric, label
 $$;
 
--- Score geral (0–100): média dos percentis ponderada pelo tier de cada métrica (S×8, A×5, B×3, C×2, D×1).
 create function ranking_score(p_session uuid, p_scope text, p_best boolean default false)
 returns table (score numeric, metrics int, provisional boolean)
 language sql stable security definer set search_path = public as $$
@@ -90,6 +83,5 @@ language sql stable security definer set search_path = public as $$
   ) t
 $$;
 
--- As funções são security definer e leem tabelas sem política de leitura; devolvem só números.
 revoke all on function ranking_standing, ranking_score from public;
 grant execute on function ranking_standing, ranking_score to anon, authenticated;

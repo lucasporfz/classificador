@@ -10,7 +10,6 @@ page.on('pageerror', e => errors.push(e.message));
 await page.goto('http://127.0.0.1:5599/');
 await page.waitForLoadState('networkidle');
 
-// --- T1: 1+1 sessão → sem picker, classify funciona ---
 await page.locator('#clsServerFileInput').setInputFiles(LOGS + '/server log rp.txt');
 await page.locator('#clsLocalFileInput').setInputFiles(LOGS + '/localchat rp.txt');
 await page.waitForTimeout(400);
@@ -21,7 +20,6 @@ await page.waitForTimeout(600);
 const t1Status = await page.locator('#clsStatus').textContent();
 console.log('T1 — classify funciona:', t1Status === 'pronto' ? 'PASS' : 'FAIL (' + t1Status + ')');
 
-// --- T2: 2+2 sessões → picker com 2 pares ---
 await page.reload();
 await page.waitForLoadState('networkidle');
 await page.locator('#clsServerFileInput').setInputFiles(LOGS + '/_test_sv_multi.txt');
@@ -35,7 +33,6 @@ const opt1 = await page.locator('#clsPairSelect option').nth(1).textContent();
 console.log('  par 0:', opt0);
 console.log('  par 1:', opt1);
 
-// --- T3: trocar par atualiza AMBAS as textareas ---
 const svBefore = (await page.locator('#clsServerInput').evaluate(el => el.value)).split('\n')[0];
 const lcBefore = (await page.locator('#clsLocalInput').evaluate(el => el.value)).split('\n')[0];
 await page.locator('#clsPairSelect').selectOption('1');
@@ -47,7 +44,6 @@ console.log('T3 — trocar par atualiza local chat:', lcBefore !== lcAfter ? 'PA
 console.log('  sv par 0 header:', svBefore.slice(0, 55));
 console.log('  sv par 1 header:', svAfter.slice(0, 55));
 
-// --- T4: classify com par selecionado funciona ---
 await page.locator('#clsPairSelect').selectOption('0');
 await page.waitForTimeout(100);
 await page.locator('#btnClassify').click();

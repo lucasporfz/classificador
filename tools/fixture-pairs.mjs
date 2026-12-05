@@ -1,19 +1,9 @@
-// Fonte única dos pares de fixture do corpus: varre logs/ e pareia cada server log
-// com seu local chat pela "chave" do arquivo (o nome sem o marcador server/local).
-//
-// Antes disso cada tool carregava seu próprio array hardcoded, e as listas divergiam:
-// um par novo em logs/ não entrava em lugar nenhum (ex.: "death echo" existia no
-// report e não no dump), e entradas apontando para arquivos já removidos viravam
-// MISSING silencioso — igual no baseline e no after, então o diff dava vazio e a
-// cobertura caía sem ninguém ver. Agora largar o par em logs/ basta.
 import fs from 'node:fs';
 import path from 'node:path';
 
 const SERVER_RE = /server\s*log/i;
 const LOCAL_RE = /local\s*chat/i;
 
-// "uhax 2 server log ed.txt" -> "uhax 2 ed"; "Local Chat bakra.txt" -> "bakra";
-// "localchat6.txt" -> "6"; "Mrowdy Server Log - Copia.txt" -> "mrowdy copia".
 export function fixtureKey(fileName) {
   return path.basename(fileName, path.extname(fileName))
     .replace(SERVER_RE, ' ')
@@ -23,9 +13,6 @@ export function fixtureKey(fileName) {
     .trim();
 }
 
-// Rótulos já em uso em relatórios e em chaves de caso conhecido
-// (`isKnownAcceptedUnresolved`, `isKnownMultiLeechSetupSession`) e citados na skill.
-// Sem override, o rótulo é a própria chave derivada — fixture novo não precisa entrar aqui.
 const LABEL_OVERRIDES = {
   'bastion ek': 'bastion',
   'night harpy ek': 'night harpy',
@@ -38,8 +25,6 @@ const LABEL_OVERRIDES = {
   '9': 'serverlog9',
 };
 
-// Retorna [{ key, label, server, local }] ordenado por chave (ordem estável entre runs).
-// Arquivo solto, sem marcador, ou chave duplicada vira aviso no stderr — nunca sumiço mudo.
 export function discoverFixturePairs({ logDir = 'logs', warn = msg => console.error(msg) } = {}) {
   const byKey = new Map();
   for (const file of fs.readdirSync(logDir).filter(f => f.toLowerCase().endsWith('.txt'))) {

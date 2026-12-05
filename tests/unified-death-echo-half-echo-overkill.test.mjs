@@ -5,18 +5,6 @@ import path from 'node:path';
 
 import { createUnifiedContext, splitSessions, pairSessions } from '../tools/unified-corpus.mjs';
 
-// D-011c (fix-xp-attribution-across-mobs): golpe do blast do Death Echo marcado overkill cujo eco,
-// no mesmo mob e estado, tem a metade exata (+-1) do dano mostrado nao e overkill. A marca sai ao
-// fim da prova de estagio do mesmo cast. Os 57 golpes abaixo sao os de
-// `reports/fix-xp-attribution-fase2/echo-list-HEAD.json`: [seq, dano do blast, dano do eco]. Saem
-// do HEAD f4b1e7b, que nao tinha a regra: golpe marcado overkill no mesmo componente de um eco
-// (rotulado pela prova de estagio do HEAD) do mesmo mob e estado com a metade exata do dano
-// mostrado. A lista foi revista na Fase 2 e aprovada como esperado no gate da Fase 3; ela usa os
-// rotulos do HEAD e nao o codigo desta change, que acha o eco pelo segundo do eco no parser.
-// O parser (`parseServerFacts`) nao conhece a regra, entao todo golpe que ele marca e a
-// classificacao desmarca saiu por ela; esse conjunto tem de ser exatamente a lista, menos os
-// golpes que o parser ja nao marca (dano recebido antes da XP, D-011a: 14 dos 57).
-
 const ROOT = process.cwd();
 const EXPECTED = [
   ['dlc ms Server Log.txt', 'dlc ms Local Chat.txt', 0, [[1572, 1568, 785], [1760, 1184, 593], [2067, 1460, 731],
@@ -32,16 +20,11 @@ const EXPECTED = [
     [8506, 1334, 666]]],
   ['ms devoted Server Log.txt', 'ms devoted Local Chat.txt', 1, [[128, 1114, 556], [686, 1099, 550], [822, 1432, 715],
     [921, 1114, 556], [1113, 1114, 556], [1501, 1122, 561], [1832, 1349, 674], [2381, 1321, 660], [2581, 1357, 679],
-    // 2652: emenda de 23/Nov/2026 (fix-mage-false-aa), blast so de overkill em 03:07:37.
     [2639, 1099, 550], [2652, 1340, 669], [2871, 1414, 706], [3404, 1340, 669], [4890, 2534, 1267], [5085, 1403, 702], [6565, 1349, 674],
     [6885, 1357, 679], [8157, 1118, 559], [8598, 3061, 1531]]],
-  // fix-mage-false-aa (23/Nov/2026): fixture nova. Os 9 golpes tem eco na metade exata 1 s depois
-  // no log; o 1766 (`rhindeer 905`, 16:54:17) e a explosao de um alvo so, que so entra na prova pela
-  // emenda (janela so de overkill).
   ['ingol 3 uptime Server Log.txt', 'ingol 3 uptime Local Chat.txt', 0, [[474, 1031, 516], [875, 1760, 879],
     [1766, 905, 453], [4456, 957, 479], [5402, 918, 459], [5694, 951, 476], [6220, 898, 448], [6267, 905, 453],
     [6338, 1031, 516]]],
-  // As outras 6 sessoes das 8 fixtures em que o dono lanca `exevo mort ora`: nenhum golpe sai.
   ['alumnishocks server log.txt', 'alumnishocks localchat.txt', 0, []],
   ['alumnishocks 2 server log.txt', 'alumnishocks 2 localchat.txt', 0, []],
   ['aquatic Server Log.txt', 'aquatic Local Chat.txt', 0, []],
@@ -49,9 +32,6 @@ const EXPECTED = [
   ['aquatic Server Log.txt', 'aquatic Local Chat.txt', 2, []],
   ['death echo server log.txt', 'death echo local chat.txt', 0, []],
 ];
-// "A XP caiu entre o blast e o eco" sozinho nao desmarca: `alumnishocks 2` S0 18:21:52, o
-// `wardragon 68 OK` (seq 293) tem XP logo depois, e o wardragon do segundo do eco e o `93 OK`, que
-// nao e a metade de 68.
 const KEEPS_MARK = [['alumnishocks 2 server log.txt', 0, 293, 68]];
 
 const engine = createUnifiedContext(ROOT);
@@ -105,8 +85,6 @@ for (const [server, local, index, blasts] of EXPECTED) {
   });
 }
 
-// ms devoted S1 03:06:25: o `templar 1349` (seq 1832) perde a marca DEPOIS da prova de estagio, e
-// o rotulo 2/1 (`zealot 1424` e `templar 1349` no blast, `templar 674` no eco) vem da prova.
 test('D-011c: ms devoted S1 03:06:25 fica A0 + Death Echo 3, blast 2 / eco 1, com o 1349 sem overkill', () => {
   const result = msDevotedS1 || classifySession('ms devoted Server Log.txt', 'ms devoted Local Chat.txt', 1).result;
   const turn = (result.turns || []).find(t => t.clock === '03:06:25');

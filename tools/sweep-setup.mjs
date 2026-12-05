@@ -1,23 +1,4 @@
 #!/usr/bin/env node
-// sweep-setup.mjs — setup inferido de TODAS as sessões do corpus, sem resolver turno nenhum.
-//
-// Roda o Unified com as opções da UI e `stopAfterSetup: true`: o motor para depois do setup
-// de sessão (bônus de classe, omega, Combat Mastery, grav san, estância, pierce de arma, ...) e
-// antes de `buildTurns`. O corpus inteiro sai em minutos, contra horas da classificação completa.
-// Serve para medir uma mudança de detector de sessão antes de mexer no motor.
-//
-// Limite: sem turnos não há detecção de BM por blocos (C-012); vale o BM do charm (C-012a) ou 0.
-// O leech também não é inferido (ele precisa da passada sem leech).
-//
-// Uso:
-//   node tools/sweep-setup.mjs --pick omegaSetup.multiplier,omegaSetup.source
-//   node tools/sweep-setup.mjs --pick weaponElementPierce --pair "dlc ms" --include-excluded
-//
-//   --pick a.b,c      caminhos no contexto do motor (obrigatório); objeto sai inteiro
-//   --pair <rótulo>   rótulo EXATO do par; repetível (padrão: todos)
-//   --include-excluded  inclui as sessões de CORPUS_EXCLUSIONS
-//
-// Saída: uma linha JSON por sessão: { pair, s, header, values: { caminho: valor } }.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { UnifiedCorpus, createUnifiedContext } from './unified-corpus.mjs';

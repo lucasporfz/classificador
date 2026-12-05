@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #20). Os turnos a=0 de tom fora do motivo-alvo.
 import fs from 'node:fs'; import vm from 'node:vm'; import path from 'node:path';
 import { splitSessions, pairSessions } from './unified-corpus.mjs';
 const ROOT=process.cwd(); const read=p=>fs.readFileSync(p,'utf8');

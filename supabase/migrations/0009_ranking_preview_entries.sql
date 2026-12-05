@@ -1,6 +1,3 @@
--- Prévia: acrescenta `entries` (quantas entradas/sessões concorrem, contando a sua). Em "All sessions" o rank conta
--- sessões, então o "/ N" da tela usa entries e não o número de jogadores. Substitui ranking_preview do 0006.
-
 drop function if exists ranking_preview(jsonb);
 
 create function ranking_preview(p_summary jsonb)

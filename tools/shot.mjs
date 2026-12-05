@@ -15,14 +15,13 @@ await page.setInputFiles('#clsLocalFileInput', LOCAL);
 await page.waitForTimeout(500);
 await page.click('#btnClassify');
 await page.waitForSelector('#clsResults', { state: 'visible', timeout: 15000 });
-await page.waitForTimeout(2500); // deixa os charts renderizarem
+await page.waitForTimeout(2500);
 
 const status = await page.textContent('#clsStatus');
 console.log('status:', status.trim());
 
 await page.screenshot({ path: 'tools/bakradrone-full.png', fullPage: true });
 
-// recorte só da tabela de rotação
 const results = await page.$('#clsResults');
 await results.screenshot({ path: 'tools/bakradrone-results.png' });
 

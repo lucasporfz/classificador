@@ -1,19 +1,3 @@
-/*
- * unified-validation.js
- *
- * Camada de validation do UnifiedClassificationEngine: dado um candidato de particao
- * de turno (blocos AA/spell/rune/granada) e o setup ja inferido (leech/critico/gravSan/
- * BM), confere se cada bloco e o candidato inteiro sao mecanicamente consistentes com
- * a evidencia observada (reversao exata de dano, cardinalidade de leech, homogeneidade
- * de critico). Nao infere setup -- consome o que unified-setup-inference.js ja decidiu.
- *
- * Exporta globalThis.UnifiedValidation (+ module.exports quando disponivel). Carregado
- * depois de unified-setup-inference.js e antes de unified-classification-engine.js.
- * unified-setup-inference.js chama de volta 3 funcoes daqui (validateElementalBlock,
- * validatePhysicalBlock, withGravSanBlockMode) via lookup tardio em root.UnifiedValidation
- * -- a prova de BM-pierce por evidencia cross-mob precisa rodar validacao de candidato
- * sob cada hipotese de perk pra pontuar qual bate melhor.
- */
 (function(root) {
   'use strict';
 
@@ -59,7 +43,6 @@
     leechSetupConfidence,
   } = root.UnifiedSetupInference;
 
-  // C2: os tres records com lifetime declarado (SessionSetup/ResolutionState/HitScope).
   const SessionContext = root.UnifiedSessionContext;
   function effectiveLifeLeech(hit, setup) {
     const base = setup && setup.lifeBase ? setup.lifeBase : 0;
@@ -80,20 +63,12 @@
     return normalizeName(hit.mob) === normalizeName(setup.voidsMob) ? base + (setup.voidsBonus || 0) : base;
   }
 
-  // D-010g/D-022b/D-006: com o nivel de Bounty Damage desconhecido, o dano exibido de um
-  // hit marcado carrega um multiplicador desconhecido e a base de leech e evidencia
-  // ausente — nem valida nem reprova N, e nunca cai no dano bruto.
   function bountyDamageBasisUnknown(hit, context) {
     if (!hit || !hit.bountyTalisman) return false;
     const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
     return !(damage && damage.confidence !== 'unknown' && damage.multiplier > 1);
   }
 
-  // D-010g emendado (teto de mana): com Bounty Damage desconhecido, o Bounty (>= +2,5% no
-  // nivel 0) so DIVIDE a base de leech, e o Bounty Life nao mexe na mana. A mana de um hit
-  // marcado tem entao um TETO por N, com o menor multiplicador admissivel. Mana acima do teto
-  // (fora da tolerancia de D-023) refuta N; abaixo dele o canal fica neutro — o teto so
-  // refuta, nunca aprova. So para hit com dano exibido inteiro (overkill continua abstendo).
   const BOUNTY_DAMAGE_MIN_MULTIPLIER = 1 + root.UnifiedFormulas.bountyTalismanBonusForLevel(0);
   function bountyUnknownManaCeilingRefutesN(hit, setup, n, block, context) {
     if (!bountyDamageBasisUnknown(hit, context) || hit.overkill || !(n >= 1)) return false;
@@ -109,8 +84,6 @@
     });
   }
 
-  // D-022b: com o nivel de Bounty Life desconhecido, o canal de VIDA de um hit marcado carrega
-  // um multiplicador desconhecido e se abstem; o canal de mana continua valendo.
   function bountyLifeLevelUnknown(hit, setup) {
     if (!hit || !hit.bountyTalisman) return false;
     return !(setup && setup.bountyTalismanLifeConfidence
@@ -131,8 +104,6 @@
     if (!setup || (!(setup.lifeBase > 0) && !(setup.manaBase > 0))) return { usable: false, ok: true, reason: 'leech_setup_unknown' };
 
     const officialFit = hitAcceptsLeechNAnyOfficialRate(hit, setup, n, block, context);
-    // Hard-gate de cardinalidade com taxa oficial, usando apenas o setup global de
-    // minor charm ja inferido.
     if (officialFit.usable) {
       return {
         usable: true,
@@ -169,8 +140,6 @@
       if (out.channels.life && out.channels.life.interval) iv = intersectInterval(iv, out.channels.life.interval);
       if (out.channels.mana && out.channels.mana.interval) iv = intersectInterval(iv, out.channels.mana.interval);
       if (!iv) {
-        // Se os dois canais não cruzam, mantemos canal existente como evidência fraca,
-        // mas marcamos a falha quando ambos existiam.
         const hadBoth = !!(out.channels.life && out.channels.mana);
         iv = (out.channels.life && out.channels.life.interval) || (out.channels.mana && out.channels.mana.interval) || null;
         if (hadBoth) out.channelIntersectionFailed = true;
@@ -186,12 +155,6 @@
     return out;
   }
 
-  // N-007/N-008 + M-025: uma ação nomeia no máximo um componente, logo no máximo um
-  // turno consolidado. O conjunto de ações já consumidas existia só para granada
-  // (`consolidatedGrenadeCasts`), porque a janela [c+2,c+4] cruza a fronteira de 2 s
-  // de forma óbvia; mas a janela ±1 s de spell (M-012/M-013) e a fronteira `Using` de
-  // runa (M-017/M-018a) cruzam essa fronteira do mesmo jeito, e sem o conjunto o
-  // turno seguinte reivindica a mesma ação. Cada varredura recomeça com todas livres.
   function resetConsolidatedActions(context) {
     if (!context) return;
     context.consolidatedGrenadeCasts = new Set();
@@ -199,8 +162,6 @@
     context.consolidatedRuneUses = new Set();
   }
 
-  // Registra as ações do vencedor. Ponto único: só o que foi consolidado num turno
-  // resolvido sai da oferta dos turnos seguintes.
   function registerConsolidatedActions(context, blocks) {
     if (!context) return;
     for (const b of blocks || []) {
@@ -228,11 +189,6 @@
       && r.profile.element !== 'unknown'
       && (r.profile.topology === 'single' || r.profile.topology === 'area')
       && !(consumedRunes && consumedRunes.has(r)));
-    // M-024/M-025: uma granada possui um único evento de impacto (um timestamp ou
-    // dois timestamps cronologicamente consecutivos comprovados) e o mesmo cast não
-    // pode explicar hits em dois turnos consolidados. Um cast cuja explosão já foi
-    // consolidada num turno anterior não é mais oferecido como ação de granada —
-    // senão a janela [c+2,c+4] semeia uma granada fantasma no segundo turno.
     const consumed = context && context.consolidatedGrenadeCasts;
     const preassigned = context && context.preassignedGrenadeCasts;
     const grenadeCasts = facts.local.grenadeCasts.filter(c => {
@@ -271,51 +227,28 @@
     return out;
   }
 
-  // Busca guiada por sinal (só-desempenho — openspec/changes/optimize-rp-pack-turn-resolution).
-  // Em vez de validar TODA posição de corte (segmentations = C(n-1,k-1); um turno RP-pack
-  // de 38 hits gera 666 cortes por shape k=3), propõe só as posições perto de uma ruptura
-  // detectável em 5 sinais deriváveis dos hits, ANTES do validateCandidate caro. A busca
-  // guiada nunca decide sozinha: se um shape não produzir nenhum candidato válido com os
-  // cortes propostos, resolveTurn reescala pra enumeração completa daquele shape (rede de
-  // segurança D3 do design). Cobertura validada: 0 falso-negativo em ~250 pares turno/shape
-  // dos fixtures `server log rp` e `darklight rp`.
-  const GUIDED_MIN_HITS = 6;          // abaixo disso segmentations já é barato; busca guiada nem roda
-  const GUIDED_MAG_TOLERANCE = 0.15;  // ruptura de magnitude mesmo-mob: >15% de variação
-  const GUIDED_LEECH_TOLERANCE = 0.25;// ruptura da razão (vida+mana)/dano entre vizinhos
-  const GUIDED_DETERMINISM_TOLERANCE = 0.01; // par mesmo-mob "idêntico" (holy determinístico)
-  const GUIDED_SLACK = 1;             // folga ±1 em volta de cada posição sinalizada
+  const GUIDED_MIN_HITS = 6;
+  const GUIDED_MAG_TOLERANCE = 0.15;
+  const GUIDED_LEECH_TOLERANCE = 0.25;
+  const GUIDED_DETERMINISM_TOLERANCE = 0.01;
+  const GUIDED_SLACK = 1;
 
   function componentCritState(h) {
     return !!(h && (h.onslaught || (h.realCrit && !h.lowBlow)));
   }
 
   function guidedCritStateOf(h) {
-    if (h.overkill) return 'overkill'; // dano truncado — não comparável
+    if (h.overkill) return 'overkill';
     return (componentCritState(h) ? 'c' : 'n') + (h.onslaught ? 'O' : '');
   }
 
   function guidedLeechRatioOf(h) {
-    if (h.overkill) return null; // leech sobre dano truncado não é confiável
+    if (h.overkill) return null;
     const total = (+h.lifeLeech || 0) + (+h.manaLeech || 0);
     if (!(h.dmg > 0) || !(total > 0)) return null;
     return total / h.dmg;
   }
 
-  // Compara dois hits no espaço do DANO ORIGINAL revertido (D-010a), não no dano bruto.
-  // Retorna `true` = quebra (originais disjuntos em todo eixo elemental comparável),
-  // `false` = compatível (algum eixo intersecta), `null` = não comparável (D-006:
-  // evidência ausente dos dois lados no mesmo eixo).
-  //
-  // Por que revertido e por que CROSS-MOB: a reversão normaliza mitigação, resistência
-  // do mob, Expose Weakness, prey e crítico — então hits de mobs DIFERENTES do mesmo
-  // componente colapsam no mesmo original, e a comparação passa a ser válida entre
-  // vizinhos de array (o dano bruto só permitia comparar dentro do mesmo mob). Prova:
-  // `bakra` 19:49:57 — roaming dread 889, cyclursus 1139 e crypt mage 886 revertem
-  // todos para holy ~831 (granada), enquanto dread 687, cyclursus 880 e crypt mage 685
-  // revertem para holy ~642 (Divine Caldera); no dano bruto esses dois blocos são
-  // indistinguíveis de ruído de armadura, no espaço revertido a fronteira é exata.
-  // Isto é geração de CANDIDATO, não decisão: validateCandidate continua sendo o árbitro
-  // e as duas redes de segurança de resolveTurn continuam valendo.
   function guidedRevertedBreak(a, b) {
     const ea = a && a.evidence && a.evidence.elemental;
     const eb = b && b.evidence && b.evidence.elemental;
@@ -332,31 +265,18 @@
     return sawAxis ? true : null;
   }
 
-  // Retorna as posições de corte candidatas (1..n-1, ordenadas) para o turno, ou null
-  // quando o turno é pequeno demais pra busca guiada valer a pena (usa segmentations
-  // direto). As posições independem de k — resolveTurn combina (k-1) delas por shape.
   function guidedCutPositions(hits, actions) {
     const n = hits.length;
     if (n < GUIDED_MIN_HITS) return null;
     const positions = new Set();
     const mark = pos => { if (pos >= 1 && pos <= n - 1) positions.add(pos); };
 
-    // Sinais 1 (magnitude mesmo-mob), 2 (estado de crit) e 3 (razão de leech).
-    // Magnitude compara cada hit ao ANTERIOR DO MESMO MOB: dano físico varia por
-    // armadura/mitigação entre mobs mesmo dentro do mesmo componente — comparar
-    // vizinhos de array cegamente marcaria toda troca de mob como ruptura (ruído).
-    // Crit e leech comparam vizinhos de array: crit rola uniforme por ataque entre
-    // os alvos da AoE, e a taxa de leech é a mesma entre mobs do mesmo componente.
     const lastSeenByMob = new Map();
     for (let i = 0; i < n; i++) {
       const cur = hits[i];
       const mob = normalizeName(cur.mob);
       const prevSameMob = lastSeenByMob.get(mob);
       if (i >= 1) {
-        // Sinal 1 no espaço revertido (cross-mob) quando há evidência; senão, fallback
-        // para a comparação de magnitude por dano bruto DENTRO do mesmo mob
-        // (comportamento anterior, preservado para mob sem mods conhecidos — D-006:
-        // boss e mobs fora da tabela do regime da sessão).
         const prevAny = hits[i - 1];
         const revBreak = (!prevAny.overkill && !cur.overkill) ? guidedRevertedBreak(prevAny, cur) : null;
         if (revBreak === true) mark(i);
@@ -376,9 +296,6 @@
       lastSeenByMob.set(mob, cur);
     }
 
-    // Sinal 4 (timing de ação concreta): um cast/Using só explica hits DEPOIS dele na
-    // ordem do log (seq) — marca a posição onde os hits cruzam o seq de cada ação.
-    // Resolve empates exatos dos sinais 1-3 (dois componentes com dano/leech iguais).
     const casts = []
       .concat(actions && actions.spellCasts || [], actions && actions.runeUses || [], actions && actions.grenadeCasts || []);
     for (const cast of casts) {
@@ -389,24 +306,10 @@
       }
     }
 
-    // Sinal 5 (início de trecho determinístico mesmo-mob): AA físico varia por mob
-    // (rolagem de armadura); spell/runa/granada holy é determinístico (mesmo dano pro
-    // mesmo mob+estado). Um par consecutivo do MESMO mob com dano ~idêntico marca a
-    // fronteira no índice do hit ANTERIOR (ele já pertence ao trecho determinístico,
-    // confirmado retroativamente pela repetição). Dispara em TODA repetição, não só na
-    // primeira: o motor aceita várias posições de corte empatadas dentro do mesmo
-    // trecho determinístico (ex.: `server log rp` 19:49:57, cortes 12..17 todos
-    // válidos), e disparar só uma vez perde exatamente essas posições.
-    // Com evidência revertida disponível, este sinal é REDUNDANTE: a fronteira de um
-    // trecho determinístico é exatamente onde o nível revertido quebra, e o sinal 1
-    // (acima) já marca essa posição — enquanto o critério por dano bruto precisava
-    // disparar em TODA repetição do trecho (inundando o interior do bloco) porque não
-    // enxergava onde o trecho começava. Sem evidência comparável (D-006), o critério
-    // antigo continua sendo a única pista e é preservado.
     const lastByMobDet = new Map();
     for (let i = 0; i < n; i++) {
       const cur = hits[i];
-      if (cur.overkill) continue; // overkill não conta como par nem quebra o trecho
+      if (cur.overkill) continue;
       const mob = normalizeName(cur.mob);
       const prev = lastByMobDet.get(mob);
       if (prev && guidedRevertedBreak(prev.hit, cur) === null) {
@@ -416,29 +319,15 @@
       lastByMobDet.set(mob, { idx: i, dmg: cur.dmg, overkill: cur.overkill, hit: cur });
     }
 
-    // Overkill deixa a posição sem NENHUM sinal confiável (dano truncado exclui o hit
-    // das comparações de magnitude/leech/determinismo). Posições adjacentes a um hit
-    // overkill viram candidatas por padrão — não é "há fronteira aqui", é "não sabemos
-    // se há, então não descartamos" (ex.: `server log rp` 19:49:23, a fronteira real
-    // AA→spell é um hit overkill invisível pros sinais 1-3).
     for (let i = 0; i < n; i++) {
       if (!hits[i].overkill) continue;
       mark(i);
       mark(i + 1);
     }
 
-    // Posições de borda são mecanicamente especiais no domínio e ficam SEMPRE
-    // candidatas: corte em 1 = prefixo AA de exatamente 1 hit antes da AoE (regra
-    // posicional do AA — ex.: bakra S4 33550, AA 631 indistinguível da Caldera
-    // 626-739 com EW por magnitude/leech/crit, e o vencedor real é a=1 por desempate
-    // lexicográfico de cutKey); corte em n-1 = spell/runa single-target como último
-    // hit (ordem determinística AA→spell, M-006/M-033 — ex.: bakra S4 33734, Strong
-    // Ethereal Spear engolido pelo all-arrow sem esta posição).
     mark(1);
     mark(n - 1);
 
-    // Folga ±GUIDED_SLACK em volta de cada posição sinalizada (fronteiras same-second
-    // podem cair um hit antes/depois da ruptura visível).
     const withSlack = new Set();
     for (const p of positions) {
       for (let d = -GUIDED_SLACK; d <= GUIDED_SLACK; d++) {
@@ -449,10 +338,6 @@
     return [...withSlack].sort((a, b) => a - b);
   }
 
-  // Combina (k-1) posições candidatas em cortes completos (terminados em n), na MESMA
-  // ordem lexicográfica de segmentations — compareValidated tem desempate total
-  // (shapeKey/cutKey), então a ordem não muda o vencedor, mas manter a ordem torna a
-  // equivalência com o caminho completo trivial de auditar.
   function cutsFromPositions(positions, n, k) {
     if (k <= 1) return [[n]];
     const need = k - 1;
@@ -475,18 +360,6 @@
     return { shape, cuts, components };
   }
 
-  // Gate cirúrgico do k=3 (só-desempenho, comportamentalmente neutro): num pack RP
-  // a granada faz parte da rotação, então a janela [c+2,c+4] (≈2 turnos por cast)
-  // cobre a maioria dos turnos e habilita as formas de 3 componentes em TODO turno
-  // que roça uma janela. Enumerar
-  // C(n-1,2) cortes de granada e validar cada um (reversão holy + leech) é o grosso
-  // do custo. Este pré-filtro descarta, antes do validateCandidate caro, os cortes
-  // cujo bloco de granada NÃO é uma explosão válida (M-023/M-024): sem cast, fora de
-  // [cast+2,cast+4], ou fora da forma temporal permitida por M-024. Esses cortes são
-  // EXATAMENTE os que validateCandidate já rejeita (grenade_without_cast,
-  // grenade_outside_impact_window, grenade_multiple_impact_timestamps, L2554/2558/2559)
-  // — nunca entram em `candidates`, logo não alteram best/second/ambiguous. A escolha
-  // da ação usa o MESMO chooseActionForComponent do validador, garantindo equivalência.
   function grenadeCandidateWindowInvalid(candidate, actions, context) {
     for (const block of candidate.components) {
       if (block.comp !== 'grenade') continue;
@@ -501,10 +374,6 @@
         const setup = context && context.leechSetup;
         if (!setup || (!(setup.lifeBase > 0) && !(setup.manaBase > 0))) return true;
       }
-      // Poda comportamentalmente neutra: validateCandidate aplica exatamente a
-      // mesma homogeneidade de crit-state antes de aceitar o bloco. Antecipá-la
-      // evita pagar reversão elemental/leech para rollovers que já são
-      // contraditórios por S-008, sem criar um validador concorrente.
       if (!validateCritHomogeneity(block).ok) return true;
     }
     return false;
@@ -512,13 +381,6 @@
 
   function chooseActionForComponent(comp, hits, actions) {
     if (comp === 'spell') {
-      // M-016e: um estágio atrasado consolidado carrega o ts do cast originário
-      // (multiStageCastTs) mesmo depois de mover hits para o turno de origem. A
-      // heurística de "cast mais próximo do centro do bloco" quebra quando o
-      // bloco atravessa turno e um cast concreto diferente e legítimo (ex.:
-      // Greater Flurry of Blows em :58) fica geometricamente mais perto do
-      // centro deslocado do que o cast originário -- preferir o cast originário
-      // quando todos os hits do componente concordam nele.
       const stageCastTs = sortedUnique(hits.map(h => h.multiStageCastTs).filter(ts => ts != null));
       if (stageCastTs.length === 1) {
         const originCast = actions.spellCasts.find(a => a.ts === stageCastTs[0]);
@@ -535,21 +397,12 @@
       const main = (hits || []).filter(isMainHit);
       const firstSeq = main.length ? Math.min.apply(null, main.map(h => h.seq || 0)) : null;
       const firstTs = main.length ? Math.min.apply(null, main.map(h => h.ts || 0)) : null;
-      // M-017/M-018a: a linha "Using one of ... runes" é uma fronteira de
-      // execução. Para um componente de runa com hits visíveis, preferimos a
-      // tentativa de runa imediatamente anterior ao primeiro hit do componente
-      // (mesmo timestamp via seq), não a mais próxima pelo centro do bloco. Isso
-      // impede AA anterior ao Using de ser absorvido como R.
       const beforeFirst = firstSeq == null ? [] : actions.runeUses.filter(r => (r.seq || 0) < firstSeq);
       if (beforeFirst.length) {
         beforeFirst.sort((a, b) => (firstSeq - (a.seq || 0)) - (firstSeq - (b.seq || 0)) || Math.abs((a.ts || firstTs) - firstTs) - Math.abs((b.ts || firstTs) - firstTs));
         return beforeFirst[0] || null;
       }
       const centerTs = Math.round(mean((hits || []).map(h => h.ts)));
-      // Desempate igual ao do ramo de spell acima: a mesma distância ao centro
-      // resolve para a ação ANTERIOR. Preferir a posterior era uma inconsistência
-      // interna deste ramo — nenhuma regra a sustenta, e é ela que faz um turno
-      // reivindicar a runa do turno seguinte quando as duas empatam (N-008).
       const sorted = actions.runeUses.slice()
         .sort((a, b) => Math.abs(a.ts - centerTs) - Math.abs(b.ts - centerTs) || a.ts - b.ts);
       return sorted[0] || null;
@@ -590,9 +443,6 @@
       };
     }
 
-    // Se houver outra tentativa de runa depois da ação escolhida e antes de
-    // algum hit do componente, o componente atravessou uma nova fronteira de
-    // execução e deve ser reparticionado.
     const lastSeq = Math.max.apply(null, main.map(h => h.seq || 0));
     const crossing = (actions && actions.runeUses || []).filter(r => (r.seq || 0) > (action.seq || 0) && (r.seq || 0) < lastSeq);
     if (crossing.length) {
@@ -609,13 +459,6 @@
 
 
   function validateCritHomogeneity(block) {
-    // D-007/S-008: o FLAG de crit é observável mesmo em hit overkill (só o DANO é
-    // truncado), então overkill participa do check de crit-state. Hits virtuais
-    // (realCrit sempre false, sem linha real) e dodge de Hazard (zeroDamageDodge —
-    // linha "dodged your attack. (Hazard)") ficam de fora: um dodge nunca rola crit,
-    // então seu `realCrit: false` não é informativo nem contradiz um bloco
-    // uniformemente crítico — mesma exclusão que validateElementalBlock e
-    // sameMobStateExactnessForHits já aplicam a esse tipo de hit (D-011/glossário).
     const clean = block.hits.filter(h => !h.virtual && !h.zeroDamageDodge);
     if (clean.length < 2) return { ok: true };
     const first = componentCritState(clean[0]);
@@ -623,46 +466,16 @@
     return mixed ? { ok: false, rule: 'D-007/S-008', reason: 'mixed_crit_state' } : { ok: true };
   }
 
-  // ------------------------------------------------------------------ M-039 (omega)
-  //
-  // Omega e um SEGUNDO original candidato por hit (D1), nao um estado livre: por-hit ele
-  // e binario, e a escolha entre os dois candidatos NAO e livre — ela e derivada do nivel
-  // do proprio bloco, do mesmo jeito que os niveis de spell e granada ja sao derivados dos
-  // hits. Por isso omega NAO entra em `elementalStateKey`: la ele DESLIGARIA o gate de
-  // exatidao same-mob (hits com e sem omega deixariam de formar grupo), em vez de modelar
-  // a mecanica.
-  //
-  // Em toda sessao sem omega detectado nada disto roda e o resultado e bit a bit o de
-  // antes desta regra.
   const EMPTY_OMEGA_SET = Object.freeze(new Set());
 
   function omegaSessionActive(context) {
     return !!(context && context.omegaSetup && context.omegaSetup.active);
   }
 
-  // Instala a atribuicao SOB TESTE (escopo + marcados) enquanto `fn` roda. `postMultiplier`
-  // e `leechDamageBasis` leem dai; fora do escopo continuam lendo `hit.omegaActive`.
   function withOmegaAssignment(context, scope, marked, fn) {
     return SessionContext.withHitScopeField(context, '_omegaAssignment', { scope, marked }, fn);
   }
 
-  // Busca a atribuicao pelo NIVEL do bloco, em O(n x niveis) — sem explosao combinatoria,
-  // porque omega tem valor unico e conhecido. Para cada nivel candidato `o`, cada hit e
-  // resolvido individualmente: se o candidato SEM omega alcanca `o`, o hit fica sem omega
-  // (minimalidade); so quando nao alcanca e o candidato COM omega alcanca e que ele e
-  // marcado. Um nivel em que algum hit nao fecha de nenhum dos dois jeitos e descartado.
-  //
-  // `candidatesOf(hit, marked)` devolve o conjunto/intervalo de originais do hit sob a
-  // hipotese; `reaches(candidates, o)` diz se aquele nivel e alcancavel.
-  //
-  // `hullOf(candidates)` (opcional) devolve `[lo, hi]` tal que `reaches(candidates, o)` e
-  // falso para todo `o` fora dele. So desempenho: um nivel fora do envelope de ALGUMA
-  // linha falha naquela linha de qualquer jeito, entao pular esse nivel nao muda `found`.
-  //
-  // `allowUnmarked` (M-016d/M-039): quando a busca roda sobre UM estagio de um bloco
-  // multiestagio, um estagio que ja tem nivel sem omega fica com a atribuicao minima dele
-  // (zero marcados) — ela nao e descartada, porque e outro estagio do bloco que precisa de
-  // omega.
   function findOmegaAssignmentByLevel(hits, candidatesOf, reaches, levelsOf, hullOf, allowUnmarked) {
     const rows = [];
     for (const h of hits) {
@@ -701,8 +514,6 @@
         if (r.yes && reaches(r.yes, o)) { marked.add(r.hit); continue; }
         ok = false; break;
       }
-      // Atribuicao de zero marcados nao acrescenta nada: o caminho sem omega ja rodou e
-      // falhou antes de chegar aqui.
       if (ok && (marked.size || allowUnmarked)) found.push(marked);
     }
     if (!found.length) return null;
@@ -710,20 +521,13 @@
     const minimal = found.filter(m => m.size === min);
     const key = m => [...m].map(h => h.seq).sort((a, b) => a - b).join(',');
     const first = key(minimal[0]);
-    // `candidates`: toda atribuicao distinta que algum nivel deriva (M-039b/M-039c: a
-    // coerencia blast/eco escolhe entre elas, sempre pela minima).
     const byKey = new Map();
     for (const m of found) if (!byKey.has(key(m))) byKey.set(key(m), m);
     return { marked: minimal[0], tied: minimal.some(m => key(m) !== first), candidates: [...byKey.values()] };
   }
 
-  // D-010/S-004: a tolerancia de intersecao do bloco elemental. Existe so para o residuo
-  // discreto (arredondamento de mitigacao/prey/mods pos-cutoff) entre mobs ou entre estados;
-  // dentro do mesmo (mob, estado) a comparacao e exata (S-004a). Runa com `Using` explicito
-  // ganha um pouco mais de folga porque a linha de execucao e sinal primario (M-017/M-018a).
   function elementalBlockTolerance(block, context) {
     if (context && context.__bmExactProbe) return 0;
-    // D-010j: na passada final, bloco com hit crítico não tem folga entre mobs.
     if (block && block.hits && block.hits.some(h => h.realCrit) && context && context.critSetup && context.critSetup.source === 'bucket_two_pass') return 0;
     if (block && block.hits && !block.hits.some(h => h.realCrit)) return 0;
     return (block && block.comp === 'rune' && block.action) ? 4 : 2;
@@ -732,19 +536,9 @@
   function validatePhysicalBlock(block, context) {
     const base = validatePhysicalBlockUnderAssignment(block, context);
     if (base.ok || !omegaSessionActive(context)) return base;
-    // D3: no eixo fisico omega e ULTIMO RECURSO e MINIMO. O passo de 6% e da mesma ordem
-    // de grandeza da variacao legitima de armor (a largura da banda de `O` de um hit e
-    // metade do armor: 60 para roaming dread, contra ~30 de deslocamento de omega), entao
-    // admitir os dois candidatos por hit sem restricao faria a intersecao quase sempre
-    // fechar e esvaziaria `physical_intersection_empty` como discriminador. Por isso:
-    // avaliar SEM omega primeiro (acima), so na falha procurar a atribuicao com o MENOR
-    // numero de hits marcados, e manter a rejeicao quando duas atribuicoes minimas
-    // distintas fecham (D-006 — a evidencia fisica sozinha nao separa as duas).
     if (base.reason !== 'physical_intersection_empty') return base;
     const hits = block.hits.filter(h => !h.overkill && !h.zeroDamageDodge);
     if (hits.length < 2) return base;
-    // Os candidatos por hit so dependem do contexto, que e o mesmo nas duas tolerancias
-    // (o `retry` restaura o escopo ao sair): calculados uma vez.
     const intervalsByHit = new Map();
     const intervalOf = (hit, marked) => {
       let pair = intervalsByHit.get(hit);
@@ -787,11 +581,6 @@
         if (!ev.interval) return { ok: false, rule: 'D-004/S-007', reason: 'physical_no_candidate', known, unknown };
         intervals.push(ev.interval); known++;
       }
-      // Tenta exato primeiro (tolerance 0 — mesmo comportamento terminal/
-      // sticky de sempre); só recorre à tolerância cross-hit
-      // (PHYSICAL_INTERSECTION_TOLERANCE) se a interseção exata colapsar.
-      // Isso preserva rastreabilidade (physicalToleranceUsed) sem mudar o
-      // formato consumido por tools/diag-unified-turn.mjs.
       let inter = intersectIntervals(intervals, 0);
       let toleranceUsed = 0;
       if (intervals.length && !inter) {
@@ -803,16 +592,6 @@
     });
   }
 
-  // `intersectIntervalTol(a, b, tolerance)` trata `a` ausente (`null`) como
-  // "sem restrição ainda" — correto na primeira iteração, mas ambíguo com "a
-  // interseção já colapsou". Sem o flag `started`, um colapso real no meio da
-  // lista seria "revivido" pelo próximo intervalo (que veria o acumulador
-  // `null` e o aceitaria livremente), mascarando hits fisicamente
-  // incompatíveis em vez de reprovar o bloco inteiro (S-004/S-005). Vazio é
-  // terminal: retorna assim que a interseção colapsa, sem esperar o resto da
-  // lista. `tolerance` é aplicada par a par (não expande cada intervalo
-  // individualmente antes da cadeia), para não acumular folga extra em
-  // blocos de 3+ hits.
   function intersectIntervals(intervals, tolerance) {
     let out = null;
     let started = false;
@@ -936,8 +715,6 @@
       const as = a.cluster ? a.cluster.span : (a.intersection && a.intersection.length ? 0 : Infinity);
       const bs = b.cluster ? b.cluster.span : (b.intersection && b.intersection.length ? 0 : Infinity);
       if (as !== bs) return as - bs;
-      // Prefer the highest global level if it is the only way to keep a tight cluster;
-      // this matches the observed 2497 darklight matter Terra Burst bonus case.
       return (b.level || 0) - (a.level || 0);
     });
     const best = sorted[0];
@@ -961,12 +738,6 @@
         };
       });
 
-      // Overkill hits are excluded from the level inference above (their shown damage is
-      // truncated by the target's remaining HP, not a real computed step), but they still
-      // need a tier assignment for the rotation table. Re-test the off/on hypotheses at the
-      // block's already-chosen level: if only one hypothesis yields a valid reversal for the
-      // truncated value, that resolves the tier; otherwise leave it unresolved (null) rather
-      // than invent confidence the data doesn't support (D2/M-TERRA-BURST-BONUS).
       for (const h of (block.hits || []).filter(h => h.overkill)) {
         const off = elementalOriginalCandidates(h, element, context, { terraBurstBonusMultiplier: 1 });
         const on = elementalOriginalCandidates(h, element, context, { terraBurstBonusMultiplier: best.level });
@@ -1029,23 +800,10 @@
     };
   }
 
-  // S-004a/D-010a: hits do MESMO mob no MESMO estado de modificadores (EW, prey,
-  // amplification, crit-flags) tem inversao exata -- mesmo componente => mesmo dano
-  // final. `perHit` e uma lista de { hit, originals } (ja filtrada por !overkill, com
-  // originals conhecidos). Extraido de validateElementalBlock para reuso: o gate de
-  // evidencia positiva mage/druid (H-005c) precisa do MESMO teste aplicado a um bloco
-  // fundido hipotetico (AA + spell juntos) antes de decidir se separa o primeiro hit,
-  // nao so ao bloco ja escolhido.
-  // S-004c: a folga cross-state de omega esta ARMADA so na passada de ultimo recurso
-  // (`context._omegaCrossStateTolerance`, ver resolveTurn) e so em sessao com omega. Fora
-  // disso nem a marca por hit e calculada — em todo fixture sem omega este caminho e inerte,
-  // inclusive em custo.
   function omegaCrossStateArmed(context) {
     return !!(context && context._omegaCrossStateTolerance && omegaSessionActive(context));
   }
 
-  // A folga vale se e so se o grupo MISTURA atribuicoes de omega. Grupo de mesma atribuicao
-  // (todos marcados ou nenhum marcado) continua exato, tolerancia 0.
   function omegaCrossStateToleranceFor(group, context) {
     const first = group[0].omegaAssigned;
     return group.some(x => x.omegaAssigned !== first) ? context._omegaCrossStateTolerance : 0;
@@ -1055,16 +813,6 @@
     const armed = omegaCrossStateArmed(context);
     const stateGroups = new Map();
     for (const ph of perHit) {
-      // M-016d/M-016e: uma spell multiestagio produz, do MESMO cast e no MESMO mob,
-      // hits de potencia diferente (blast integral + estagio atrasado a 1/2, 3/8 ou
-      // 5/8). Comparar cross-estagio quebraria a exatidao same-mob por construcao, o
-      // que e o oposto do que S-004a quer dizer -- o estagio faz parte do "estado" do
-      // hit, tanto quanto EW/prey/crit. Agrupar por (estado, estagio) mantem a
-      // comparacao exata DENTRO de cada estagio e nao inventa contradicao entre eles.
-      // Caso-prova: `death echo` 11:06:08 e 11:06:20 (gabarito 35/37, normativos).
-      // S-004c: omega NAO entra na chave — separar em grupos DESLIGARIA a comparacao entre
-      // hits com e sem omega. Ele entra como marca, para que so o par misto ganhe folga e o
-      // par de mesma atribuicao continue exato.
       if (armed) ph.omegaAssigned = !!omegaActiveForHit(ph.hit, context);
       const key = elementalStateKey(ph.hit) + '|' + (ph.hit.multiStageStage || '');
       if (!stateGroups.has(key)) stateGroups.set(key, []);
@@ -1092,10 +840,6 @@
     return { violated: false };
   }
 
-  // Recomputa originais elementais para um conjunto de hits (sem depender de um bloco
-  // ja validado) e roda `sameMobStateExactnessViolation` sobre eles. Usado pelo gate de
-  // evidencia positiva mage/druid (H-005c) para testar o bloco FUNDIDO (AA + spell)
-  // contra o SUFIXO (so spell) sem reimplementar a reconstrucao de original.
   function sameMobStateExactnessForHits(hits, element, context) {
     if (!element || element === 'unknown') return { known: 0, violated: false };
     const perHit = [];
@@ -1114,16 +858,6 @@
     return Object.assign({ known: perHit.length }, sameMobStateExactnessViolation(perHit, context));
   }
 
-  // H-005c: evidencia positiva de AA mage/druid quando o bloco FUNDIDO (AA + spell)
-  // viola a exatidao same-mob/same-estado (S-004a) mas o SUFIXO (so spell, sem o
-  // primeiro hit) passa a mesma checagem -- ou seja, separar o primeiro hit resolve a
-  // quebra. So se aplica a acoes elementais concretas (nao fisicas); sem elemento
-  // conhecido nao ha evidencia (nem positiva nem negativa) por este caminho.
-  // M-035: beams de sorcerer (Energy Beam, Great Energy Beam, Great Death Beam)
-  // tem sub-linhas central/side. A Beam Mastery tem TRES stages, e cada um fixa ao
-  // mesmo tempo a fracao lateral e o bonus por alvo — os dois sao o mesmo eixo, nao
-  // constantes independentes. Combinar a fracao de um stage com o bonus de outro
-  // descreve um personagem que nao existe.
   const BEAM_ACTION_WORDS = new Set(['exevo vis lux', 'exevo gran vis lux', 'exevo max mort']);
   const BEAM_EFFECTIVE_ELEMENTS = ['death', 'energy', 'fire'];
   const BEAM_MASTERY_STAGES = [
@@ -1139,15 +873,6 @@
     return 1 + (+rate || 0) * Math.min(3, Math.max(0, +hitCount || 0));
   }
 
-  // M-035: as duas leituras de COMO o bonus por alvo e contado, ambas admissiveis por
-  // stage enquanto a ambiguidade nao for resolvida por evidencia nova.
-  //   - 'central': a tooltip diz "for each target hit by the central beam", ou seja o
-  //     bonus incide igual nas duas sub-linhas e CANCELA na razao, que fica sendo a
-  //     propria fracao do stage. Testemunha: `dlc ms`, dezenas de casts em 0,700 exato
-  //     com contagens diferentes nas duas sub-linhas.
-  //   - 'subline': cada sub-linha conta os proprios alvos (cap 3). Testemunha: `kim`
-  //     `16:12:55`, dois hits no mesmo mob e mesmo estado (2011 e 1580 => 0,7857) sem
-  //     liberdade de particao, contra 0,7860 previsto por 0,70 x 1,28/1,14.
   function beamStageFractions(stage, sideCount, centralCount) {
     const cancelling = stage.sideFraction;
     const perSubline = stage.sideFraction
@@ -1164,23 +889,10 @@
     return (vals[0] + vals[vals.length - 1]) / 2;
   }
 
-  // M-035a: a menor fracao side/central que a mecanica declarada consegue produzir,
-  // minimizada sobre TODOS os stages — o lateral sem bonus contra o central saturado em
-  // 3 alvos, no stage de menor fracao. Constante DERIVADA da tabela de stages, nao um
-  // limiar novo: 0,25 / 1,30 ~= 0,192. O valor antigo (~0,493) era o minimo do stage 3
-  // tratado como se fosse o minimo da mecanica inteira.
   const BEAM_MIN_SUBLINE_FRACTION = Math.min(...BEAM_MASTERY_STAGES.map(
     st => st.sideFraction / beamMasteryMultiplier(3, st.targetRate)
   ));
 
-  // S-004a/M-035/H-005c: a isencao de beam da exatidao same-mob existe porque central e
-  // side sao dois niveis declarados no MESMO mob. Ela so vale quando a divergencia
-  // observada cabe na mecanica: uma razao muito abaixo de `BEAM_MIN_SUBLINE_FRACTION`
-  // nao e sub-linha nenhuma, e isentar ali apaga evidencia positiva de AA. Caso-prova:
-  // `Mrowdy 2`/`ms boss` `17:16:37` — `roaming dread` com 112 e 2448 no mesmo estado
-  // (razao 0,046) enquanto o AA da sessao nesse mob tem mediana 124 em 1020 hits; a
-  // sub-linha exigiria ~1714. Contra-exemplo que continua isento: `kim` `16:13:26`,
-  // `stalking stalk` 1155/1650 = 0,700 exato.
   function beamSublineExplainsSameMobSpread(hits, element, context) {
     const groups = new Map();
     for (const h of hits || []) {
@@ -1207,29 +919,14 @@
     if (!hits || !hits.length) return false;
     const res = validateLeechBlockOfficialRates({ comp: 'spell', hits, action }, context);
     if (!res.usable || res.ok) return true;
-    // M-035 (leech esparso da sub-linha): a sub-linha e bloco de spell concreta deterministica,
-    // e vale a mesma regra de `shouldOverrideSparseLeechForConcreteDeterministicSpell` — ao
-    // menos uma confirmacao e nenhuma contradicao. Sem ela, 1 confirmacao reprovava e 0 passava.
     return hasSparseLeechConfirmationWithoutContradiction(res);
   }
 
-  // D-007/D-008a: estado de critico de um hit de beam (critico, Low Blow, Savage Blow,
-  // Onslaught). Nivel de original so e comparavel dentro do mesmo estado: entre estados a
-  // reversao depende do multiplicador de critico inferido, e Savage Blow nem tem normalizacao.
   function beamCritStateKey(h) {
     return (h.realCrit ? 1 : 0) + '|' + (h.lowBlow ? 1 : 0) + '|' +
       (h.savageBlow ? 1 : 0) + '|' + (h.onslaught ? 1 : 0);
   }
 
-  // M-035 + M-043: ordem em que o validador testa o elemento do beam. Com a estancia do cast
-  // conhecida, a da maquina de conversao (`converted` -> [estancia, nativo]; `arm`/`rearm` ->
-  // [estancia]; `native`/`unknown` -> [nativo, estancia]), o 2o so como ultimo recurso. Sessao
-  // anterior a 16/Jun/2026 (`not_applicable`): so o nativo. Estancia desconhecida: busca livre
-  // nos tres, com o spread primeiro. Contexto montado a mao, sem setup de estancia: a busca de
-  // antes (menor desvio da fracao primeiro).
-  //   mode 'ordered': um elemento por vez, na ordem, parando no primeiro que fecha;
-  //   mode 'spread':  os tres, o de menor spread vence e so ele decide o rotulo;
-  //   mode 'legacy':  os tres, o de menor desvio vence, rotulo pela uniao dos elementos.
   function beamElementPlan(action, context) {
     const candidates = sorcererSpellElementCandidates(action, context);
     if (candidates) return { order: candidates, mode: 'ordered' };
@@ -1240,25 +937,16 @@
     return { order: BEAM_EFFECTIVE_ELEMENTS, mode: 'spread' };
   }
 
-  // Originais, no elemento, de um hit se ele tivesse causado `dmg` sem truncamento: e assim que o
-  // dano real reconstruido pelo leech, ou o piso, vira um nivel comparavel ao das ancoras.
   function beamOriginalsAtDamage(hit, dmg, element, context) {
     const ev = elementalOriginalCandidates(Object.assign({}, hit, { dmg, overkill: false }), element, context);
     return ev && ev.known && ev.originals && ev.originals.length ? ev.originals : null;
   }
 
-  // Prey, Bounty, grav san e Protector inflam (ou reduzem) o dano exibido sem mexer no leech;
-  // o leech mede o dano ANTES deles, e esta escala o leva de volta ao dano exibido.
   function leechBasisToShownScale(hit, context) {
     const basis = leechDamageBasis(Object.assign({}, hit, { dmg: 1000 }), context);
     return basis > 0 ? 1000 / basis : 1;
   }
 
-  // M-035b: o que o leech absoluto de um overkill de beam pode provar (D-019/D-025). Por canal
-  // com leech, `reserveNeverFilled` diz se TODO hit principal seguinte do golpe ainda ganhou
-  // aquele recurso, sem nenhuma perda dele no server log no meio: se a reserva tivesse
-  // enchido com o overkill, o hit seguinte nao ganharia nada. A outra prova (vida e mana
-  // reconstroem o mesmo dano real) depende de N e sai de beamOverkillOriginalRange.
   function beamOverkillLeechEvidence(hit, hits, context) {
     const setup = context && context.leechSetup;
     if (!setup || !hit || !hit.overkill || hit.virtual || hit.zeroDamageDodge) return null;
@@ -1280,8 +968,6 @@
     };
   }
 
-  // D-024/D-025: faixa de dano real, em dano exibido, que o leech observado de um canal admite
-  // com N, pela conta exata (sem folga) e todas as taxas oficiais candidatas do hit.
   function beamLeechRealDamageRange(hit, channel, observed, n, block, context) {
     const rates = leechEffectiveRateCandidates(context.leechSetup, channel, block, hit, context);
     if (!rates.length) return null;
@@ -1299,9 +985,6 @@
     return [low * scale, high * scale];
   }
 
-  // M-035b: intervalo de ORIGINAL, no elemento do beam, do dano real PROVADO de um overkill
-  // com N. Prova: vida e mana concordam (caps independentes) ou, num canal, a reserva nunca
-  // encheu. Sem prova, `null`: o leech so da piso (beamOverkillFloorOriginal).
   function beamOverkillOriginalRange(hit, evidence, n, element, block, context, memo) {
     const key = 'range|' + hit.seq + '|' + n + '|' + element;
     if (memo.has(key)) return memo.get(key);
@@ -1327,11 +1010,6 @@
     return out;
   }
 
-  // M-035b (piso): o dano exibido de um overkill e o dano que o leech observado implica, com a
-  // MAIOR taxa admissivel, so podem SUBESTIMAR o dano real (D-011/D-025; capped-low, V-014).
-  // O maior dos dois, em original, e o menor original possivel do hit. Nao exige prova: so
-  // exclui sub-linhas abaixo dele. O limite inferior da faixa de beamLeechRealDamageRange e
-  // justamente o dano real com a maior taxa candidata.
   function beamOverkillFloorOriginal(hit, n, element, block, context, memo) {
     const key = 'floor|' + hit.seq + '|' + n + '|' + element;
     if (memo.has(key)) return memo.get(key);
@@ -1364,16 +1042,11 @@
       const evidence = beamOverkillLeechEvidence(h, hits, context);
       if (evidence) leechEvidence.set(h, evidence);
     }
-    // Com menos de 3 ancoras, so a forma A de M-035b (central por overkill provado) fecha.
     if (hits.length < 3 || (visible.length < 3 && !leechEvidence.size)) {
       return { ok: false, beam: true, reason: 'beam_subline_not_enough_hits' };
     }
-    // S-014e: hit virtual de charm-kill entra na cardinalidade do componente sem estar em
-    // `hits`; o N real de uma sub-linha vai de count ate count + virtuais do bloco.
     const virtualCount = (block.hits || []).filter(h => h && h.virtual && !hits.includes(h)).length;
     const plan = beamElementPlan(action, context);
-    // M-035: o stage da Beam Mastery e fato do personagem. Com o stage da sessao cravado, so os
-    // pares dele sao admitidos; desconhecido, os tres.
     const sessionStage = context && context.beamMasteryStage ? +context.beamMasteryStage : null;
     const stages = sessionStage ? BEAM_MASTERY_STAGES.filter(s => s.stage === sessionStage) : BEAM_MASTERY_STAGES;
     const enumerateAssignments = remaining => {
@@ -1399,9 +1072,6 @@
         if (representative == null) continue;
         perHit.push({ hit: h, originals: ev.originals, representative, state: beamCritStateKey(h) });
       }
-      // M-035b: um overkill do MESMO estado de critico das ancoras de uma sub-linha tem de
-      // caber no nivel dela — o piso nao pode passar do nivel, e o dano real provado tem de
-      // cruza-lo (com a tolerancia de cluster elemental). Estado diferente nao vota.
       const memo = new Map();
       const overkillFitsSubline = (h, count, cluster, anchorStates) => {
         if (!h.overkill || h.virtual || !anchorStates.has(beamCritStateKey(h))) return true;
@@ -1417,9 +1087,6 @@
         return false;
       };
       const elementResults = [];
-      // Para cada stage e leitura de contagem do bonus, a fracao observada tem de fechar. Com o
-      // central tirado do dano real de overkill (forma A), a fracao e testada contra o
-      // intervalo inteiro do central.
       const tryStages = (sideCluster, centralCluster, sideHits, centralHits, side, central, fields) => {
         for (const stage of stages) {
           for (const hypothesis of beamStageFractions(stage, sideHits.length, centralHits.length)) {
@@ -1477,10 +1144,6 @@
           const sideStates = new Set(side.map(x => x.state));
           const centralStates = new Set(central.map(x => x.state));
 
-          // M-035/D-008/D-011/D-019/D-023-D-026: os clusters sao provados apenas
-          // pelos hits de estado critico comparavel. Hits de outro estado e overkills
-          // continuam hits principais reais; distribua-os entre side/central e deixe
-          // a cardinalidade completa por leech eliminar as hipoteses impossiveis.
           const anchored = new Set(anchors.map(x => x.hit));
           for (const assignment of enumerateAssignments(hits.filter(h => !anchored.has(h)))) {
             const sideHits = side.map(x => x.hit).concat(assignment.side);
@@ -1493,9 +1156,6 @@
           }
         }
 
-        // D-008/C-007: se o bloco completo nao fecha porque crit/Low Blow de um
-        // subconjunto usa evidencia de critico indisponivel, tente cada estado
-        // comparavel como ancora. Os demais hits so entram depois, pela cardinalidade.
         if (groupIndex === 0 && !elementResults.length) {
           const byState = new Map();
           for (const x of perHit) {
@@ -1507,10 +1167,6 @@
           }
         }
       }
-      // M-035b (forma A): as ancoras formam UM nivel so. O central so aparece em overkill, e o
-      // nivel dele sai do dano real PROVADO pelo leech dos overkills postos no central, do
-      // mesmo estado de critico de alguma ancora; todas as ancoras sao laterais. Sem overkill
-      // provado no central nao ha central suposto.
       if (!elementResults.length && perHit.length >= 1 && leechEvidence.size) {
         const side = perHit.slice();
         const sideStates = new Set(side.map(x => x.state));
@@ -1546,13 +1202,9 @@
         results.push({ ok: false, element, known: perHit.length, reason: 'beam_subline_not_enough_known_hits' });
       }
       results.push(...elementResults);
-      // Ordem da maquina de M-043: o proximo elemento so entra como ultimo recurso.
       if (plan.mode === 'ordered' && elementResults.length) break;
     }
 
-    // Busca livre (estancia desconhecida): menor spread dentro dos niveis primeiro, o perfil no
-    // empate, e so as distribuicoes do elemento escolhido decidem o rotulo. Contexto sem setup
-    // de estancia (montado a mao) e ordem da maquina: menor desvio da fracao primeiro.
     const profileElement = action && action.profile && action.profile.element;
     const spanOf = r => r.sideCluster.span + r.centralCluster.span;
     const profileFirst = (a, b) => (a.element === profileElement ? -1 : 0) || (b.element === profileElement ? 1 : 0);
@@ -1564,10 +1216,6 @@
     if (!best) return { ok: false, beam: true, reason: 'beam_subline_no_mastery_cluster', candidates: results };
     const pool = spreadSearch ? ok.filter(r => r.element === best.element) : ok;
 
-    // D-006/C-007: mais de uma distribuicao valida nao derruba a prova inteira
-    // do beam. Grave somente os hits cujo tier e unanime entre todas as explicacoes
-    // mecanicamente validas; os divergentes permanecem sem beamSide e podem ser
-    // exibidos como cobertura parcial, sem inventar certeza pelo dano truncado.
     const assignmentSignatures = Array.from(new Set(pool.map(r => r.assignmentSignature)));
     const resolvedSideHits = [];
     const resolvedCentralHits = [];
@@ -1598,8 +1246,6 @@
       beamExpectedFraction: best.expectedFraction,
       beamMasteryTargetRate: best.rate,
       beamMasteryStage: best.stage,
-      // Stages que alguma distribuicao valida admite: um so = beam discriminante do stage da
-      // sessao (inferBeamMasteryStageFromResolved).
       beamValidStages: Array.from(new Set(pool.map(r => r.stage))),
       beamBonusCounting: best.bonusCounting,
       beamCentralFromOverkill: !!best.centralFromOverkill,
@@ -1626,22 +1272,11 @@
   }
 
   function firstHitSeparationFixesSameMobExactness(hits, action, context) {
-    // M-043: o elemento efetivo e decidido pelo sufixo (o candidato a bloco da spell).
     const element = action && action.profile && sorcererSpellElement(action, (hits || []).slice(1), context);
     if (!element || element === 'unknown') return false;
     if (!hits || hits.length < 2) return false;
-    // M-035/M-037: níveis distintos no mesmo mob são parte declarada da
-    // mecânica de beam/chain. A exatidão same-mob não pode virar evidência
-    // positiva de AA quando a própria ação explica essa diferença — mas só
-    // enquanto ela DE FATO explica: no beam, uma razão same-mob abaixo da menor
-    // fração que central/side conseguem produzir não é sub-linha, e manter a
-    // isenção ali engole o AA de varinha dentro do bloco da spell.
     if (isChainedPenanceAction(action)) return false;
     if (isBeamAction(action) && beamSublineExplainsSameMobSpread(hits, element, context)) return false;
-    // Terra/Ice Burst tem 2 niveis de bonus legitimos por-mob (bonus ativo/inativo
-    // conforme a vida do alvo) -- a checagem crua same-mob (abaixo) nao sabe disso e
-    // trataria 2 tiers reais como mismatch. Reusar validateTerraBurstBonusBlock (o
-    // mesmo validador que o bloco final usa) em vez de reimplementar a logica de tier.
     const fusedBlock = { comp: 'spell', hits: hits.slice(), action };
     const terraBurstFused = validateTerraBurstBonusBlock(fusedBlock, element, context);
     if (terraBurstFused) {
@@ -1656,23 +1291,10 @@
     return !suffix.violated;
   }
 
-  // H-005b: fronteira de crit-state entre o primeiro hit e um sufixo uniformemente
-  // critico (ou uniformemente nao-critico), independente de setup de leech -- avaliavel
-  // no pass-1 (bootstrap), ao contrario de shouldForceA1ByLeech (que exige
-  // context.leechSetup e por isso so decide no pass-2). Mesma logica de `critBoundary`
-  // dentro de shouldForceA1ByLeech, extraida para reuso direto no gate de evidencia.
-  // D-007/D-008/D-009/S-008: o "estado especial" de um hit (crit real, Onslaught ou Low
-  // Blow) e o mesmo agrupamento que validateCritHomogeneity usa para vetar bloco misto —
-  // fronteira de evidencia (b) precisa enxergar exatamente essa mesma nocao de estado,
-  // senao um veto por Onslaught assimetrico (comum: o AA nao tem o proc, o resto do bloco
-  // de area tem) nunca vira evidencia positiva de separacao.
   function specialCritState(h) {
     return componentCritState(h);
   }
 
-  // V-016a (23/Nov/2026, decisao do usuario): AA de sorcerer/druid com hit de dano mostrado
-  // acima de 400 e invalido. Maior AA real de mage do corpus: 290 (critico); os cinco acima
-  // disso eram spell ou borda (reports/mage-aa-max/result.txt). Overkill so subestima o real.
   const MAGE_AA_DAMAGE_CEILING = 400;
   function mageAaAboveCeiling(block, context) {
     const vocation = context && context.vocation;
@@ -1681,8 +1303,6 @@
   }
 
   function firstHitCritStateBoundary(hits) {
-    // Dodge de Hazard, emenda de 23/Nov/2026: dodge de dano zero nao tem crit-state e nao
-    // forma fronteira (`kim` 16:26:05, beam critico + dodge; `picture` 20:49:27).
     const main = (hits || []).filter(isMainHit).filter(h => !h.zeroDamageDodge);
     if (main.length < 2) return false;
     const first = main[0];
@@ -1697,8 +1317,6 @@
     const base = validateElementalBlockUnderAssignment(block, element, context);
     if (base.ok || !omegaSessionActive(context)) return base;
     if (element === 'physical' || !element || element === 'unknown') return base;
-    // Sem candidato calculavel nao ha o que atribuir: o segundo candidato de omega e uma
-    // reversao a mais do MESMO hit, nao evidencia nova (D-006).
     if (base.reason === 'elemental_no_candidate') return base;
     const hits = block.hits.filter(h => !h.overkill && !h.zeroDamageDodge);
     if (hits.length < 2) return base;
@@ -1707,37 +1325,19 @@
         () => SessionContext.withHitScopeField(context, '_activeCritKey', critKeyForBlock(block), () => elementalOriginalCandidates(hit, element, context)));
       return ev && ev.known && ev.originals && ev.originals.length ? ev.originals : null;
     };
-    // Mesma tolerancia que o proprio bloco usaria na intersecao: ela existe so para o
-    // residuo discreto entre mobs (quantizacao da mitigation), nunca para colar dois
-    // niveis de verdade — o passo de omega e ~6%, ordens de grandeza acima dela.
     const tolerance = elementalBlockTolerance(block, context);
     const search = (group, allowUnmarked) => findOmegaAssignmentByLevel(
       group,
       originalsOf,
       (originals, o) => originals.some(v => Math.abs(v - o) <= tolerance),
       originals => originals,
-      // `originals` sai ordenado de elementalOriginalCandidates.
       originals => [originals[0] - tolerance, originals[originals.length - 1] + tolerance],
       allowUnmarked,
     );
-    // M-016d-1/M-039: um bloco multiestagio de confirmacao elemental tem um NIVEL POR
-    // ESTAGIO (blast integral, eco a 1/2), e cada estagio comprovado e uma explosao do seu
-    // cast. A atribuicao de omega e derivada do nivel de CADA estagio — um nivel unico para
-    // o bloco inteiro nao existe por construcao — e os hits sem estagio formam o seu proprio
-    // grupo. Os pares blast/eco do mesmo cast precisam continuar fechando a fracao declarada
-    // sob as atribuicoes escolhidas; depois o bloco inteiro e revalidado sob a uniao delas.
     const multiStage = block.action && block.action.profile && block.action.profile.multiStage;
     const stageKey = h => (h.multiStageStage ? h.multiStageStage + '@' + h.multiStageCastTs : '');
     const staged = !!(multiStage && multiStage.confirmation === 'elemental' && hits.some(h => h.multiStageStage));
-    // S-004b: o bloco multiestagio nunca tem nivel comum entre estagios, entao sem
-    // contradicao ele ja termina em dispersao (evidencia ausente) — e isso, para ele, e
-    // "fechar sem omega": o bloco nao e tocado (M-039).
     if (staged && base.evidence === 'absent') return base;
-    // M-039c (ultimo recurso): grupo SEM nivel comum entre mobs/estados — a dispersao cross-state
-    // que o bloco sem omega ja aceita como evidencia ausente (S-004b) — mas COM contradicao
-    // same-mob sem omega. O unico nivel definido ali e o de cada grupo (mob, estado) de S-004a,
-    // e cada um vira uma unidade com as atribuicoes que o seu nivel deriva. Devolve as unidades,
-    // `undefined` quando o grupo nao tem contradicao (nao e tocado) ou null para rejeitar.
     const assignWithoutGroupLevel = group => {
       const plain = group.map(hit => ({ hit, originals: originalsOf(hit, false) })).filter(x => x.originals);
       if (!sameMobStateExactnessViolation(plain, context).violated) return undefined;
@@ -1755,14 +1355,6 @@
       }
       return units;
     };
-    // M-039/M-039b/M-039c: a atribuicao do bloco e a combinacao das atribuicoes de cada unidade
-    // (unidades sao disjuntas) com o MENOR numero de marcados entre as que satisfazem `coherent`
-    // (sem predicado, todas). Mesma disciplina do eixo fisico: duas combinacoes minimas
-    // DISTINTAS sao duas leituras igualmente apoiadas e o nivel — que e quem deveria derivar o
-    // rotulo — fica indeterminado; escolher uma seria decidir sem evidencia (D-006). Sem
-    // predicado, a combinacao minima e a minima de cada unidade, e o empate e o empate de
-    // alguma unidade. Medido em `crypt`: 0 empates em 151.634 atribuicoes elementais e 0 em
-    // 50.925 fisicas, entao o empate e guarda, nao caminho quente.
     const deriveAssignment = (units, coherent) => {
       const sorted = units.map(c => c.slice().sort((a, b) => a.size - b.size));
       const floorFrom = sorted.map(() => 0);
@@ -1813,12 +1405,8 @@
       }
       const units = [];
       for (const group of groups.values()) {
-        // O nivel do estagio deriva as atribuicoes, inclusive zero marcados quando ele ja tem
-        // nivel sem omega.
         const found = search(group, true);
         if (!found) {
-          // Estagio sem nivel comum entre mobs/estados: sem contradicao same-mob e a dispersao
-          // que o bloco ja aceita (S-004b) e ele nao e tocado (M-039); com ela, M-039c.
           const fallback = assignWithoutGroupLevel(group);
           if (fallback === null) return base;
           if (fallback) units.push(...fallback);
@@ -1826,11 +1414,6 @@
         }
         units.push(found.candidates);
       }
-      // Coerencia entre estagios (M-016d-1a sob a atribuicao), parte da derivacao: um estagio
-      // que fecha sozinho sob omega nao basta. Todo hit do eco com contraparte comparavel no
-      // blast do MESMO cast (mesmo mob e estado) tem de continuar fechando a fracao declarada
-      // com ela, com os originais que a atribuicao da a cada lado — e a atribuicao de um estagio
-      // e escolhida tambem por isso, nao so vetada depois.
       const tiers = (multiStage.delayed && multiStage.delayed.tiers) || [];
       const coherent = union => {
         const assigned = h => originalsOf(h, union.has(h));
@@ -1851,10 +1434,6 @@
     }
     const retry = withOmegaAssignment(context, new Set(hits), marked,
       () => validateElementalBlockUnderAssignment(block, element, context));
-    // No bloco multiestagio, a revalidacao termina na dispersao entre estagios (evidencia
-    // ausente, S-004b) quando a contradicao same-mob sumiu: e o mesmo veredito que o bloco
-    // teria sem o par omega, e nao rejeita.
-    // Pelo mesmo motivo, sob M-039c (nao ha nivel comum por construcao).
     const accepted = retry.ok || ((staged || byStateLevel) && retry.evidence === 'absent');
     return accepted ? Object.assign(retry, { omegaHits: marked }) : base;
   }
@@ -1863,9 +1442,6 @@
     return SessionContext.withHitScopeField(context, '_activeCritKey', critKeyForBlock(block), () => {
     if (!element || element === 'unknown') return { ok: true, known: 0, unknown: block.hits.length, reason: 'unknown_action_element' };
     if (element === 'physical') return validatePhysicalBlock(block, context);
-    // V26: Terra Burst / exevo ulus tera has a global bonus level (+20/+40/+60),
-    // but activation is per mob/hit. Test active=false/true per hit under one
-    // global level before falling back to generic elemental cluster logic.
     const beam = validateBeamSublineBlock(block, context);
     if (beam && beam.ok) return beam;
     const terraBurst = validateTerraBurstBonusBlock(block, element, context);
@@ -1882,13 +1458,6 @@
       perHit.push({ hit: h, originals: ev.originals, intermediateToleranceUsed: ev.intermediateToleranceUsed || 0, mod: ev.mod, mitigation: ev.mitigation, post: ev.post });
       known++;
     }
-    // S-004a/D-010a: hits do MESMO mob no MESMO estado de modificadores (EW, prey,
-    // amplification, crit-flags) têm inversão exata — mesmo componente ⇒ mesmo dano
-    // final. A tolerância de interseção existe só para o resíduo discreto entre mobs
-    // ou entre estados (f16 da mitigation); dentro do mesmo (mob, estado), conjuntos
-    // de originais disjuntos são fronteira obrigatória (S-005) e o bloco é inválido —
-    // o cluster (V24) não pode resgatá-lo. Caso-prova: mazzerinbarrage 23:46:36,
-    // darklight matter+EW F=986 ⇒ O={982} vs F=987 ⇒ O={983} sob P=1.
     const sameMob = sameMobStateExactnessViolation(perHit, context);
     if (sameMob.violated) {
       return {
@@ -1899,21 +1468,10 @@
         group: sameMob.group,
       };
     }
-    // D-010/S-004: a reconstrução elemental é discreta, mas diferenças pequenas
-    // podem surgir de arredondamento de mitigação/prey/mods pós-cutoff. Para runa
-    // com Using explícito (M-017/M-018a), a linha de execução é sinal primário e
-    // aceitamos uma tolerância um pouco maior no original para absorver diferenças
-    // discretas entre mobs/mitigação sem transformar quantidade de hits em critério.
     const tolerance = elementalBlockTolerance(block, context);
     const inter = intersectSets(sets, tolerance);
     if (sets.length && inter.length) return { ok: true, known, unknown, intersection: inter, element, tolerance };
 
-    // V24: cluster elemental controlado. Só entra quando existe ação concreta
-    // confirmada (cast do selectedSpeaker ou Using de runa). A interseção exata pode
-    // falhar por poucos pontos entre mobs diferentes, mas o bloco ainda precisa formar
-    // um intervalo pequeno de originais e todos os hits precisam ter candidato dentro
-    // desse intervalo. Sem ação concreta, não há cluster para evitar transformar AA
-    // físico variável em spell/runa por semelhança de dano.
     const concreteAction = !!(block && block.action && (block.comp === 'spell' || block.comp === 'rune' || block.comp === 'grenade'));
     if (sets.length && concreteAction) {
       const cluster = minimalCandidateCluster(sets);
@@ -1947,11 +1505,6 @@
             rule: 'S-004/S-005/H-001-cluster',
           };
         }
-        // S-004b: dispersão entre mobs distintos é evidência AUSENTE (D-006), não
-        // contradição — V-015b/V-015d proíbem rejeitar o bloco por ela, e o resolvedor
-        // nunca veta por este motivo. A marcação existe para que quem só lê o
-        // diagnóstico (auditoria de invariantes) enxergue a mesma distinção que o
-        // resolvedor já faz, sem manter uma segunda lista de motivos benignos.
         return { ok: false, rule: 'S-004/S-005/H-001', reason: 'elemental_cluster_span_too_wide', evidence: 'absent', evidenceReason: 'cross_mob_dispersion', element, known, unknown, tolerance, cluster: { min: cluster.min, max: cluster.max, span: cluster.span, center: cluster.center, tolerance: clusterTolerance, chosenOriginals: cluster.chosen } };
       }
     }
@@ -1970,11 +1523,6 @@
     if (leechSetupConfidence(setup) === 'unknown') return { ok: true, usable: false, k, reason: 'leech_setup_unknown' };
     if (!setup || (!(setup.lifeBase > 0) && !(setup.manaBase > 0))) return { ok: true, usable: false, k, reason: 'setup_unknown' };
 
-    // M-016d/D-023: cada explosão de uma ação multiestágio dilui leech pela
-    // própria cardinalidade. A agregação pública continua sendo um único spell,
-    // mas N_leech nunca é fundido entre primary e echo.
-    // `sortedUnique` is numeric-only: applying it to `primary`/`echo`
-    // converts both labels to NaN and leaves every stage group empty.
     const stageIds = Array.from(new Set(main.map(h => h.multiStageStage).filter(Boolean)));
     if (stageIds.length) {
       const groups = [];
@@ -2003,15 +1551,8 @@
     }
 
     const base = validateLeechBlockForN(block, context, k);
-    // S-014e: o teste de N>k roda antes da escolha final mesmo quando N=k ja e
-    // consistente. A posse do charm-kill e por posicao (eligibleVirtualZeroCharmsForBlock).
     if (!base.usable && !allowScoredVirtual) return base;
 
-    // V12: componente de área pode ter hit principal invisível quando um charm/proc
-    // entra antes do dano do hit que o ativou e mata o alvo. Nesse caso os hits
-    // visíveis dizem que N_leech é maior que K_visível. Só aceitamos N>K se houver
-    // charm/proc elegível explicando cada hit virtual. Ex.: S5 visível, mas leech
-    // fecha N=6 e há Overpower Charm no mesmo timestamp => S5 S0×1.
     const virtualEligible = (canUseLeechAsHardReject(context)
       || (allowScoredVirtual && canScoreLeech(context)))
       ? eligibleVirtualZeroCharmsForBlock(turn, block, context)
@@ -2032,8 +1573,6 @@
           trial.virtualZeroSourceCharms = virtualEligible.slice(0, extra);
           trial.reason = 'leech_requires_virtual_zero_hit_explained_by_charm';
           trial.rule = null;
-          // S-014e selects the greatest still-consistent N, including when
-          // visible N=k already passes.
           winner = trial;
         }
       }
@@ -2093,9 +1632,6 @@
     return [true, false];
   }
 
-  // Unico campo do HitScope que e ENTRADA da validacao de bloco: quem chama decide o
-  // modo de grav san ANTES de entrar. Os outros tres campos do HitScope sao setados de
-  // dentro da validacao e por isso sao derivados, nao entrada.
   function withGravSanBlockMode(context, block, active, fn) {
     if (active == null) return fn();
     const next = Object.assign({}, SessionContext.gravSanOverrideOf(context) || {});
@@ -2135,40 +1671,6 @@
     return 0;
   }
 
-  // --- C1: a validacao de bloco tem identidade -----------------------------
-  //
-  // O bloco era, ao mesmo tempo, a DESCRICAO da particao candidata e a FOLHA de
-  // resultado: `candidateFromShape` criava o literal `{comp, start, end, hits}` e o
-  // validador escrevia `action`, `deterministic`, `leech`, `gravSanActive` e
-  // `omegaHits` nele — e ainda trocava `block.hits` por
-  // `block.hits.concat(leech.virtualZeroHits)`. Descricao e resultado sendo o mesmo
-  // objeto, nao existia valor para chavear, e a MESMA validacao de bloco era repetida
-  // 10-26x entre as particoes do mesmo turno (3,2 M chamadas em `15 sept`): o bloco
-  // `arrow[0..3)` aparece em todo candidato [arrow,spell], [arrow,rune],
-  // [arrow,spell,grenade]... com qualquer corte posterior.
-  //
-  // Agora sao dois valores: o PEDIDO (bloco + elemento + ambiente, resumido por
-  // `blockValidationKey`) e o RESULTADO (congelado, compartilhado). A memoizacao e
-  // detalhe de implementacao de `validateBlockDeterministicAndLeechWithGravModes`, e
-  // `applyBlockResult` e o unico lugar que aplica um resultado num bloco.
-  //
-  // EFEITOS POR HIT. Dois validadores deterministicos rotulam o proprio hit —
-  // `validateTerraBurstBonusBlock` (terraBurstBonus*) e `validateBeamSublineBlock`
-  // (beamSide, beamMastery*) — e esses rotulos sao lidos DEPOIS da resolucao
-  // (unified-turn-resolution.js:1386, unified-main.js:133/274/500,
-  // tools/gabarito-unified.mjs:47). Como os objetos de hit sao compartilhados por
-  // todas as particoes, pular a chamada num acerto de cache pularia a escrita e
-  // mudaria o rotulo exibido. Por isso a escrita vira EFEITO REGISTRADO: as duas
-  // funcoes chamam `recordHitStamp`, e `applyBlockResult` reaplica na ordem de
-  // execucao, tanto no acerto quanto na falta. Fora da memoizacao (validate*Block
-  // chamado direto por unified-turn-resolution / unified-setup-inference /
-  // firstHitSeparationFixesSameMobExactness, ou por um teste) nao ha coletor e a
-  // escrita continua imediata, exatamente como sempre foi.
-  //
-  // Os dois modos de grav san rodam sempre que o bloco encosta numa janela, e o
-  // rotulo que fica no hit e o do ULTIMO modo executado, nao o do modo vencedor.
-  // Isso e comportamento de hoje e esta preservado de proposito: os efeitos sao
-  // registrados na ordem de execucao dos modos.
   function applyHitStamp(op) {
     if (!op || !op.hit) return;
     if (op.set) for (const field in op.set) op.hit[field] = op.set[field];
@@ -2182,40 +1684,8 @@
     else applyHitStamp(op);
   }
 
-  // A chave. Cada campo esta aqui porque muda o resultado:
-  //
-  //  - setupFingerprint: os 11 campos do SessionSetup (crit, leech, grav san, bounty,
-  //    postura, omega, escada de combat mastery, bonus de classe, aaElement, pierce de
-  //    arma, bmPierce). Impressao digital, NAO `epoch` — ver unified-session-context.js.
-  //  - identidade do TURNO: `buildGrenadeCastAssignments` clona turnos com hits
-  //    concatenados (`originWithPrefix`), entao `(turn.ts, start, end)` NAO identifica
-  //    o conjunto de hits. Foi essa colisao que quebrou 90 turnos na chave ingenua.
-  //  - CONTEUDO de `turn.actions`: e o unico canal pelo qual o ResolutionState chega ao
-  //    validador (`actionsNearTurn` filtra pelas acoes ja consumidas e pelo mapa
-  //    cast->turno pre-atribuido), e `validateLeechBlock` cai em
-  //    `chooseActionForComponent(..., turn.actions)` quando o bloco nao tem acao.
-  //    `actionsNearTurn` devolve exatamente `{spellCasts, runeUses, grenadeCasts}` e e
-  //    reconstruido a cada `resolveTurnInner`, entao a IDENTIDADE do objeto muda a cada
-  //    revisita do mesmo turno mesmo quando as acoes disponiveis sao as mesmas — o que
-  //    perderia todo o reuso entre varreduras. A chave usa a lista de acoes (identidade
-  //    de cada acao, em ordem), que e o que a validacao consegue observar.
-  //  - comp / element / identidade da acao do bloco: entradas diretas.
-  //  - hits, em ordem, cada um com o estado do override AMBIENTE de grav san:
-  //    `withGravSanBlockMode` parte do mapa ambiente e so sobrescreve os hits em janela.
-  //    `gravSanHitOverride` e o unico campo do HitScope que e ENTRADA (C2).
-  //  - `_omegaCrossStateTolerance`: derivado em relacao a RESOLUCAO (resolveTurn liga a
-  //    folga na passada relaxada), mas ENTRADA em relacao ao bloco — e lido de dentro da
-  //    validacao (omegaCrossStateArmed).
-  //
-  // Devolve null — memoizacao DESLIGADA — em dois casos: contexto montado a mao (teste
-  // ou ferramenta de diagnostico, sem os records de C2) e contexto com um campo
-  // DERIVADO do HitScope ja armado na entrada, que seria chavear por um valor que a
-  // propria validacao produz.
-  // Teto de entradas do cache de bloco. Ver a nota no ponto de insercao.
   const BLOCK_CACHE_MAX_ENTRIES = 50000;
 
-  // Impressao digital do conjunto de acoes oferecido ao turno, memoizada pelo objeto
-  // que `actionsNearTurn` devolveu (calculada uma vez por resolveTurnInner).
   const actionsFingerprints = new WeakMap();
 
   function actionsFingerprint(actions) {
@@ -2260,13 +1730,6 @@
       + '|' + hitKey;
   }
 
-  // Unico ponto de mutacao do bloco a partir de um resultado de validacao.
-  //
-  // `deterministic` e `leech` saem COPIADOS porque o resultado e compartilhado entre
-  // candidatos e o motor escreve neles a jusante: `leech.overriddenByRuneUsingPrecedence`
-  // / `leech.overrideReason` logo abaixo, e `comp.deterministic.executionerBonusLevel`
-  // em unified-classification-engine.js. Os hits virtuais tambem sao clonados, mantendo
-  // a invariante de hoje `block.virtualZeroHits === block.leech.virtualZeroHits`.
   function applyBlockResult(block, result) {
     for (const op of (result && result.hitStamps) || []) applyHitStamp(op);
     block.gravSanActive = result.gravSanActive;
@@ -2274,9 +1737,6 @@
     block.gravSanModeCandidates = result.gravSanModeCandidates;
     const det = Object.assign({}, result.deterministic);
     block.deterministic = det;
-    // M-039: a atribuicao de omega pertence a ESTE bloco desta particao candidata. Os
-    // objetos de hit sao compartilhados entre todas as particoes, entao o rotulo NAO
-    // pode ser gravado no hit aqui — so quando a particao vencedora for consolidada.
     block.omegaHits = (det && det.omegaHits) || null;
     const leech = Object.assign({}, result.leech);
     if (leech.virtualZeroHits && leech.virtualZeroHits.length) {
@@ -2293,14 +1753,6 @@
     const key = blockValidationKey(block, element, context, turn);
     const cache = key == null ? null : SessionContext.blockCacheFor(context);
     if (cache) {
-      // O cache vive a varredura inteira e morre com o cache de reversao. Zerar a cada
-      // troca de turno parece economia de memoria, mas mata exatamente o reuso que
-      // existe: o MESMO turno e resolvido varias vezes (bootstrap sem leech, refino de
-      // crit, passada final, sonda de granada, passada relaxada de omega), e nessas
-      // revisitas o setup e os hits costumam ser identicos. Medido em `15 sept` S3
-      // (440.976 validacoes de bloco): zerando por turno e chaveando `turn.actions` pela
-      // identidade do objeto, 61,7% de acerto; mantendo a varredura e chaveando pelo
-      // conteudo das acoes, 79,1%.
       const memo = cache.get(key);
       if (memo) {
         cache.hits++;
@@ -2320,22 +1772,7 @@
     computed.hitStamps = stamps;
     const result = Object.freeze(computed);
     if (cache) {
-      // Teto de memoria, nao de reuso. Cada entrada segura o veredito deterministico e o
-      // de leech com os encaixes por hit dentro, e uma sessao de pack grande mantem ~50 mil
-      // entradas vivas por varredura — sem teto nenhum, o dump do corpus inteiro estoura
-      // 8 GB de heap. O teto e alto DE PROPOSITO: ele so existe para o caso patologico.
-      //
-      // Medido em `15 sept` S0 (967.951 validacoes de bloco, 175 turnos):
-      //   sem teto          84,1% de acerto, 82,8 s, ~1,2 GB de cache vivo;
-      //   teto 50.000       84,1% de acerto, 84,4 s, 1 despejo — nada perdido;
-      //   teto 20.000       72,4% de acerto, 144,8 s — o teto corta DENTRO da varredura.
-      //
-      // O teto tem que ficar acima do conjunto de trabalho de uma varredura; o que mantem
-      // a memoria sob controle no caso normal nao e ele, e o fato de o cache morrer junto
-      // com o de reversao (`invalidateReversalCache`), 4-6 vezes por sessao.
       if (cache.size >= BLOCK_CACHE_MAX_ENTRIES) {
-        // Descarta a METADE MAIS ANTIGA, nao o cache inteiro: um Map itera na ordem de
-        // insercao. Despejar nunca muda resultado — isto e memo puro.
         let drop = cache.size >> 1;
         for (const oldest of cache.keys()) {
           cache.delete(oldest);
@@ -2353,19 +1790,10 @@
     const results = [];
     for (const mode of modes) {
       const result = withGravSanBlockMode(context, block, mode, () => {
-        // S-007: o eixo do bloco de AA e fisico POR PADRAO, mas municao de area
-        // elemental (regime pos-cutoff) existe. `context.aaElement` e inferido por
-        // sessao (inferAaElementForSession) e vale 'physical' em toda sessao sem prova
-        // do contrario -- inclusive quando nao ha evidencia nenhuma.
         const aaElement = (context && context.aaElement) || 'physical';
         const det = block.comp === 'arrow'
           ? (aaElement === 'physical' ? validatePhysicalBlock(block, context) : validateElementalBlock(block, aaElement, context))
           : validateElementalBlock(block, element, context);
-        // M-039: o leech NAO consome a atribuicao de omega, de proposito. A base de leech e
-        // o dano exibido COM omega dentro: ele infla o dano e o leech na mesma proporcao
-        // (medido em `crypt`: life 1,0596 e mana 1,0541 para dano 1,060), ao contrario de
-        // prey/Bounty/`utevo grav san`, que inflam so o dano e por isso saem do divisor de
-        // `leechDamageBasis` (D-030).
         const leech = validateLeechBlock(block, context, turn);
         return { deterministic: det, leech, gravSanActive: mode, gravSanTested: mode != null };
       });
@@ -2420,26 +1848,13 @@
     };
   }
 
-  // D-011/D-012: um hit de overkill herda o componente do bloco contíguo definido pelos
-  // OUTROS hits e "nunca cria fronteira". Quando TODOS os hits principais elegíveis do turno
-  // são overkill, não existe "outro hit" — logo nenhuma fronteira pode ser apoiada só na
-  // posição deles. Uma partição de 2+ componentes só continua admissível se a fronteira
-  // tiver evidência independente do overkill: mudança de segundo (M-005/M-012), mudança de
-  // crit-state (D-007/S-008), linha `Using` de runa (M-017) ou janela de granada (M-023).
-  //
-  // Caso-prova: barrage 19:04:08 — 4 hits, todos CRIT e todos overkill, no MESMO segundo,
-  // com `exevo mas san` como único cast. O corte A3|S1 era criado exclusivamente entre hits
-  // de overkill; sem ele o turno fecha como componente único (`A0 S4`, Divine Caldera), que
-  // é o resultado normativo do gabarito.
   function overkillOnlyBoundaryUnsupported(candidate, turn, actions) {
     if (!candidate || !candidate.components || candidate.components.length < 2) return false;
     const mainHits = (turn.hits || []).filter(isMainHit);
     if (mainHits.length < 2) return false;
-    if (!mainHits.every(h => h.overkill)) return false; // sobra hit não-overkill: ele define o bloco
+    if (!mainHits.every(h => h.overkill)) return false;
 
-    // Granada tem janela própria (M-023) e é evidência de fronteira por construção.
     if (candidate.shape.indexOf('grenade') !== -1) return false;
-    // `Using` de runa é sinal primário (M-017) e sustenta a fronteira sozinho.
     if (candidate.shape.indexOf('rune') !== -1 && actions && actions.runeUses && actions.runeUses.length) return false;
 
     const critKey = h => (componentCritState(h) ? 'c' : 'n') + (h.onslaught ? 'O' : '');
@@ -2448,10 +1863,10 @@
       const cur = candidate.components[i].hits || [];
       if (!prev.length || !cur.length) continue;
       const last = prev[prev.length - 1], first = cur[0];
-      if (last.ts !== first.ts) return false;              // fronteira temporal: evidência real
-      if (critKey(last) !== critKey(first)) return false;  // fronteira de crit-state: evidência real
+      if (last.ts !== first.ts) return false;
+      if (critKey(last) !== critKey(first)) return false;
     }
-    return true; // nenhuma fronteira tem apoio fora da posição dos overkills
+    return true;
   }
 
   function validateCandidate(candidate, turn, actions, context) {
@@ -2461,7 +1876,6 @@
     const isRp = vocation === 'paladin' || context.isRp;
     const isBoss = context.bossMobs && turn.hits.every(h => context.bossMobs.has(normalizeName(h.mob)));
 
-    // Attach actions.
     for (const block of candidate.components) {
       block.action = chooseActionForComponent(block.comp, block.hits, actions);
       if (block.comp === 'spell' && !block.action) violations.push({ rule: 'M-011/N-003', reason: 'spell_without_concrete_cast', block });
@@ -2501,7 +1915,6 @@
       violations.push({ rule: 'D-011/D-012', reason: 'overkill_only_boundary_without_independent_evidence' });
     }
 
-    // Cardinalidade dura.
     for (const block of candidate.components) {
       const count = block.hits.length;
       if (block.comp === 'arrow' && count > 1 && (!isRp || isBoss)) violations.push({ rule: 'M-031/M-032/V-006', reason: 'multiple_arrow_hits_not_allowed', block });
@@ -2511,7 +1924,6 @@
       if (isSingleTargetAction(block.comp, block.action) && count > 1) violations.push({ rule: 'M-006/M-033', reason: 'single_target_multi_hit', block });
     }
 
-    // Cooldown AA entre hits classificados como arrow, quando não é uma única instância RP de área.
     const arrowBlocks = candidate.components.filter(b => b.comp === 'arrow');
     if (arrowBlocks.length > 1) violations.push({ rule: 'M-002/M-003', reason: 'two_arrow_components_same_turn' });
 
@@ -2522,22 +1934,14 @@
       const action = block.action;
       let element = 'unknown';
       if (block.comp === 'grenade') element = action && action.profile ? action.profile.element : 'unknown';
-      // M-043: spell de sorcerer reverte no elemento em que o dano saiu (estancia); fora disso, o perfil.
       if (block.comp === 'spell') element = action && action.profile ? sorcererSpellElement(action, block.hits, context) : 'unknown';
       if (block.comp === 'rune') element = action && action.profile ? action.profile.element : 'unknown';
       elementByBlock.set(block, element);
 
       const modeResult = validateBlockDeterministicAndLeechWithGravModes(block, element, context, turn);
-      // C1: uma chamada aplica o resultado no bloco — inclusive os efeitos por hit e as
-      // copias de deterministic/leech que o motor muta a jusante.
       applyBlockResult(block, modeResult);
     }
 
-    // S-014e (fronteira): um charm-kill entre o ultimo hit de um bloco e o primeiro do
-    // seguinte e elegivel para os dois, mas vira hit virtual de UM so (T-004/M-025). Fica
-    // com o bloco cuja atribuicao nao quebra o leech de nenhum dos dois; se as duas nao
-    // quebram, com a que melhor encaixa o leech (mais fits, menos capped-low); empate
-    // total deixa o charm sem dono (D-006).
     const claimants = new Map();
     for (const block of candidate.components) {
       for (const charm of (block.leech && block.leech.virtualZeroSourceCharms) || []) {
@@ -2591,10 +1995,6 @@
         }
       }
       if (context.strictLeech !== false && canUseLeechAsHardReject(context) && leech.usable && !leech.ok) {
-        // M-017/M-018a: com Using explícito, fronteira correta e bloco elemental
-        // determinístico, a runa tem precedência sobre leitura física coincidente.
-        // Leech discordante fica como diagnóstico, não como veto, porque pode vir
-        // de cap, setup/minor-charm inferido incorretamente ou recursos cheios.
         if (block.comp === 'rune' && block.action && det.ok) {
           block.leechPrecedenceOverride = true;
           block.leechOverrideReason = 'rune_using_elemental_precedence_over_leech_mismatch';
@@ -2606,20 +2006,11 @@
           leech.overriddenByConcreteSpellSparseLeech = true;
           leech.overrideReason = block.leechOverrideReason;
         } else {
-          // S-014f: em turno integralmente de boss, M-009a/M-010/M-026/V-006 já forçam
-          // blocos de 1 hit em TODA partição válida, logo N_leech = 1 e o leech esperado
-          // é idêntico entre elas — a evidência não discrimina, só reprova todas juntas.
-          // O leech continua calculado e exposto no diagnóstico; só deixa de vetar.
           if (!isBoss) violations.push({ rule: leech.rule, reason: 'leech_cardinality_failed', block, leech });
         }
       }
     }
 
-    // M-031: um bloco de granada só é válido se seu original holy for DISTINTO do bloco
-    // de spell do mesmo turno. Se os originais holy dos dois blocos se sobrepõem, a
-    // "granada" é o spell atravessando timestamp (mesmo original = mesmo componente) —
-    // ex.: mk 05:42:01, Divine Caldera crit O_holy 1390 fatiado em spell(:01)+granada(:02).
-    // Distinção = ranges de original disjuntos (mesma reconstrução do H-001, sem limiar novo).
     const blockElement = b => (b && b.action && b.action.profile) ? b.action.profile.element : 'unknown';
     const blockHolyRange = b => {
       const d = b && b.deterministic;
@@ -2633,21 +2024,10 @@
     if (spellBlk && grenBlk) {
       const sr = blockHolyRange(spellBlk), gr = blockHolyRange(grenBlk);
       if (sr && gr && sr[0] <= gr[1] && gr[0] <= sr[1]) {
-        // Override 1 (cast+timestamp): dois casts concretos e distintos, e nenhum hit
-        // de um bloco compartilha timestamp com o outro — não há travessia de segundo
-        // para o M-031 proteger contra. Prova: barrage 19:02:09 (Caldera cast 19:02:09,
-        // hits só em :09; Grenade cast 19:02:07, hits só em :10, dentro de [c+2,c+4]).
         const distinctCasts = !!(spellBlk.action && grenBlk.action && spellBlk.action.ts !== grenBlk.action.ts);
         const spellTsSet = new Set(spellBlk.hits.map(h => h.ts));
         const noSharedTs = distinctCasts && !grenBlk.hits.some(h => spellTsSet.has(h.ts));
 
-        // Override 2 (dano final por mob+estado): só entra quando o override 1 não se
-        // aplica (blocos compartilham timestamp, sem borda temporal para apoiar a
-        // distinção). Compara dano final (não-overkill) por mob+estado compartilhado
-        // entre os dois blocos — precisa de unanimidade: qualquer par compartilhado com
-        // dano IDÊNTICO é evidência de que é o mesmo evento (mesmo princípio do caso-prova
-        // mk 05:42:01) e mantém o veto; sem nenhuma chave compartilhada, sem override
-        // (fail-safe).
         let finalDamageDistinct = false;
         if (!noSharedTs) {
           const byKey = hits => {
@@ -2673,9 +2053,6 @@
   }
 
   function timestampSplitPenalty(candidate) {
-    // Penaliza fronteiras de componente que cortam hits dentro do mesmo timestamp.
-    // Ex.: S11 em 19:02:09 e G9 em 19:02:10 => 0.
-    //      S12 pegando o primeiro hit de 19:02:10 e G8 pegando o resto => 1.
     let penalty = 0;
     const cuts = candidate && candidate.cuts || [];
     const components = candidate && candidate.components || [];
@@ -2687,18 +2064,11 @@
     return penalty;
   }
 
-  // H-005: o prefixo `arrow` é absorvível (sem evidência positiva de AA) quando,
-  // unido ao bloco elemental seguinte, ainda forma um bloco holy homogêneo —
-  // mesmo segundo, mesmo crit-state e interseção elemental exata. Nesse caso o
-  // prior AA-first NÃO deve separar um AA fantasma. Conservador: só dispara para
-  // bloco seguinte elemental (não físico/unknown), preservando o eixo físico
-  // (Ethereal Barrage) e qualquer evidência distinta.
   function arrowPrefixIsAbsorbable(comps, context) {
     const arrow = comps[0];
     const next = comps[1];
     if (!arrow || !next || arrow.comp !== 'arrow') return false;
     if (!(next.comp === 'spell' || next.comp === 'rune' || next.comp === 'grenade')) return false;
-    // M-043: o bloco de spell de sorcerer reverte no elemento em que o dano saiu.
     const element = !(next.action && next.action.profile) ? 'unknown'
       : (next.comp === 'spell' ? sorcererSpellElement(next.action, next.hits, context) : next.action.profile.element);
     if (!element || element === 'unknown' || element === 'physical') return false;
@@ -2707,37 +2077,18 @@
     const nextMain = (next.hits || []).filter(h => !h.overkill);
     if (!arrowMain.length || !nextMain.length) return false;
 
-    // (a) timing: prefixo num segundo estritamente anterior => separação => evidência.
     const maxArrowTs = Math.max.apply(null, arrowMain.map(h => h.ts));
     const minNextTs = Math.min.apply(null, nextMain.map(h => h.ts));
     if (maxArrowTs < minNextTs) return false;
 
-    // (b) crit-state distinto na fronteira => componente diferente => evidência.
     const critOf = h => componentCritState(h);
     if (critOf(arrowMain[0]) !== critOf(nextMain[0])) return false;
 
-    // (c) dano original: se a fusão prefixo+bloco mantém interseção elemental exata,
-    // o prefixo é homogêneo com o bloco (sem original distinto) => absorvível.
     const merged = { comp: next.comp, action: next.action, hits: arrowMain.concat(nextMain), gravSanActive: next.gravSanActive };
     const det = validateElementalBlock(merged, element, context);
     return !!(det && det.ok && det.intersection && det.intersection.length);
   }
 
-  // V-020/V-024 (docs/CLASSIFICATION_RULES.md, "Ethereal Barrage"): a fronteira do
-  // eixo físico (AA × spell/runa física DE ÁREA, ex. exori dir moe) segue timestamp,
-  // crit-state, intervalo físico e leech — NÃO o sinal genérico `timing`
-  // (alinhamento cast↔centro-de-bloco). `timing` degenera quando o teste de
-  // alinhamento (`|action.ts − centerTs| <= 1`) vale para TODOS os candidatos válidos
-  // do turno que ligam a MESMA ação física logo após o bloco `arrow`: aí ele não
-  // discrimina fronteira nenhuma e só mede o tamanho do bloco físico. O efeito é
-  // empate: a contribuição desse bloco sai de `timing` em todos os membros; a de
-  // outros blocos (granada) fica. A condição é da FAMÍLIA, nunca do par — por par o
-  // comparador perde a transitividade quando um membro cruza o segundo (ciclo medido
-  // em `15 sept` S1 03:34:01). Chamada antes de cada `candidates.sort(compareValidated)`;
-  // parte sempre de `timingRaw`, porque a enumeração guiada e a completa reaproveitam
-  // as mesmas validações (`valCache`) com famílias diferentes. Restrito a
-  // `topology === 'area'`: spells físicos single-target (ex. exori gran con) têm
-  // ordem AA→spell própria (H-005) e não fazem parte do eixo.
   function physicalAxisTimingBlock(comps) {
     for (let i = 1; i < comps.length; i++) {
       const prev = comps[i - 1], b = comps[i];
@@ -2764,21 +2115,6 @@
     }
   }
 
-  // docs/CLASSIFICATION_RULES.md S-017/S-018/S-019, H-001/H-003/H-004 (extensão ao
-  // eixo físico — spec unified-scorer-evidence-combination, requisito "Componente
-  // único do eixo físico compete com cortes AA+Barrage por leech"): `mechanicalOrder`
-  // dá vantagem estrutural a QUALQUER corte `arrow>spell` físico sobre a hipótese de
-  // componente único (`spell[n]`/`arrow[n]`, todo o turno num bloco só), mesmo quando
-  // esse bloco único fecha `N_leech=n` perfeito (sem capped_low/contradição) e todo
-  // corte concorrente é sistematicamente pior (leech capped_low em algum hit, para
-  // toda fronteira testada). H-003 já exige que um bloco único de >=3 hits prove
-  // `N_leech=k`, ou perca para uma partição que feche melhor — a direção simétrica
-  // (partição perde para bloco único que feche melhor) está implícita no mesmo
-  // enunciado (S-018) mas nunca era testada para o eixo físico porque
-  // `mechanicalOrder` decidia antes. `physicalAxisSingleBlockAction`/
-  // `physicalAxisSplitIsPhysical` identificam os dois lados da comparação;
-  // `promotePhysicalAxisSingleBlockByLeech` reordena `candidates` só quando os dois
-  // lados existem e o veredito de leech é unânime.
   function physicalAxisSingleBlockAction(comps) {
     if (!comps || comps.length !== 1) return false;
     const b = comps[0];
@@ -2814,23 +2150,6 @@
     candidates.unshift(clean);
   }
 
-  // "Escolha da partição" (§5 de docs/CLASSIFICATION_RULES.md): a extensão
-  // ELEMENTAL da degeneração de `timing`. Quando o cast de uma spell elemental
-  // de área e todos os hits do turno caem no mesmo segundo, `timing` não
-  // discrimina fronteiras (vira "tamanho do bloco de spell") e não pode decidir
-  // o corte arrow×spell antes da consistência de leech (cappedLowHits).
-  // Diferente do eixo físico (zerado acima), aqui o `timing` é REBAIXADO para
-  // último desempate em compareValidated — não some: em empate total dos demais
-  // sinais ele ainda resolve (evita inundar turnos hoje resolvidos com
-  // `ambiguous_equal_best_partitions`). Escopo estreito: só candidato
-  // arrow>spell (runa tem `Using` como sinal primário, M-017) e só quando NÃO há
-  // ação ofensiva concorrente no turno (sem runa, sem granada, uma única
-  // incantação de ataque) — entre AÇÕES diferentes o timing carrega informação
-  // real de alinhamento (M-012/M-013) e escolher a ação não é o caso degenerado;
-  // rebaixá-lo aí trocava spell↔granada e embaralhava a sessão de druid (uhax).
-  // Caso-prova: mazzerinbarrage 23:46:36 — A12 S12 com leech 24/24 exato
-  // (cappedLowHits=0) não pode perder para A11 S13 (cappedLowHits=13) só porque
-  // o bloco de spell maior conta mais hits no segundo do cast.
   function elementalSameSecondTimingDemoted(candidate, actions) {
     const comps = candidate.components || [];
     if (comps.length !== 2 || !comps[0] || comps[0].comp !== 'arrow') return false;
@@ -2854,21 +2173,6 @@
     return minTs === maxTs && minTs === action.ts;
   }
 
-  // M-012/M-013/M-017/M-018a: o efeito não precede a causa. As janelas normativas
-  // toleram um cast/`Using` até 1 s DEPOIS do impacto (defasagem Server Log × Local
-  // Chat), mas essa folga é um último recurso, não evidência.
-  // A comparação é contra o ÚLTIMO hit do bloco, não o primeiro: uma spell de área
-  // atravessa segundos (`t-1`/`t`/`t+1`, M-031), então um bloco começar antes do cast
-  // é normal e não torna o cast acausal — o que o torna acausal é ele ser posterior a
-  // TODOS os hits que estaria explicando, caso em que não explica nenhum. Medir pelo
-  // primeiro hit condenava blocos multi-segundo legítimos (caso-prova negativo:
-  // `bakra` `09:23:20`/`09:27:02`, cujo `Divine Caldera` começa 1 s antes do cast).
-  // A granada é causal por construção — validateCandidate já exige que todo hit caia
-  // em [cast+2, cast+4] (M-023) —, então este sinal nunca a penaliza.
-  // Caso-prova: `rpboss` `09:40:31`, onde o hit de `:32` era nomeado pelo
-  // `exori gran con` castado em `:33` (posterior ao único hit do bloco) só porque o
-  // cast de granada de `:29` perdia o desempate seguinte; o cast de `:33` é do turno
-  // `09:40:33` (N-008).
   function acausalActionHits(candidate) {
     let total = 0;
     for (const b of candidate.components || []) {
@@ -2916,8 +2220,6 @@
       }
     }
     return {
-      // `timing` é ajustado por neutralizePhysicalAxisTimingFamily antes da ordenação;
-      // `timingRaw` e a contribuição do bloco físico ficam para o ajuste ser idempotente.
       timing,
       timingRaw: timing,
       physicalAxisAction: physicalAxisBlock ? physicalAxisBlock.action : null,
@@ -2944,36 +2246,19 @@
     const A = a.score, B = b.score;
     const boundaryLeech = compareTimestampLeechBoundary(a, b);
     if (boundaryLeech) return boundaryLeech;
-    // Degeneração elemental mesmo-segundo (elementalSameSecondTimingDemoted):
-    // `timing` sai da posição 2 e vira o ÚLTIMO desempate antes de shape/cut —
-    // a evidência de leech (cappedLowHits) decide antes dele, mas em empate
-    // total ele ainda resolve (não cria ambiguidade artificial).
     const demoted = A.timingDemoted || B.timingDemoted;
     const order = [
       ['mechanicalOrder', -1],
       ['timing', demoted ? 0 : -1],
       ['deterministicHits', -1],
       ['leechFits', -1],
-      // Sinal mecânico forte de desempate: não cortar um timestamp entre dois
-      // componentes quando existe partição válida que põe a fronteira entre segundos.
       ['timestampSplitPenalty', 1],
       ['leechContradictions', 1],
-      // M-024: dois timestamps são uma permissão de rollover, não evidência
-      // para engolir uma spell concreta que a forma-base de um timestamp
-      // preserva. Aplica-se só depois das provas determinística e de leech.
       ['grenadeRolloverPenalty', 1],
-      // M-012/M-013/M-017/M-018a: entre partições que empatam em toda a evidência
-      // determinística e de leech, a que NÃO precisa de uma ação posterior aos
-      // próprios hits vence. A folga de +1 s das janelas é defasagem de relógio,
-      // não prova; usá-la como desempate é o que fazia um turno reivindicar o cast
-      // do turno seguinte (N-008). Vem antes de `actionRecencyPenalty` porque a
-      // distância ao centro é geometria, e esta é ordem causal.
       ['acausalHits', 1],
       ['actionRecencyPenalty', 1],
       ['unknownHits', 1],
       ['cappedLowHits', 1],
-      // S-014e: virtual de charm-kill real so desempata depois da consistencia de
-      // leech (criterio 5), nunca contra ela.
       ['virtualZeroHits', 1],
       ['components', 1],
       ['timing', demoted ? -1 : 0],
@@ -3013,9 +2298,6 @@
     if (a.score.leechFits < b.score.leechFits && timestampDelta < 0) return 0;
     if (b.score.leechFits < a.score.leechFits && timestampDelta > 0) return 0;
 
-    // T-001/T-002/T-004 + S-018/S-019/H-001/H-003/H-005:
-    // when timestamp boundary and leech-cardinality consensus agree, cast
-    // alignment must not pull the boundary hit into the neighboring AoE spell.
     return timestampDelta;
   }
 
@@ -3023,8 +2305,6 @@
   function leechPartitionScore(blocks, context, turn) {
     const out = { usable: 0, clean: 0, bad: 0, details: [] };
     for (const block of blocks || []) {
-      // During this resolver's comparison, the charm-kill virtual belongs to
-      // the concrete area action, not to a positional AA block without action.
       const leech = validateLeechBlock(
         block,
         context,
@@ -3042,10 +2322,6 @@
     return out;
   }
 
-  // C-004/M-011: só uma incantação ofensiva do dono, e da vocação do dono, pode
-  // nomear componente. O mesmo recorte serve à escolha da ação do turno inteiro
-  // (hipótese fundida) e à da ação do componente final, por isso vive aqui em vez
-  // de duplicado nos dois pontos de escolha.
   function offensiveSpellCastsForVocation(actions, vocation) {
     return (actions && actions.spellCasts || []).filter(c => {
       if (!c || !c.profile || c.profile.type !== 'attack') return false;
@@ -3054,8 +2330,6 @@
     });
   }
 
-  // Ações oferecidas a um componente de `comp` dentro do turno, com o mesmo
-  // recorte de elegibilidade usado para escolher a ação do turno.
   function componentActionPool(comp, actions, vocation) {
     if (comp === 'spell') return { spellCasts: offensiveSpellCastsForVocation(actions, vocation) };
     if (comp === 'rune') return { runeUses: (actions && actions.runeUses) || [] };
@@ -3069,10 +2343,6 @@
     return chooseActionForComponent('spell', hits, componentActionPool('spell', actions, vocation));
   }
 
-  // generalize-single-target-aa-resolver-to-runes: mesmo critério de proximidade
-  // ao centro do turno já usado por chooseActionForComponent para nomear runa
-  // (M-017/M-018), reaproveitado aqui para servir de ação concreta do corte
-  // posição+leech quando não houver spell cast compatível.
   function nearestRuneUseForTurn(turn, actions) {
     const hits = turn.hits || [];
     if (!hits.length) return null;
@@ -3127,11 +2397,6 @@
   function makeVirtualZeroHitForCharm(turn, action, charm, index, block) {
     const zeroInfo = { charm };
     const v = makeVirtualZeroHit(turn || {}, action || { ts: charm && charm.ts }, zeroInfo);
-    // O hit principal invisível pertence à EXPLOSÃO do componente (o impacto), não ao
-    // proc do charm que matou o alvo. Seu timestamp/seq devem ser os do bloco (onde os
-    // hits reais estão), senão a granada passa a ter 2 timestamps de impacto (M-024) —
-    // ex.: mk 05:45:57 charm-kill em :57, granada explode em :58. Usa o ts mais frequente
-    // dos hits principais visíveis do bloco (granada = um só impacto).
     const main = ((block && block.hits) || []).filter(h => isMainHit(h) && !h.virtual);
     let impactTs = null, lastSeq = null;
     if (main.length) {
@@ -3171,8 +2436,6 @@
 
   function isEligibleVirtualZeroCharm(ev) {
     if (!ev || ev.kind !== 'charm') return false;
-    // S-014e: só um charm que MATOU o alvo (seguido de linha de XP) gera hit principal
-    // invisível. Charm de dano seguido de hit visível não mata e não justifica virtual.
     if (!ev.killedTarget) return false;
     const raw = String(ev.rawLine || '').toLowerCase();
     return !!(ev.overpowerCharm || ev.woundCharm || raw.indexOf('poison charm') >= 0 || raw.indexOf('curse charm') >= 0 || raw.indexOf('enflame charm') >= 0 || raw.indexOf('freeze charm') >= 0 || raw.indexOf('zap charm') >= 0 || raw.indexOf('overflux charm') >= 0 || raw.indexOf('divine wrath') >= 0);
@@ -3180,14 +2443,9 @@
 
   function canUseVirtualZeroForBlock(block) {
     if (!block) return false;
-    // V21: a exceção de N_mecânico > hits visíveis também vale para AA.
-    // Ex.: curse/overflux/divine wrath mata o alvo antes do dano principal do auto
-    // aparecer. Nesse caso o AA existiu mecanicamente e conta no N_leech, mas o
-    // dano principal visível é zero: A4 + A0×1.
     if (block.comp === 'arrow') return true;
     if (block.comp !== 'spell' && block.comp !== 'rune' && block.comp !== 'grenade') return false;
     const action = block.action;
-    // Para spell/rune/grenade mantemos a restrição original de componentes de área.
     if (action && action.profile && action.profile.topology && action.profile.topology !== 'area') return false;
     return true;
   }
@@ -3224,9 +2482,6 @@
         if (evSeq != null && block.excludedVirtualCharmSeqs && block.excludedVirtualCharmSeqs.has(evSeq)) return false;
         const sameTsAsBlock = ev.ts >= minTs && ev.ts <= maxTs;
         const sameTsNearBlock = ev.ts >= minTs - 1 && ev.ts <= maxTs + 1;
-        // S-014e (posse por posicao): dentro do turno, o charm-kill so e elegivel para o
-        // bloco cujos hits o cercam — o hit principal anterior OU o seguinte a ele
-        // pertence a este bloco. Fora do turno vale a adjacencia de sempre.
         let seqInsideOrAdjacent;
         if (evSeq == null) seqInsideOrAdjacent = true;
         else if (evSeq >= turnMinSeq && evSeq <= turnMaxSeq) {
@@ -3242,30 +2497,15 @@
         } else seqInsideOrAdjacent = evSeq >= minSeq - 3 && evSeq <= maxSeq + 3;
         if (!sameTsNearBlock || !seqInsideOrAdjacent) return false;
         const mob = normalizeName(ev.mob);
-        // Se o charm é imediatamente seguido por um dano principal visível no mesmo
-        // mob e no mesmo componente, ele pertence a esse hit visível. Não deve criar
-        // R0/S0/A0 virtual. Ex.: overflux charm -> 832 no mesmo darklight striker.
-        // EXCETO quando a linha de XP está ENTRE o charm e o hit (killedTarget=true,
-        // definição em captureServerFacts: o próximo evento relevante após o charm É
-        // o XP): o kill é estrutural, e o hit visível posterior no mesmo NOME de mob
-        // é outra instância do pack. Ex.: mazzerinbarrage 23:47:21 — `divine wrath
-        // 1251` -> XP -> `1782` em OUTRO darklight source; o charm matou o 6º alvo
-        // da Ethereal Barrage (mana leech fecha exato em N=6). O guarda contra
-        // falso-positivo continua sendo o fit exato do leech em N=k+1 no trial.
         const pairedVisibleMain = !ev.killedTarget && main.some(h =>
           mob && normalizeName(h.mob) === mob && h.ts === ev.ts &&
           Number.isFinite(+evSeq) && Number.isFinite(+h.seq) && +h.seq > +evSeq && (+h.seq - +evSeq) <= 3
         );
         if (pairedVisibleMain) return false;
         if (mob && blockMobs.has(mob)) return true;
-        // Para componentes de área, um charm no mesmo segundo entre a sequência do turno
-        // ainda pode explicar um alvo invisível mesmo se aquele mob só aparece no componente
-        // via charm/proc. Mantemos mais restrito: precisa estar no mesmo timestamp do bloco.
         return sameTsAsBlock;
       })
       .sort((a, b) => {
-        // Overpower é a evidência mais clara para hit principal zerado por charm;
-        // depois ordena por proximidade sequencial ao bloco.
         const ap = a.overpowerCharm ? 0 : 1;
         const bp = b.overpowerCharm ? 0 : 1;
         if (ap !== bp) return ap - bp;
@@ -3289,9 +2529,6 @@
         h.componentId = id;
         h.component = comp;
         h.actionLabel = label;
-        // M-039/M-039b: mesmo movimento de `finalizeTurn` — a atribuicao de omega do bloco
-        // vencedor vira rotulo do hit, e a evidencia (O/post do diagnostico, U-006) e
-        // re-derivada sob ele. `unified-turn-resolution` carrega depois deste arquivo.
         if (omegaHits && omegaHits.has(h)) {
           h.omegaActive = true;
           const resolution = root.UnifiedTurnResolution;
@@ -3336,9 +2573,6 @@
       .filter(h => !h.overkill && h.dmg > 0 && h.manaLeech > 0)
       .map(h => h.manaLeech / (h.dmg * f))
       .filter(Number.isFinite);
-    // Sinal seguro: pelo menos dois hits não-overkill do bloco têm a mesma taxa
-    // de mana por N=k. Isso identifica turnos como 15:23:16 (S4), onde o
-    // primeiro hit baixo é overkill do mesmo componente, não AA.
     if (nonOverManaRates.length < 2) return false;
     const mn = Math.min.apply(null, nonOverManaRates);
     const mx = Math.max.apply(null, nonOverManaRates);
@@ -3379,10 +2613,6 @@
   function leechEffectiveRateCandidates(setup, channel, block, hit, context) {
     const base = setup && channel === 'mana' ? (+setup.manaBase || 0) : (+setup.lifeBase || 0);
     const minorBonuses = leechMinorBonusOptionsForHit(setup, channel, hit);
-    // D-022a: bônus de perk OPCIONAL, inferido por sessão junto com base e minor charm
-    // (`setup.exposeWeaknessManaPerk`). Sem perk inferido — inclusive quando o setup é
-    // desconhecido — a hipótese neutra é "sem bônus". O gate de data permanece porque o
-    // perk só existe no regime pré-cutoff.
     const exposeWeaknessManaBonus = channel === 'mana'
       && hit && hit.exposeWeakness
       && setup && setup.exposeWeaknessManaPerk === true
@@ -3429,37 +2659,12 @@
       });
   }
 
-  // Constantes de areaFactor(N) = LEECH_AREA_FLOOR + LEECH_AREA_NUMERATOR / N (D-023).
-  // Espelham `areaFactor` de UnifiedSetupInference; a inversão precisa delas explícitas.
   const LEECH_AREA_FLOOR = 0.1;
   const LEECH_AREA_NUMERATOR = 0.9;
 
-  // H-005e: o leech observado DECLARA em quantos alvos a ação bateu.
-  //
-  // Por D-023, leech = dano × taxa × areaFactor(N) com areaFactor(N) = 0,1 + 0,9/N.
-  // A relação inverte sem limiar:  razão = observado / (dano × taxa),
-  //                                N     = 0,9 / (razão − 0,1).
-  // O hit declara N sozinho, sem comparação com os outros hits do turno.
-  //
-  // Condições normativas de H-005e implementadas aqui:
-  //  - MENOR N entre vida e mana. Um canal capado só pode INFLAR a estimativa (leech
-  //    observado menor que o esperado ⇒ razão menor ⇒ N maior), nunca deprimi-la; o
-  //    menor dos dois é o piso honesto. Caso-prova: `tom` 12:33:20 — a mana está capada
-  //    de verdade (obs 161 vs esp 257) e sozinha daria N=1,71; a vida dá N=1,02.
-  //  - OVERKILL NÃO ESTIMA: o dano exibido é truncado e a razão perde o denominador.
-  //  - O ARREDONDAMENTO é a tolerância: N é comparado ao inteiro mais próximo.
-  //
-  // D2 da change: N < 1 é impossível fisicamente. Um N abaixo de 1 significa leech ACIMA
-  // do esperado para um alvo, que já é contradição dura no motor — nunca arredonda para 1.
-  //
-  // Setup ambíguo (mais de um candidato de taxa que não concordam no inteiro) não declara.
-  // Isenções (beam M-035, estágio atrasado M-016d/M-016e) NÃO vivem aqui: esta função é
-  // aritmética pura e quem decide se pode olhar é o consumidor.
   function leechDeclaredN(hit, setup, block, context) {
     if (!hit || !isMainHit(hit)) return null;
     if (hit.overkill) return null;
-    // D-010g emendado: com Bounty Damage desconhecido so o teto de mana fala. Ele refuta N=2
-    // (e todo N>=2, porque o teto decresce com N) => N=1, desde que N=1 nao seja refutado tambem.
     if (bountyDamageBasisUnknown(hit, context)) {
       if (!bountyUnknownManaCeilingRefutesN(hit, setup, 2, block, context)) return null;
       if (bountyUnknownManaCeilingRefutesN(hit, setup, 1, block, context)) return null;
@@ -3472,7 +2677,6 @@
     for (const channel of ['life', 'mana']) {
       const observed = channel === 'mana' ? (+hit.manaLeech || 0) : (+hit.lifeLeech || 0);
       if (!(observed > 0)) continue;
-      // D-022b: com o nivel de Bounty Life desconhecido, a vida de um hit marcado se abstem.
       if (channel === 'life' && bountyLifeLevelUnknown(hit, setup)) continue;
       const rates = leechEffectiveRateCandidates(setup, channel, block, hit, context);
       if (!rates.length) continue;
@@ -3481,11 +2685,9 @@
       let ambiguous = false;
       for (const cand of rates) {
         const ratio = observed / (basis * cand.rate);
-        // Canal abaixo do piso de area (capado: vida/mana quase cheia) nao declara nada, mas
-        // tambem nao anula o outro canal. H-005e: um canal capado so pode inflar a estimativa.
         if (!(ratio > LEECH_AREA_FLOOR)) { ambiguous = true; break; }
         const n = LEECH_AREA_NUMERATOR / (ratio - LEECH_AREA_FLOOR);
-        if (!(n >= 1)) return null; // D2: leech acima do esperado é contradição, não declaração
+        if (!(n >= 1)) return null;
         const r = Math.round(n);
         if (rounded != null && r !== rounded) { ambiguous = true; break; }
         rounded = r;
@@ -3504,18 +2706,12 @@
     return !!(declared && declared.n === n);
   }
 
-  // M-042c: com escada de Combat Mastery (M-042), o degrau do hit nao aparece no log. Devolve
-  // o passo e o maior degrau da escada, ou null sem escada.
   function combatMasteryLeechSteps(context) {
     const ladder = context && context.combatMasteryLadder;
     if (!ladder || !ladder.active || !(ladder.step > 0) || !(ladder.ceiling > 1)) return null;
     return { step: ladder.step, max: Math.round((ladder.ceiling - 1) / ladder.step) };
   }
 
-  // M-042c: degraus de Combat Mastery que fecham o leech EXATO do hit (D-023) com o N do
-  // componente final, com o mesmo degrau em todos os canais utilizaveis. Canal sem nenhum
-  // degrau exato (vida/mana cheia) nao vota. null = sem escada ou sem leech utilizavel. O
-  // dano base (A-006) divide pela media dos fatores `1 + s·n` dos degraus que fecham.
   function combatMasteryStepsForHit(hit, setup, n, block, context) {
     const cm = combatMasteryLeechSteps(context);
     if (!cm || !hit || !isMainHit(hit) || hit.overkill || !(hit.dmg > 0) || !(n >= 1)) return null;
@@ -3568,7 +2764,6 @@
       }
     }
 
-    // M-042c: sem encaixe no degrau 0, os degraus n >= 1 da escada de Combat Mastery so encaixam exatos.
     const cmSteps = !matches.length && !hit.overkill && hit.dmg > 0 ? combatMasteryLeechSteps(context) : null;
     if (cmSteps) {
       for (const cand of rates) {
@@ -3589,22 +2784,6 @@
       out.maxIntervalHigh = maxIntervalHigh;
       out.minIntervalLow = minIntervalLow;
       if (basis > 0 && maxIntervalHigh != null && basis > maxIntervalHigh) {
-        // ATENÇÃO (medido em 22/Jul/2026, fix-overkill-only-turn-boundary): pela letra de
-        // D-019/D-025 este ramo DEVERIA ser contradição — em overkill o dano exibido é
-        // truncado e o leech incide sobre o dano real cheio, logo o exibido é PISO do real,
-        // e D-025 diz "hit inválido se danoMostrado > Dreal_max". O comentário original aqui
-        // ("V27: overkill pode exibir dano maior que a vida real restante") afirma o inverso
-        // e é refutado por observação: em `bastion 15:21:16` o hit `340 OK` tem `life 431`,
-        // leech MAIOR que o dano exibido.
-        //
-        // Mesmo assim o ramo permanece capped_low/neutro, DE PROPÓSITO: transformá-lo em
-        // contradição foi implementado e medido, e o motor não rejeita a partição — ele
-        // ESCAPA para um N maior inserindo hit virtual (S-014e), fabricando hits que não
-        // existem no log. Medição no escopo bastion/essence/bakradrone/barrage/
-        // mazzerinbarrage: 42 turnos ganharam hit virtual, contra 5 reclassificações reais,
-        // e o caso normativo `barrage 18:59:58` quebrou (A4 S5 -> A4 S6 virtual).
-        // A invalidação correta por D-012 está em `overkillOnlyBoundaryUnsupported`, restrita
-        // ao turno 100% overkill — ver docs/CLASSIFICATION_RULES.md e o design do change.
         out.cappedLow = true;
         out.neutral = true;
         out.reason = channel + '_overkill_below_expected_cap_aware';
@@ -3622,16 +2801,12 @@
       out.minExpected = minExpected;
       out.maxExpected = maxExpected;
       if (observed < minExpected) {
-        // V14: leech menor que todos os valores oficiais esperados é compatível com
-        // cap/truncamento de vida/mana. Isso não confirma o N, mas também não deve
-        // contar como contradição dura do bloco.
         out.cappedLow = true;
         out.reason = channel + '_below_expected_cap_aware';
       } else if (observed > maxExpected + tolerance) {
         out.tooHigh = true;
         out.reason = channel + '_above_expected_contradiction';
       } else {
-        // C-006a: sem encaixe exato e dentro da folga, o leech não confirma o N nem o contradiz.
         out.cappedLow = true;
         out.reason = channel + '_within_tolerance_neutral';
       }
@@ -3647,15 +2822,10 @@
     if (life.usable) checks.push(life);
     if (!checks.length) return { usable: false, ok: true, reason: 'no_usable_leech_channel', n };
 
-    // V11/V14: validação por canal não pode deixar um canal capado derrubar o hit
-    // quando outro canal fecha. E se todos os canais utilizáveis ficaram abaixo do
-    // esperado, o hit vira evidência capped_low: não confirma o N, mas também não
-    // contradiz. Leech acima do esperado continua contradição forte.
     const okChannels = checks.filter(c => c.ok);
     const cappedLowChannels = checks.filter(c => !c.ok && c.cappedLow);
     const contradictoryChannels = checks.filter(c => !c.ok && !c.cappedLow);
     const failedChannels = checks.filter(c => !c.ok);
-    // M-042c: dois canais que so encaixam por degrau de Combat Mastery precisam de um degrau comum.
     if (okChannels.length > 1 && okChannels.every(c => c.matches && c.matches.length && c.matches.every(m => m.combatMasteryStep))) {
       const [first, ...rest] = okChannels.map(c => new Set(c.matches.map(m => m.combatMasteryStep)));
       if (![...first].some(k => rest.every(s => s.has(k)))) {
@@ -3715,9 +2885,6 @@
   }
 
   function shouldOverrideSparseLeechForConcreteDeterministicSpell(block, det, leech) {
-    // V27: para spell concreta determinística, dano/original válido + pelo menos
-    // uma confirmação de leech e zero contradições reais é suficiente. Linhas sem
-    // leech ou capped_low/overkill não devem derrubar o componente por "leech esparso".
     return !!(block && block.comp === 'spell' && block.action &&
       det && det.ok && leech && leech.usable && !leech.ok &&
       hasSparseLeechConfirmationWithoutContradiction(leech));
@@ -3732,11 +2899,6 @@
       return { ok: true, usable: false, k, okCount: 0, cappedLowCount: 0, contradictionCount: 0, failedCount: 0, minOk: 0, toleratedFailed: 0, reason: 'no_usable_leech' };
     }
 
-    // V14: consenso cap-aware.
-    // Leech menor do que o esperado é tratado como capped_low/truncado: ele não
-    // confirma o N, mas também não derruba o bloco. Leech maior que o esperado, ou
-    // incompatível sem ser baixo, continua contradição. Assim, blocos como A9/S12
-    // podem passar com algumas confirmações por mana e vários canais baixos/capados.
     if (k >= 4) {
       const toleratedFailed = Math.max(1, Math.floor(k * 0.15));
       const minOk = Math.max(2, Math.ceil(k * 0.15));
@@ -3824,59 +2986,20 @@
     const firstN1 = hitAcceptsLeechNAnyOfficialRate(first, setup, 1, null, context);
     const firstAll = hitAcceptsLeechNAnyOfficialRate(first, setup, kAll, null, context);
     const suffixSupport = blockLeechSupportForN(suffix, setup, kSuffix, context);
-    // H-005e aditiva no sufixo, com critério ESTRITO (unanimidade).
-    //
-    // O sufixo é julgado contra `N = k − 1`, que é justamente a faixa em que H-005e declara
-    // sua própria estimativa NÃO confiável a ±1 (`k ≳ 6`; o perk alpha infla o dano exibido
-    // e superestima N). Por isso a inversão só prova o sufixo quando TODOS os hits com leech
-    // utilizável declaram exatamente `kSuffix` — se houver dispersão, a regra não autoriza
-    // desempatar e o caminho fica mudo.
-    //
-    // Medido em `tom`: `12:35:42` (4,4,4,4) e `12:36:50` (5,5,5,5,5) são unânimes e passam;
-    // `12:31:30` (4,4,—,5) e `12:33:20` (5,6,5,5,6) estão dispersos e continuam no default.
     const suffixDeclared = suffix.map(h => leechDeclaredN(h, setup, null, context)).filter(Boolean);
     const suffixDeclaredUnanimous = suffixDeclared.length >= Math.min(2, kSuffix)
       && suffixDeclared.every(d => d.n === kSuffix);
-    // Dispersão do sufixo APENAS PARA CIMA, na faixa de baixa resolução de H-005e.
-    //
-    // Exigir que o sufixo crave `k − 1` é exigir justamente a metade do juízo que H-005e
-    // declara NÃO confiável: o degrau entre N vizinhos encolhe com k e fica abaixo do perk
-    // alpha (declarado e não modelado). Alpha infla o DANO EXIBIDO sem inflar o leech; como
-    // o dano está no denominador da razão, ele SUPERESTIMA N — e só para cima.
-    //
-    // Medido em `tom`: nos 33 turnos que ficavam de fora, o primeiro hit declara N=1 com
-    // `raw` entre 1,01 e 1,10 (apertado, e o degrau 1→2 é imune ao alpha por uma ordem de
-    // grandeza), e o sufixo dispersa SEMPRE para cima — `kSuffix`, `kSuffix+1`, `kSuffix+2`,
-    // NUNCA para baixo. Dispersão para baixo continuaria sendo contradição real e barra.
-    //
-    // O piso `kSuffix >= 4` mantém o critério estrito onde N ainda discrimina: em sufixo
-    // pequeno o degrau é grande demais para o alpha explicar, e uma diferença ali é
-    // contradição de verdade. Caso-prova do que o piso barra: `tom` 12:27:56 (k=2, sufixo
-    // de 1 hit declarando 2) — um bloco de 1 hit que diz ter batido em 2 alvos contradiz o
-    // primeiro hit dizer 1, e o alpha não explica um degrau de 45 %.
     const suffixDeclaredUpward = kSuffix >= 4
       && suffixDeclared.length >= 2
       && suffixDeclared.every(d => d.n >= kSuffix);
     const suffixUsableOk = (suffixSupport.ok >= Math.min(2, kSuffix) && suffixSupport.bad === 0)
       || suffixDeclaredUnanimous
       || suffixDeclaredUpward;
-    // H-005e (semântica ADITIVA — ver design da change): a inversão do leech declara
-    // a cardinalidade do hit e ACRESCENTA um caminho de prova; nenhum caminho existente
-    // é removido. Por construção isto só pode CRIAR evidência de AA, nunca retirá-la.
-    //
-    // É o que destrava a família `single_target_aa_all_action_without_positive_aa_evidence`:
-    // sondados os 8 turnos representativos de `tom`, `N=1` dá `cappedLow` nos DOIS canais
-    // (ex. 12:27:15: mana obs 267 vs esp 272, vida obs 887 vs esp 905) e `N=k` dá
-    // contradição dura. Hoje `firstSingle` é falso e o turno cai no default — que é o
-    // capped-low lido como refutação, exatamente o que S-014e proíbe. Pela inversão,
-    // 887/904 = 0,981 ⇒ N = 1,02, que arredonda para 1.
     const firstDeclared = leechDeclaredN(first, setup, null, context);
     const firstRejectsAll = (firstAll.usable && !firstAll.ok)
       || !!(firstDeclared && firstDeclared.n !== kAll);
     const firstSingle = (firstN1.usable && firstN1.ok)
       || !!(firstDeclared && firstDeclared.n === 1);
-    // H-005d/M-035: central e side de beam têm cardinalidades independentes.
-    // Só teste o sufixo depois que o primeiro hit já provou o contraste N=1 vs N=k.
     const suffixBeam = firstSingle && firstRejectsAll && isBeamAction(action)
       ? validateBeamSublineBlock({ comp: 'spell', hits: suffix, action }, context)
       : null;
@@ -3895,12 +3018,6 @@
     };
   }
 
-  // Vocações de AA single-target (knight, sorcerer, druid, monk): se o primeiro
-  // hit visível está em timestamp anterior ao bloco seguinte e o cast ofensivo
-  // concreto está alinhado ao bloco seguinte, isso é uma fronteira temporal
-  // forte AA→spell. Não deixar a validação all-spell por leech apagar essa
-  // fronteira. Ex. (EK): 15:17:33, hit 555 em :33 e exori mas com hits em :34
-  // => A1 S3, mesmo que S4 consiga parecer homogêneo por leech.
   function hasStrongTimestampAaSpellBoundary(hits, spell) {
     const main = (hits || []).filter(isMainHit);
     if (main.length < 2 || !spell || !Number.isFinite(+spell.ts)) return false;
@@ -3910,20 +3027,13 @@
     if (!first || !rest.length) return false;
     const restMinTs = Math.min.apply(null, rest.map(h => h.ts));
     const restMaxTs = Math.max.apply(null, rest.map(h => h.ts));
-    // A fronteira é forte quando o primeiro hit é o único no timestamp anterior
-    // e todos os demais hits principais começam depois.
     if (!(first.ts < restMinTs)) return false;
     if (ordered.some((h, i) => i > 0 && h.ts === first.ts)) return false;
-    // O cast deve estar temporalmente compatível com o bloco spell, não com o AA.
     const spellAlignedToRest = Math.abs(spell.ts - restMinTs) <= 1 || (spell.ts >= restMinTs && spell.ts <= restMaxTs);
     const spellNotAlignedToFirst = spell.ts > first.ts || Math.abs(spell.ts - restMinTs) < Math.abs(spell.ts - first.ts);
     return !!(spellAlignedToRest && spellNotAlignedToFirst);
   }
 
-  // H-005/S-004a: mesmo mob + mesmo estado de modificadores (EW/prey/crit/Low
-  // Blow/Onslaught) + mesmo dano/leech observado ⇒ mesmo componente observado.
-  // Overkill não serve para reconstruir original, mas não apaga uma duplicata
-  // textual idêntica usada apenas para bloquear AA posicional fantasma.
   function hitStateKey(h) {
     return normalizeName(h.mob) + '|' + (h.exposeWeakness ? 1 : 0) + '|' + (h.isPrey ? 1 : 0) + '|' +
       (h.bountyTalisman ? 1 : 0) + '|' + (h.realCrit ? 1 : 0) + '|' + (h.onslaught ? 1 : 0) + '|' +

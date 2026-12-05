@@ -1,22 +1,4 @@
 #!/usr/bin/env node
-// PROTÓTIPO DESCARTÁVEL — leitor offline do pacote de diagnóstico (nível 1).
-//
-// Recebe o .json que o usuário baixou do site e mandou por Discord, roda o motor
-// Unified com as MESMAS opções da UI sobre os logs embutidos e diz:
-//   - o setup que o motor infere AGORA (aqui, nesta cópia do repo);
-//   - o resumo recalculado vs o resumo gravado no pacote (reproduz idêntico ou não);
-//   - os turnos sem classificação, com o motivo.
-//
-// Uso:
-//   node tools/read-diagnostic-bundle.prototype.mjs pacote.json
-//   node tools/read-diagnostic-bundle.prototype.mjs pacote.json --write-logs out/
-//     -> grava out/<nome>-server.txt e out/<nome>-local.txt para você seguir com
-//        tools/diag-unified-turn.mjs no turno que o usuário reclamou.
-//
-// A lógica de formato (resumo, comparação, validação) NÃO está aqui: vem de
-// prototypes/export-bundle/diagnostic-bundle.proto.js, o mesmo módulo que a página
-// usa pra gerar. Se as duas pontas tivessem cópias diferentes, o "reproduz idêntico"
-// não provaria nada.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -34,7 +16,6 @@ if (!bundlePath) {
   process.exit(1);
 }
 
-// mesma sandbox de tools/diag-unified-turn.mjs
 const silent = { log() {}, warn() {}, error() {}, info() {}, debug() {} };
 const ctx = {
   console: silent, Math, JSON, Array, Object, Number, String, Map, Set,

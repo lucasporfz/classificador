@@ -8,7 +8,6 @@ const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(ma
 let ok = true;
 for (let i = 0; i < scripts.length; i += 1) {
   try {
-    // Syntax check only. Runtime tests live in tests/.
     new vm.Script(scripts[i], { filename: `${entry}#script-${i + 1}` });
   } catch (err) {
     ok = false;

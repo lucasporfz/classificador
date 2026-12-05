@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// PROTOTIPO JOGA-FORA (wayfinder #14). Nao e ferramenta de validacao, nao entra no runner.
-//
-// Mede a dispersao same-mob (mesmo NOME de mob + mesmo estado, dentro do MESMO turno)
-// no eixo FISICO e, como controle, no eixo ELEMENTAL.
-//
-// Nao usa a particao aceita pelo motor como verdade: achata todos os hits do turno.
-// Para grupos de tamanho k>=3 aplica a "isencao de AA": o AA e single-target, logo no
-// maximo 1 hit do grupo e AA. Remove-se o hit cuja remocao melhor aproxima o resto;
-// o residual e dispersao que NENHUMA separacao de AA explica.
-//
-// Uso: node tools/proto-samemob-dispersion.mjs [--pairs "tom,bastion,night harpy"] [--csv out.csv]
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -62,14 +51,12 @@ function buildPairs(sv, lc) {
 const fmt = s => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const stateKey = h => [h.realCrit ? 'C' : '', h.onslaught ? 'O' : '', h.lowBlow ? 'L' : '', h.savageBlow ? 'S' : '', h.isPrey ? 'P' : '', h.exposeWeakness ? 'E' : '', h.omegaActive ? 'W' : '', h.multiStageStage || ''].join('');
 
-// folga necessaria para fechar a intersecao de um conjunto de intervalos (0 = ja fecha)
 function slack(ivs) {
   let lo = -Infinity, hi = Infinity;
   for (const v of ivs) { lo = Math.max(lo, v[0]); hi = Math.min(hi, v[1]); }
   return lo <= hi ? 0 : lo - hi;
 }
 
-// idem para conjuntos discretos (eixo elemental)
 function setSlack(sets) {
   let inter = null;
   for (const s of sets) { const S = new Set(s); inter = inter === null ? S : new Set([...inter].filter(v => S.has(v))); }
@@ -123,7 +110,6 @@ for (const fx of discoverFixturePairs()) {
         if (h.overkill || h.zeroDamageDodge || h.virtual) continue;
         const p = h.evidence && h.evidence.physical;
         const e = h.evidence && h.evidence.elemental;
-        // eixo vem do PERFIL DA ACAO (nao da particao): fisico so quando a acao e fisica.
         let axis = null, ev = null;
         if (x.el === 'physical' || (!x.el && x.comp === 'arrow')) { if (p && p.interval) { axis = 'physical'; ev = p; } }
         else if (x.el && e && e[x.el] && e[x.el].originals && e[x.el].originals.length) { axis = 'elemental'; ev = e[x.el]; }
