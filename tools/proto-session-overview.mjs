@@ -161,7 +161,7 @@ const out = {
     weaponPhysicalPierce: u.weaponPhysicalPierce,
     weaponPhysicalPierceDetection: u.weaponPhysicalPierceDetection && { pierce: u.weaponPhysicalPierceDetection.pierce, active: u.weaponPhysicalPierceDetection.active, source: u.weaponPhysicalPierceDetection.source },
     bestiaryClassDamageBonus: u.bestiaryClassDamageBonus,
-    crit: u.critSetup && { multiplier: u.critSetup.multiplier, source: u.critSetup.source, byComponent: u.critSetup.byComponent },
+    crit: u.critSetup && { fallback: u.critSetup.fallback, source: u.critSetup.source, byComponent: u.critSetup.byComponent },
     omega: u._context && u._context.omegaSetup,
     goldLeechObservationCount: u.goldLeechObservationCount,
   },

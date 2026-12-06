@@ -20,7 +20,7 @@ const MODS = { [MOB]: { hitpoints: 10000, holyDmgMod: 1.18, physicalDmgMod: 1.18
 const context = () => ({
   mobModsPost: MODS, sessionDateKey: 20260701, useFloat16Mitigation: true,
   gravSanSetup: { bonus: 0, windows: [] },
-  critSetup: { byComponent: {}, fallback: 1, multiplier: 1 },
+  critSetup: { byComponent: {}, fallback: 1 },
   omegaSetup: { active: true, multiplier: 1.06 },
 });
 const hit = (dmg, seq, omega) => ({ mob: MOB, dmg, seq, ts: 1000, type: 'normal', omegaActive: !!omega });

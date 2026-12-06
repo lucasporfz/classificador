@@ -2,6 +2,7 @@
   'use strict';
 
   const {
+    AMBIGUOUS_GRENADE_CAST,
     physicalOriginalInterval,
     elementalOriginalCandidates,
     normalizeName,
@@ -64,6 +65,7 @@
     neutralizePhysicalAxisTimingFamily,
     allSpellManaLeechHomogeneous,
     compareValidated,
+    validatedScoreOrder,
     validateTerraBurstBonusBlock,
     actionLabel,
     effectiveLifeLeech,
@@ -93,12 +95,14 @@
     /^ek_positional_aa_confirmed_by_same_mob_exactness_boundary$/,
     /^single_target_aa_physical_order_tiebreak_after_clean_leech_tie$/,
   ];
-  function enrichHitEvidence(hit, context) {
+  function enrichHitEvidence(hit, context, burstBonus) {
     const physical = physicalOriginalInterval(hit, context);
     const elemental = {};
     for (const el of ELEMENTS) {
       if (el === 'physical') continue;
-      elemental[el] = elementalOriginalCandidates(hit, el, context);
+      elemental[el] = burstBonus && burstBonus.element === el
+        ? elementalOriginalCandidates(hit, el, context, { terraBurstBonusMultiplier: burstBonus.multiplier })
+        : elementalOriginalCandidates(hit, el, context);
     }
     hit.evidence = { physical, elemental };
     return hit;
@@ -704,14 +708,22 @@
       const bracketWinner = sameMobLeechBracketWinner(turn, best, second);
       if (bracketWinner) {
         registerConsolidatedActions(context, bracketWinner.candidate.components);
-        return finalizeTurn(turn, bracketWinner, rejected.concat([best, second].filter(c => c !== bracketWinner)), context);
+        return withValidPartitions(finalizeTurn(turn, bracketWinner, rejected.concat([best, second].filter(c => c !== bracketWinner)), context), candidates, context);
       }
-      return unresolvedTurn(turn, rejected.concat([best, second]), 'ambiguous_equal_best_partitions');
+      return withValidPartitions(unresolvedTurn(turn, rejected.concat([best, second]), 'ambiguous_equal_best_partitions'), candidates, context);
     }
 
     registerConsolidatedActions(context, best.candidate.components);
 
-    return finalizeTurn(turn, best, rejected, context);
+    return withValidPartitions(finalizeTurn(turn, best, rejected, context), candidates, context);
+  }
+
+  function withValidPartitions(result, candidates, context) {
+    if (!result || !(context && context.options && context.options.diagnoseValidPartitions)) return result;
+    const demoted = candidates.some(v => v.score.timingDemoted);
+    result.validPartitions = candidates.map(v => Object.assign({}, v.score));
+    result.tieBreakKeys = validatedScoreOrder(demoted).filter(([, dir]) => dir !== 0).map(([key]) => key).concat(['shapeKey', 'cutKey']);
+    return result;
   }
 
   function turnHasEligibleGrenadeCast(turn, facts) {
@@ -908,7 +920,7 @@
           continue;
         }
 
-        assigned.set(cast, null);
+        assigned.set(cast, AMBIGUOUS_GRENADE_CAST);
       }
 
       const claimedRolloverHits = new Map();
@@ -924,7 +936,7 @@
         const conflicted = winner.prefix.some(h => (claimedRolloverHits.get(h) || []).length !== 1);
         const prefixStillPresent = winner.prefix.every((h, i) => winner.nextTurn.hits[i] === h);
         if (conflicted || !prefixStillPresent) {
-          assigned.set(cast, null);
+          assigned.set(cast, AMBIGUOUS_GRENADE_CAST);
           continue;
         }
         winner.actualTurn.hits.push(...winner.prefix);
@@ -1017,6 +1029,14 @@
   }
 
 
+  function burstBonusElement(block) {
+    if (block.comp !== 'spell' || !isTerraBurstAction(block.action)) return null;
+    const words = normalizeName(block.action.words || block.action.spell || block.action.name || '');
+    const entry = BONUS_TIER_ACTIONS[words] ||
+      Object.values(BONUS_TIER_ACTIONS).find(a => a.label === normalizeName(block.action.profile && block.action.profile.label || ''));
+    return entry && entry.element || null;
+  }
+
   function finalizeTurn(turn, validated, rejected, context) {
     const keepRejected = context && context.options && context.options.includeResolvedRejected;
     const components = [];
@@ -1025,27 +1045,15 @@
       const label = actionLabel(b.comp, b.action);
       const unresolved = (b.comp !== 'arrow' && !label) ? true : false;
       const id = unresolved ? 'unresolved_component_' + componentId : b.comp + '_' + componentId;
+      const bonusElement = burstBonusElement(b);
       for (const h of b.hits) {
         h.componentId = id;
         h.component = unresolved ? 'unresolved' : b.comp;
         h.actionLabel = unresolved ? ('Componente não resolvido ' + componentId) : label;
-        if (b.omegaHits && b.omegaHits.has(h)) {
-          h.omegaActive = true;
-          enrichHitEvidence(h, context);
-        }
-      }
-      if (b.comp === 'spell' && isTerraBurstAction(b.action)) {
-        const bWords = normalizeName(b.action.words || b.action.spell || b.action.name || '');
-        const bonusEntry = BONUS_TIER_ACTIONS[bWords] ||
-          Object.values(BONUS_TIER_ACTIONS).find(a => a.label === normalizeName(b.action.profile && b.action.profile.label || ''));
-        const bonusElement = bonusEntry && bonusEntry.element;
-        if (bonusElement) {
-          for (const h of b.hits) {
-            if (!h.evidence || !h.evidence.elemental) continue;
-            h.evidence.elemental[bonusElement] = elementalOriginalCandidates(h, bonusElement, context, {
-              terraBurstBonusMultiplier: h.terraBurstBonusMultiplier || 1,
-            });
-          }
+        const omega = !!(b.omegaHits && b.omegaHits.has(h));
+        if (omega) h.omegaActive = true;
+        if (omega || (bonusElement && h.evidence && h.evidence.elemental)) {
+          enrichHitEvidence(h, context, bonusElement ? { element: bonusElement, multiplier: h.terraBurstBonusMultiplier || 1 } : null);
         }
       }
       components.push({

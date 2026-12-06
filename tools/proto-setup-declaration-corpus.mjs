@@ -52,7 +52,7 @@ for (const pair of discoverFixturePairs({ logDir: path.join(ROOT, 'logs') })) {
     const st = u.stanceSetup || c.stanceSetup || {};
     add('stance', st.hasStanceCasts ? `${(st.timeline || []).length} trocas` : null);
     add('gravSan', ((u.gravSanSetup || {}).windows || []).length ? `${u.gravSanSetup.windows.length}j/${u.gravSanSetup.source}` : null);
-    add('crit', (c.critSetup || {}).multiplier ? `${c.critSetup.multiplier}` : null);
+    add('crit', (c.critSetup || {}).fallback ? `${c.critSetup.fallback}` : null);
     add('aaElement', u.aaElement && u.aaElement !== 'physical' ? u.aaElement : null);
     add('execTiers', (c.executionerTiers && (c.executionerTiers.size || Object.keys(c.executionerTiers).length)) || null);
     add('terraBurst', (c.terraBurstSetup || {}).level || null);

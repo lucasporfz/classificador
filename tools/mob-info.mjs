@@ -2,17 +2,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
+import vm from 'node:vm';
 
 const ROOT = process.cwd();
 
-const raw = fs.readFileSync(path.join(ROOT, 'js/mob-element-mods.js'), 'utf8')
-  .replace(/^﻿/, '');
-const jsonStr = raw
-  .replace(/^\/\/[^\n]*\n/, '')
-  .trim()
-  .replace(/^const MOB_ELEMENT_MODS\s*=\s*/, '')
-  .replace(/;\s*$/, '');
-const MOBS = JSON.parse(jsonStr);
+const sandbox = {};
+vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'js/mob-element-mods.js'), 'utf8'), sandbox);
+const MOBS = sandbox.MOB_ELEMENT_MODS;
 const MOB_NAMES = Object.keys(MOBS);
 
 function lev(a, b) {

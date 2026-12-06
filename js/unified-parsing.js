@@ -21,6 +21,8 @@
     MAGIC_PREFIX_RE,
     sorcererCastStance,
     sorcererSpellElementCandidates,
+    componentCritState,
+    elementalBlockTolerance,
   } = root.UnifiedFormulas;
   function normalizeRuneName(name) {
     return normalizeName(String(name || '').replace(/\s+rune$/, ''));
@@ -500,7 +502,7 @@
           .filter(h => !delayedByHit.has(h.id))
           .sort((a, b) => (a.seq || 0) - (b.seq || 0))[0];
         if (first && primaryWindow.includes(first)) {
-          const tolerance = root.UnifiedValidation.elementalBlockTolerance({ comp: 'spell', action: cast });
+          const tolerance = elementalBlockTolerance({ comp: 'spell', action: cast });
           const rest = primaryWindow.filter(h => h !== first);
           const blastLevel = [];
           for (const h of rest) {
@@ -554,7 +556,7 @@
             me.push(echoHit);
           }
           if (!contradicted && me.length) {
-            const critOf = root.UnifiedValidation.componentCritState;
+            const critOf = componentCritState;
             const explosionCrit = critOf(me[0]);
             if (me.every(h => critOf(h) === explosionCrit)) {
               for (const echoHit of echoCandidates) {
@@ -565,7 +567,7 @@
             }
           }
           if (!contradicted && me.length) {
-            const levelTolerance = root.UnifiedValidation.elementalBlockTolerance({ comp: 'spell', action: cast });
+            const levelTolerance = elementalBlockTolerance({ comp: 'spell', action: cast });
             const candidatesOf = h => {
               const plain = knownOriginals(stageEvidence.echo.get(h.id));
               const omega = stageEvidence.echoOmega ? knownOriginals(stageEvidence.echoOmega.get(h.id)) : null;
@@ -592,7 +594,7 @@
       if (!proof) {
         const noSameMobCounterpart = echoCandidates.every(e => !knownOriginals(comparableEvidence.echo.get(e.id)) || !comparableTo(e).length);
         const blast = primaryWindow.filter(p => p !== excludedFirst && knownOriginals(stageEvidence.primary.get(p.id)));
-        const levelTolerance = root.UnifiedValidation.elementalBlockTolerance({ comp: 'spell', action: cast });
+        const levelTolerance = elementalBlockTolerance({ comp: 'spell', action: cast });
         const firstOriginals = blast.length ? knownOriginals(stageEvidence.primary.get(blast[0].id)) : [];
         const commonLevel = firstOriginals.some(v => blast.every(q =>
           knownOriginals(stageEvidence.primary.get(q.id)).some(x => Math.abs(x - v) <= levelTolerance)));
@@ -630,7 +632,7 @@
         const otherFirst = Math.min(...otherSeqs), otherLast = Math.max(...otherSeqs);
         if (Math.max(...echoSeqs) < otherFirst) consolidatedEcho = consolidatedEcho.filter(h => seqOf(h) < otherFirst);
         else if (otherLast < Math.min(...echoSeqs)) consolidatedEcho = consolidatedEcho.filter(h => seqOf(h) > otherLast);
-        const critOf = root.UnifiedValidation.componentCritState;
+        const critOf = componentCritState;
         const explosionCrit = critOf(matchedEcho[0]);
         const stageElement = stageEvidence === comparableEvidence ? stageElements[0] : stageElements[1];
         const echoLevel = [];
@@ -639,7 +641,7 @@
           if (stageEvidence.echoOmega) echoLevel.push(...(knownOriginals(stageEvidence.echoOmega.get(m.id)) || []));
         }
         if (echoLevel.length) {
-          const levelCeiling = Math.max(...echoLevel) + root.UnifiedValidation.elementalBlockTolerance({ comp: 'spell', action: cast });
+          const levelCeiling = Math.max(...echoLevel) + elementalBlockTolerance({ comp: 'spell', action: cast });
           const floorOf = h => {
             const asEchoHit = Object.assign({}, h, { multiStageStage: delayed.id, multiStageCastTs: cast.ts });
             const originals = (knownOriginals(elementalOriginalCandidates(asEchoHit, stageElement, stageContext)) || []).slice();

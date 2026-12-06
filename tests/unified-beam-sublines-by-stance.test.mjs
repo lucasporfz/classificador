@@ -299,8 +299,9 @@ const SYNTHETIC = {
   mobModsPre: { 'test mob': { energyDmgMod: 1, mitigation: 0 } },
   useFloat16Mitigation: false,
   leechSetup: { lifeBase: 0.3, manaBase: 0.2 },
+  sorcererStanceSetup: { stance: 'not_applicable', casts: [] },
 };
-const ACTION = { text: 'exevo gran vis lux', ts: 100 };
+const ACTION = { text: 'exevo gran vis lux', ts: 100, profile: { element: 'energy' } };
 
 function hit(seq, dmg, extra = {}) {
   return Object.assign({
@@ -380,9 +381,9 @@ test('M-035 estancia desconhecida: menor spread primeiro (death), e nao o menor 
   const unknown = elementBeam(spreadVsDelta(), { stance: 'unknown', casts: [] });
   assert.equal(unknown.ok, true, unknown.reason);
   assert.equal(unknown.beamElement, 'death');
-  const handBuilt = elementBeam(spreadVsDelta(), null);
-  assert.equal(handBuilt.ok, true, handBuilt.reason);
-  assert.equal(handBuilt.beamElement, 'energy', 'contexto sem setup de estancia: desvio primeiro, como antes');
+  const withoutSetup = elementBeam(spreadVsDelta(), null);
+  assert.equal(withoutSetup.ok, true, withoutSetup.reason);
+  assert.equal(withoutSetup.beamElement, 'death', 'contexto sem setup de estancia le como estancia desconhecida');
 });
 
 test('M-035 estancia desconhecida: no empate de spread vale o perfil', () => {

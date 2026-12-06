@@ -104,9 +104,8 @@ abre o stub da Microsoft Store e trava.
 - **Heap:** o gabarito + invariantes com cache frio passa de 8 GB. O runner passa 14 GB aos
   filhos (`UNIFIED_CHECKS_HEAP_MB` ajusta); `NODE_OPTIONS` não vence o flag do filho.
 - **Dump completo:** use `node tools/dump-unified-per-pair.mjs`, porque
-  `dump-unified.mjs` sem `--pair` estoura a memória. `--pair` casa por substring
-  (`server log rp.txt` puxa `murcion`/`darklight`); para medir par a par, filtre pelo nome
-  exato.
+  `dump-unified.mjs` sem `--pair` estoura a memória. `--pair`/`--pairs` casam pelo nome exato do
+  server log ou do rótulo do par (`server log rp.txt` não puxa mais `murcion`/`darklight`).
 - **Worktree limpo:** o `.gitignore` ignora `tests/` (só `validator-smoke`, `fixtures/` e
   `snapshots/` são rastreados). Copie `tests/*.test.mjs` para dentro, senão os testes falham
   por arquivo inexistente.

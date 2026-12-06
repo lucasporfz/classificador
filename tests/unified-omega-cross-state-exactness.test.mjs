@@ -23,7 +23,7 @@ function context(omegaActive) {
   return {
     mobModsPost: MODS, sessionDateKey: 20260701, useFloat16Mitigation: true,
     gravSanSetup: { bonus: 0, windows: [] },
-    critSetup: { byComponent: {}, fallback: 1, multiplier: 1 },
+    critSetup: { byComponent: {}, fallback: 1 },
     omegaSetup: omegaActive ? { active: true, multiplier: 1.06 } : { active: false, multiplier: 1 },
   };
 }

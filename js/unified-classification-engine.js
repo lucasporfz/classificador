@@ -1980,7 +1980,7 @@
       if (!ratios.length) continue;
       const mult = median(ratios);
       byComponent[key] = mult;
-      evidence[key] = { multiplier: mult, mobs: ratios.length, spread: ratios.length > 1 ? Math.max.apply(null, ratios) - Math.min.apply(null, ratios) : 0, noncrit: nc, crit: cr };
+      evidence[key] = { multiplier: mult, strata: ratios.length, spread: ratios.length > 1 ? Math.max.apply(null, ratios) - Math.min.apply(null, ratios) : 0, noncrit: nc, crit: cr };
       allMults.push(mult);
     }
     const fallback = median(allMults) || 1;
@@ -2063,7 +2063,7 @@
     context.omegaSetup = inferOmegaPerk(serverFacts, context);
     const critOverride = options && options.critMultiplier != null ? (+options.critMultiplier || 1) : null;
     const coarse = critOverride != null ? critOverride : inferCoarseGlobalCrit(serverFacts.hits);
-    context.critSetup = { byComponent: {}, fallback: coarse, multiplier: coarse, source: critOverride != null ? 'option_critMultiplier' : 'bootstrap_coarse_global', evidence: {} };
+    context.critSetup = { byComponent: {}, fallback: coarse, source: critOverride != null ? 'option_critMultiplier' : 'bootstrap_coarse_global', evidence: {} };
     context.leechSetup = (options && options.leechSetup) ||
       ((options && options.deferLeechSetupInference) ? unknownLeechSetup('first_pass_without_leech') : inferLeechSetup(serverFacts, context));
     context.bossMobs = bossNameSet(serverFacts.hits);
@@ -2231,8 +2231,7 @@
         if (h.executionerBonusActive != null) anyResolved = true;
       }
       if (anyResolved && A != null) {
-        comp.deterministic = comp.deterministic || {};
-        comp.deterministic.executionerBonusLevel = A;
+        comp.deterministic = Object.assign({}, comp.deterministic, { executionerBonusLevel: A });
       }
     }
   }

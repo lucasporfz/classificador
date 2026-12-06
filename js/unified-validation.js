@@ -2,6 +2,7 @@
   'use strict';
 
   const {
+    AMBIGUOUS_GRENADE_CAST,
     normalizeName,
     isMainHit,
     intersectInterval,
@@ -32,6 +33,9 @@
     sorcererSpellElement,
     sorcererSpellElementCandidates,
     multiStageFractionCloses,
+    isBeamAction,
+    componentCritState,
+    elementalBlockTolerance,
   } = root.UnifiedFormulas;
 
   const {
@@ -193,7 +197,10 @@
     const consumed = context && context.consolidatedGrenadeCasts;
     const preassigned = context && context.preassignedGrenadeCasts;
     const grenadeCasts = facts.local.grenadeCasts.filter(c => {
-      if (preassigned && preassigned.has(c) && preassigned.get(c) !== turn.ts) return false;
+      if (preassigned && preassigned.has(c)) {
+        const owner = preassigned.get(c);
+        if (owner === AMBIGUOUS_GRENADE_CAST || owner !== turn.ts) return false;
+      }
       if (consumed && consumed.has(c)) return false;
       const impactLo = c.ts + 2, impactHi = c.ts + 4;
       return turn.hits.some(h => h.ts >= impactLo && h.ts <= impactHi);
@@ -233,10 +240,6 @@
   const GUIDED_LEECH_TOLERANCE = 0.25;
   const GUIDED_DETERMINISM_TOLERANCE = 0.01;
   const GUIDED_SLACK = 1;
-
-  function componentCritState(h) {
-    return !!(h && (h.onslaught || (h.realCrit && !h.lowBlow)));
-  }
 
   function guidedCritStateOf(h) {
     if (h.overkill) return 'overkill';
@@ -527,13 +530,6 @@
     return { marked: minimal[0], tied: minimal.some(m => key(m) !== first), candidates: [...byKey.values()] };
   }
 
-  function elementalBlockTolerance(block, context) {
-    if (context && context.__bmExactProbe) return 0;
-    if (block && block.hits && block.hits.some(h => h.realCrit) && context && context.critSetup && context.critSetup.source === 'bucket_two_pass') return 0;
-    if (block && block.hits && !block.hits.some(h => h.realCrit)) return 0;
-    return (block && block.comp === 'rune' && block.action) ? 4 : 2;
-  }
-
   function validatePhysicalBlock(block, context) {
     const base = validatePhysicalBlockUnderAssignment(block, context);
     if (base.ok || !omegaSessionActive(context)) return base;
@@ -594,11 +590,11 @@
   }
 
   function intersectIntervals(intervals, tolerance) {
-    let out = null;
-    let started = false;
-    for (const iv of intervals || []) {
-      if (!started) { out = iv; started = true; continue; }
-      out = intersectIntervalTol(out, iv, tolerance);
+    const list = intervals || [];
+    if (!list.length) return null;
+    let out = list[0];
+    for (let i = 1; i < list.length; i++) {
+      out = intersectIntervalTol(out, list[i], tolerance);
       if (!out) return null;
     }
     return out;
@@ -859,17 +855,12 @@
     return Object.assign({ known: perHit.length }, sameMobStateExactnessViolation(perHit, context));
   }
 
-  const BEAM_ACTION_WORDS = new Set(['exevo vis lux', 'exevo gran vis lux', 'exevo max mort']);
   const BEAM_EFFECTIVE_ELEMENTS = ['death', 'energy', 'fire'];
   const BEAM_MASTERY_STAGES = [
     { stage: 1, sideFraction: 0.25, targetRate: 0.10 },
     { stage: 2, sideFraction: 0.40, targetRate: 0.12 },
     { stage: 3, sideFraction: 0.70, targetRate: 0.14 },
   ];
-  function isBeamAction(action) {
-    return !!(action && BEAM_ACTION_WORDS.has(normalizeName(action.text || '')));
-  }
-
   function beamMasteryMultiplier(hitCount, rate) {
     return 1 + (+rate || 0) * Math.min(3, Math.max(0, +hitCount || 0));
   }
@@ -932,9 +923,8 @@
     const candidates = sorcererSpellElementCandidates(action, context);
     if (candidates) return { order: candidates, mode: 'ordered' };
     const setup = context && context.sorcererStanceSetup;
-    if (!setup) return { order: BEAM_EFFECTIVE_ELEMENTS, mode: 'legacy' };
     const native = action && action.profile && action.profile.element;
-    if (setup.stance === 'not_applicable' && native) return { order: [native], mode: 'ordered' };
+    if (setup && setup.stance === 'not_applicable' && native) return { order: [native], mode: 'ordered' };
     return { order: BEAM_EFFECTIVE_ELEMENTS, mode: 'spread' };
   }
 
@@ -1733,13 +1723,13 @@
     block.gravSanActive = result.gravSanActive;
     block.gravSanTested = result.gravSanTested;
     block.gravSanModeCandidates = result.gravSanModeCandidates;
-    const det = Object.assign({}, result.deterministic);
+    const det = result.deterministic || {};
     block.deterministic = det;
-    block.omegaHits = (det && det.omegaHits) || null;
-    const leech = Object.assign({}, result.leech);
+    block.omegaHits = det.omegaHits || null;
+    let leech = result.leech || {};
     if (leech.virtualZeroHits && leech.virtualZeroHits.length) {
       const virtuals = leech.virtualZeroHits.map(hit => Object.assign({}, hit));
-      leech.virtualZeroHits = virtuals;
+      leech = Object.assign({}, leech, { virtualZeroHits: virtuals });
       block.virtualZeroHits = virtuals;
       block.hits = block.hits.concat(virtuals);
     }
@@ -1768,6 +1758,10 @@
       if (context) context._hitStampCollector = previousCollector;
     }
     computed.hitStamps = stamps;
+    if (context && context.options && context.options.freezeBlockResults) {
+      Object.freeze(computed.deterministic);
+      Object.freeze(computed.leech);
+    }
     const result = Object.freeze(computed);
     if (cache) {
       if (cache.size >= BLOCK_CACHE_MAX_ENTRIES) {
@@ -2026,13 +2020,11 @@
         if (block.comp === 'rune' && block.action && det.ok) {
           block.leechPrecedenceOverride = true;
           block.leechOverrideReason = 'rune_using_elemental_precedence_over_leech_mismatch';
-          leech.overriddenByRuneUsingPrecedence = true;
-          leech.overrideReason = block.leechOverrideReason;
+          block.leech = Object.assign({}, leech, { overriddenByRuneUsingPrecedence: true, overrideReason: block.leechOverrideReason });
         } else if (shouldOverrideSparseLeechForConcreteDeterministicSpell(block, det, leech)) {
           block.leechPrecedenceOverride = true;
           block.leechOverrideReason = 'concrete_deterministic_spell_sparse_leech_without_contradiction';
-          leech.overriddenByConcreteSpellSparseLeech = true;
-          leech.overrideReason = block.leechOverrideReason;
+          block.leech = Object.assign({}, leech, { overriddenByConcreteSpellSparseLeech: true, overrideReason: block.leechOverrideReason });
         } else {
           if (!isBoss) violations.push({ rule: leech.rule, reason: 'leech_cardinality_failed', block, leech });
         }
@@ -2270,12 +2262,8 @@
     };
   }
 
-  function compareValidated(a, b) {
-    const A = a.score, B = b.score;
-    const boundaryLeech = compareTimestampLeechBoundary(a, b);
-    if (boundaryLeech) return boundaryLeech;
-    const demoted = A.timingDemoted || B.timingDemoted;
-    const order = [
+  function validatedScoreOrder(demoted) {
+    return [
       ['mechanicalOrder', -1],
       ['timing', demoted ? 0 : -1],
       ['deterministicHits', -1],
@@ -2291,7 +2279,14 @@
       ['components', 1],
       ['timing', demoted ? -1 : 0],
     ];
-    for (const [key, dir] of order) {
+  }
+
+  function compareValidated(a, b) {
+    const A = a.score, B = b.score;
+    const boundaryLeech = compareTimestampLeechBoundary(a, b);
+    if (boundaryLeech) return boundaryLeech;
+    const demoted = A.timingDemoted || B.timingDemoted;
+    for (const [key, dir] of validatedScoreOrder(demoted)) {
       if (dir !== 0 && A[key] !== B[key]) return dir * (A[key] - B[key]);
     }
     if (A.shapeKey !== B.shapeKey) return A.shapeKey < B.shapeKey ? -1 : 1;
@@ -3133,6 +3128,7 @@
     elementalSameSecondTimingDemoted,
     scoreCandidate,
     compareValidated,
+    validatedScoreOrder,
     leechPartitionScore,
     nearestSpellCastForTurn,
     nearestRuneUseForTurn,
@@ -3177,5 +3173,6 @@
   };
 
   root.UnifiedValidation = API;
+  root.UnifiedSetupInference.bindValidation(API);
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

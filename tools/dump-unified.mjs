@@ -39,8 +39,10 @@ function turnLine(serverName, sessionIndex, turn) {
   return `${serverName} S${sessionIndex} ts=${turn.ts} st=${turn.status} a=${counts.arrow} s=${counts.spell} r=${counts.rune} g=${counts.grenade} dmg=${damage} ${labels.join('|') || '-'}`;
 }
 
-function pairMatches(serverName, wantedPairs) {
-  return !wantedPairs || wantedPairs.some(value => serverName.toLowerCase().includes(value));
+function pairMatches(pair, wantedPairs) {
+  if (!wantedPairs) return true;
+  const names = [pair.server, pair.label].map(name => String(name || '').toLowerCase());
+  return wantedPairs.some(value => names.includes(value));
 }
 
 export function parseWantedPairs(argv) {
@@ -63,7 +65,7 @@ export function generateUnifiedDump({
   wantedPairs = null,
 } = {}) {
   const pairs = corpus.discoverPairs();
-  const selected = pairs.filter(pair => pairMatches(pair.server, wantedPairs));
+  const selected = pairs.filter(pair => pairMatches(pair, wantedPairs));
   if (wantedPairs && !selected.length) {
     throw new Error(`Nenhum par bate com --pair/--pairs: ${wantedPairs.join(',')}`);
   }

@@ -187,7 +187,7 @@ const procs = (dmg, count, marked, gravSanMultiplier = 1) =>
     bestiaryClassBonus: { bonus: 0, multiplier: 1, class: null },
     omegaSetup: { active: false, multiplier: 1 },
     bountyTalismanSetup: setupInference.unknownBountyTalismanSetup('test'),
-    critSetup: { byComponent: {}, fallback: 1, multiplier: 1 },
+    critSetup: { byComponent: {}, fallback: 1 },
   });
   const hit = (id, mob, dmg, marked) => ({
     id, type: 'normal', mob, dmg, ts: 100, bountyTalisman: marked,

@@ -2,8 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { discoverFixturePairs } from './fixture-pairs.mjs';
-import { splitSessions, pairSessions } from './unified-corpus.mjs';
+import { UnifiedCorpus } from './unified-corpus.mjs';
 
 const ROOT = process.cwd();
 const read = f => fs.readFileSync(path.join(ROOT, f), 'utf8');
@@ -19,14 +18,12 @@ const OPTS = { mobModsPre: ctx.MOB_ELEMENT_MODS, mobModsPost: ctx.MOB_ELEMENT_MO
 const bySource = new Map();
 const selected = [];
 let measured = 0, errors = 0;
-for (const pair of discoverFixturePairs({ logDir: path.join(ROOT, 'logs') })) {
-  const sessions = pairSessions(
-    splitSessions(read(path.join('logs', pair.server))),
-    splitSessions(read(path.join('logs', pair.local))),
-  );
-  for (let i = 0; i < sessions.length; i++) {
+const corpus = new UnifiedCorpus({ root: ROOT, cacheEnabled: false });
+for (const pair of corpus.discoverPairs()) {
+  for (const session of corpus.sessionsFor(pair.server, pair.local) || []) {
+    const i = session.index;
     let u;
-    try { u = engine.classifyUnified(sessions[i].sv.text, sessions[i].lc.text, OPTS); }
+    try { u = engine.classifyUnified(session.sv.text, session.lc.text, OPTS); }
     catch (err) { errors++; console.log(`${pair.label} S${i}: ERRO ${err.message}`); continue; }
     if (u.error) { errors++; console.log(`${pair.label} S${i}: ERRO ${u.error}`); continue; }
     measured++;

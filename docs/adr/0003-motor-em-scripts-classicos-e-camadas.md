@@ -14,4 +14,4 @@ As camadas, na ordem de carga:
 ## Consequências
 
 - Mudar a ordem de carga quebra o motor sem erro de sintaxe; `tools/unified-corpus.mjs` é a fonte da ordem.
-- `unified-setup-inference.js` chama de volta três funções de `unified-validation.js`, que carrega depois dele, por lookup tardio em `root.UnifiedValidation` (ver issue do ciclo entre as camadas).
+- Nenhuma camada lê `root.UnifiedValidation` de uma camada carregada antes dela. Os helpers puros que fórmulas e parsing usam (`isBeamAction`, `elementalBlockTolerance`, `componentCritState`) moram em `unified-formulas.js`. A inferência de setup recebe os validadores por injeção: `unified-validation.js`, ao carregar, chama `UnifiedSetupInference.bindValidation(API)`.

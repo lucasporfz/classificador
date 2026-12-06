@@ -42,7 +42,7 @@ const caseCtx = {
   getMobMods: () => boarMan,
   useFloat16Mitigation: true,
   bmPierce: 0.04,
-  critSetup: { byComponent: {}, fallback: 2, multiplier: 2 },
+  critSetup: { byComponent: {}, fallback: 2 },
 };
 const crit33 = UF.elementalOriginalCandidates({ mob: 'boar man', dmg: 1533, realCrit: true, ts: 0 }, 'holy', caseCtx);
 assert.equal(crit33.mod, 1.12);

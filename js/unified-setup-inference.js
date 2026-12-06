@@ -39,6 +39,10 @@
   } = root.UnifiedFormulas;
 
   const SessionContext = root.UnifiedSessionContext;
+  let validation = null;
+  function bindValidation(api) {
+    validation = api;
+  }
 
   const {
     buildTurns,
@@ -232,9 +236,9 @@
     const profile = action && action.profile || {};
     const source = componentGoldSource(comp);
     if (!source) return null;
-    const eligibleVirtuals = root.UnifiedValidation
-      && root.UnifiedValidation.eligibleVirtualZeroCharmsForBlock
-      ? root.UnifiedValidation.eligibleVirtualZeroCharmsForBlock(turn, comp, context)
+    const eligibleVirtuals = validation
+      && validation.eligibleVirtualZeroCharmsForBlock
+      ? validation.eligibleVirtualZeroCharmsForBlock(turn, comp, context)
       : [];
     if (main.some(hit => hit.bountyTalisman) && eligibleVirtuals.length) return null;
 
@@ -782,7 +786,7 @@
           elementalOriginalCandidates(hit, element, context)
         );
         const controlOriginals = (comp.gravSanActive === true || comp.gravSanActive === false)
-          ? root.UnifiedValidation.withGravSanBlockMode(
+          ? validation.withGravSanBlockMode(
             context, comp, comp.gravSanActive, reverseControls,
           )
           : reverseControls();
@@ -848,7 +852,7 @@
           const markedCandidates = (
             evidence.comp.gravSanActive === true || evidence.comp.gravSanActive === false
           )
-            ? root.UnifiedValidation.withGravSanBlockMode(
+            ? validation.withGravSanBlockMode(
               context, evidence.comp, evidence.comp.gravSanActive, reverseMarked,
             )
             : reverseMarked();
@@ -916,16 +920,15 @@
     const manaBase = manaVote && manaVote.baseKnown !== false ? +manaVote.base || 0 : 0;
     if (!(manaBase > 0)) return unknownBountyTalismanAxis('mana_ceiling_without_mana_rate');
     const setup = { manaBase, voidsMob: manaVote.candidateMob, voidsBonus: manaVote.candidateBonus };
-    const V = root.UnifiedValidation;
     const rows = [];
     for (const hit of hits || []) {
       if (!hit || !hit.bountyTalisman || !isMainHit(hit) || hit.virtual || hit.overkill || hit.isPrey) continue;
       const observed = +hit.manaLeech || 0;
       if (!(observed > 0)) continue;
-      const declared = V.leechDeclaredN(hit, setup, null, context);
+      const declared = validation.leechDeclaredN(hit, setup, null, context);
       if (!declared || !declared.ceiling || declared.n !== 1) continue;
       const basis = leechDamageBasis(hit, context, true);
-      const rates = V.leechEffectiveRateCandidates(setup, 'mana', null, hit, context);
+      const rates = validation.leechEffectiveRateCandidates(setup, 'mana', null, hit, context);
       if (!(basis > 0) || rates.length !== 1) continue;
       const rate = rates[0].rate;
       let maxLevel = null;
@@ -1630,9 +1633,9 @@
     const previous = context.bmPierce;
     context.bmPierce = pierce;
     try {
-      const run = () => root.UnifiedValidation.validateElementalBlock(block, 'holy', context);
+      const run = () => validation.validateElementalBlock(block, 'holy', context);
       if (block.gravSanActive === true || block.gravSanActive === false) {
-        return root.UnifiedValidation.withGravSanBlockMode(context, block, block.gravSanActive, run);
+        return validation.withGravSanBlockMode(context, block, block.gravSanActive, run);
       }
       return run();
     } finally {
@@ -1705,7 +1708,7 @@
     const previous = context.bmPierce;
     context.bmPierce = pierce;
     try {
-      return root.UnifiedValidation.validatePhysicalBlock(block, context);
+      return validation.validatePhysicalBlock(block, context);
     } finally {
       context.bmPierce = previous;
     }
@@ -1869,6 +1872,7 @@
     };
   }
   const API = {
+    bindValidation,
     areaFactor,
     realDamageIntervalFromLeech,
     expectedLeech,

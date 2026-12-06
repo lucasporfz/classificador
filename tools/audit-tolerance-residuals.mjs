@@ -43,7 +43,7 @@ const VARIANTS = {
   },
   elementalBlock: {
     label: 'bloco elemental 2 (runa 4)',
-    edits: [['js/unified-validation.js', "return (block && block.comp === 'rune' && block.action) ? 4 : 2;", "return (block && block.comp === 'rune' && block.action) ? 0 : 0;"]],
+    edits: [['js/unified-formulas.js', "return (block && block.comp === 'rune' && block.action) ? 4 : 2;", "return (block && block.comp === 'rune' && block.action) ? 0 : 0;"]],
   },
   postFloorOnly: { label: 'produto único, só FLOOR (sem CEIL)', probes: true, report: false,
     edits: [['js/unified-formulas.js', 'add(invCeil(displayDamage, post));', '']] },

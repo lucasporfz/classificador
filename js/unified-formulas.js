@@ -1,7 +1,8 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-f8ae53e3442e';
+  const VERSION = 'unified-e34b2b94676b';
   const CUTOFF_KEY = 20260616;
+  const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
   const ELEMENT_KEYS = {
     physical: 'physicalDmgMod',
@@ -697,7 +698,6 @@
     let base = null;
     if (key && by && by[key] > 1) base = by[key];
     else if (setup.fallback > 1) base = setup.fallback;
-    else if (setup.multiplier > 1) base = setup.multiplier;
     if (base == null) base = hit.onslaught ? 1 : null;
     if (base == null) return 1;
     let mult = isTranscendenceActiveAt(context, transcendenceTsForHit(hit)) ? base + TRANSCENDENCE_CRIT_BONUS : base;
@@ -1497,14 +1497,28 @@
     return Array.from(new Set([native, cast.stance]));
   }
 
+  const BEAM_ACTION_WORDS = new Set(['exevo vis lux', 'exevo gran vis lux', 'exevo max mort']);
+  function isBeamAction(action) {
+    return !!(action && BEAM_ACTION_WORDS.has(normalizeName(action.text || '')));
+  }
+
+  function componentCritState(h) {
+    return !!(h && (h.onslaught || (h.realCrit && !h.lowBlow)));
+  }
+
+  function elementalBlockTolerance(block, context) {
+    if (context && context.__bmExactProbe) return 0;
+    if (block && block.hits && block.hits.some(h => h.realCrit) && context && context.critSetup && context.critSetup.source === 'bucket_two_pass') return 0;
+    if (block && block.hits && !block.hits.some(h => h.realCrit)) return 0;
+    return (block && block.comp === 'rune' && block.action) ? 4 : 2;
+  }
+
   function sorcererSpellElement(action, hits, context) {
     const native = action && action.profile ? action.profile.element : 'unknown';
-    const validation = root.UnifiedValidation;
-    if (!validation) return native;
     const candidates = sorcererSpellElementCandidates(action, context);
     if (!candidates) return native;
-    if (candidates.length === 1 || validation.isBeamAction(action)) return candidates[0];
-    const tolerance = validation.elementalBlockTolerance({ comp: 'spell', action });
+    if (candidates.length === 1 || isBeamAction(action)) return candidates[0];
+    const tolerance = elementalBlockTolerance({ comp: 'spell', action });
     if (spellHitsCloseAcrossMobs(hits, candidates[0], context, tolerance) !== false) return candidates[0];
     return spellHitsCloseAcrossMobs(hits, candidates[1], context, tolerance) === true ? candidates[1] : candidates[0];
   }
@@ -1519,6 +1533,9 @@
   }
 
   const API = {
+    isBeamAction,
+    componentCritState,
+    elementalBlockTolerance,
     multiStageFractionCloses,
     spellHitsCloseAcrossMobs,
     sorcererCastStance,
@@ -1545,6 +1562,7 @@
     combatMasteryCeiling,
     VERSION,
     CUTOFF_KEY,
+    AMBIGUOUS_GRENADE_CAST,
     mobModsRegimeKey,
     PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS,
     ELEMENT_KEYS,
