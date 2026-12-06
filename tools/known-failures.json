@@ -15,11 +15,6 @@
     "reason": "Pre-existente: assert {arrow:0} contra {arrow:1,rune:1}."
   },
   {
-    "target": "tests/mob-element-regime.test.mjs",
-    "signature": "tests/mob-element-regime.test.mjs ",
-    "reason": "Pre-existente: ReferenceError MOB_ELEMENT_MODS is not defined."
-  },
-  {
     "target": "tests/unified-experimental-coverage.test.mjs",
     "signature": "tests/unified-experimental-coverage.test.mjs ",
     "reason": "Pre-existente: contrato de tamanho do gabarito defasado."

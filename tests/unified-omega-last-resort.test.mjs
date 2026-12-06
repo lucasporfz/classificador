@@ -23,7 +23,7 @@ const shape = turn => (turn.components || [])
 
 test('S-004c: a folga destrava a familia de 1 ponto de `crypt`', () => {
   const unresolved = (crypt().turns || []).filter(t => t.status !== 'resolved');
-  assert.deepEqual(unresolved.map(t => t.clock).sort(), [],
+  assert.equal(unresolved.map(t => t.clock).sort().join(' '), '',
     `crypt: nenhum turno sem classificacao (sobrou: ${unresolved.map(t => t.clock).join(' ')})`);
 });
 
