@@ -535,6 +535,7 @@
             const el = block.action && block.action.profile && block.action.profile.element;
             if (el === 'physical') {
               deterministic = { ok: true, reason: 'ek_physical_spell_not_hard_gated_by_intersection' };
+              critHomogeneity = validateCritHomogeneity(block);
             } else {
               const effective = block.comp === 'spell' ? sorcererSpellElement(block.action, block.hits, context) : el;
               deterministic = validateElementalBlock(block, effective || 'unknown', context);
