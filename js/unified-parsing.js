@@ -18,7 +18,6 @@
     IGNORED_SPELL_RE,
     SPELL_PROFILES,
     SUPPORT_OR_HEAL_RE,
-    MAGIC_PREFIX_RE,
     sorcererCastStance,
     sorcererSpellElementCandidates,
     componentCritState,
@@ -46,7 +45,6 @@
     if (IGNORED_SPELL_RE.test(key)) return null;
     if (SPELL_PROFILES[key]) return Object.assign({ incantation: key }, SPELL_PROFILES[key]);
     if (SUPPORT_OR_HEAL_RE.test(key) && !/^exori\b|^exevo\b/.test(key)) return { incantation: key, label: key, type: 'support', element: 'unknown', topology: 'unknown' };
-    if (MAGIC_PREFIX_RE.test(key)) return { incantation: key, label: key, type: 'attack', element: 'unknown', topology: 'unknown' };
     return null;
   }
 
