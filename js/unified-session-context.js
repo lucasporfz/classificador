@@ -9,6 +9,7 @@
     'stanceSetup',
     'sorcererStanceSetup',
     'beamMasteryStage',
+    'terraBurstBonusLevel',
     'omegaSetup',
     'combatMasteryLadder',
     'bestiaryClassBonus',

@@ -2252,6 +2252,26 @@
     };
   }
 
+  function inferTerraBurstBonusLevelFromResolved(resolved) {
+    const votes = new Map();
+    let blocks = 0;
+    for (const turn of resolved || []) {
+      for (const component of turn.components || []) {
+        const det = component.deterministic;
+        if (!det || !det.ok || !det.terraBurstBonus || !Array.isArray(det.terraBurstBonusCandidates)) continue;
+        blocks++;
+        for (const candidate of det.terraBurstBonusCandidates) {
+          if (candidate.ok) votes.set(candidate.level, (votes.get(candidate.level) || 0) + 1);
+        }
+      }
+    }
+    const ranked = Array.from(votes.entries()).sort((a, b) => b[1] - a[1] || b[0] - a[0]);
+    return {
+      level: ranked.length ? ranked[0][0] : null,
+      evidence: { blocks, votes: ranked.map(([level, count]) => ({ level, count })) },
+    };
+  }
+
   function classifyUnifiedParsed(server, local, options, bmDetection) {
     const shouldGoldInferLeech = !(options && options.leechSetup) && !(options && options.disableGoldLeechPipeline);
     const context = buildContext(server, local, Object.assign({}, options || {}, shouldGoldInferLeech ? { deferLeechSetupInference: true } : {}));
@@ -2288,6 +2308,12 @@
       const inferred = inferBeamMasteryStageFromResolved(resolved);
       context.beamMasteryStage = inferred.stage;
       beamMasteryStageEvidence = inferred.evidence;
+    };
+    let terraBurstBonusLevelEvidence = null;
+    const lockTerraBurstBonusLevel = resolved => {
+      const inferred = inferTerraBurstBonusLevelFromResolved(resolved);
+      context.terraBurstBonusLevel = inferred.level;
+      terraBurstBonusLevelEvidence = inferred.evidence;
     };
     const refineCritByComponent = pass1 => {
       const est = inferCritByComponent(labeledHitsFromTurns(pass1), null, context);
@@ -2367,6 +2393,7 @@
       context.weaponPhysicalPierce = weaponPhysicalPierceDetection.pierce;
       SessionContext.invalidateReversalCache(context);
       lockBeamMasteryStage(resolvedWithoutLeech);
+      lockTerraBurstBonusLevel(resolvedWithoutLeech);
       reconsolidateMultiStageWithLeech(turns, local.spellCasts, context);
       SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
       resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
@@ -2397,6 +2424,7 @@
       context.weaponPhysicalPierce = weaponPhysicalPierceDetection.pierce;
       SessionContext.invalidateReversalCache(context);
       lockBeamMasteryStage(pass1);
+      lockTerraBurstBonusLevel(pass1);
       reconsolidateMultiStageWithLeech(turns, local.spellCasts, context);
       SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
       resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
@@ -2436,6 +2464,8 @@
       stanceSetup: context.stanceSetup,
       beamMasteryStage: context.beamMasteryStage == null ? null : context.beamMasteryStage,
       beamMasteryStageEvidence,
+      terraBurstBonusLevel: context.terraBurstBonusLevel == null ? null : context.terraBurstBonusLevel,
+      terraBurstBonusLevelEvidence,
       aaElement: context.aaElement || 'physical',
       aaElementDetection: aaElementDetection || { element: 'physical', source: 'not_run', counts: null, eligible: 0 },
       weaponPhysicalPierce: context.weaponPhysicalPierce || 0,

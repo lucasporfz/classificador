@@ -777,12 +777,12 @@
           tolerance: r.cluster && elementalClusterTolerance(r.cluster.center),
         })),
         reason: best.reason === 'terra_burst_bonus_intersection' ? 'terra_burst_bonus_intersection' : 'terra_burst_bonus_cluster',
-        rule: 'M-TERRA-BURST-BONUS/S-004/S-005',
+        rule: 'M-044/S-004/S-005',
       };
     }
     return {
       ok: false,
-      rule: 'M-TERRA-BURST-BONUS/S-004/S-005',
+      rule: 'M-044/S-004/S-005',
       reason: 'terra_burst_bonus_failed',
       element,
       terraBurstBonusCandidates: sorted.map(r => ({

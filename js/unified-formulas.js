@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-118f98b57a6c';
+  const VERSION = 'unified-a5e3b00cab55';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -816,7 +816,6 @@
       const key = lo + ':' + hi;
       if (!out.some(x => x.key === key)) out.push({ key, iv: [lo, hi] });
     };
-    add(invCeil(value, multiplier));
     add(invFloor(value, multiplier));
     return out.map(x => x.iv).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   }
