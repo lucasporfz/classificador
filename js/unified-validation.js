@@ -1802,13 +1802,17 @@
     return withBonus ? true : withoutBonus ? false : null;
   }
 
+  function gravSanModesForTurnBlock(block, context, turn) {
+    const modes = gravSanModesForBlock(block, context);
+    if (modes.length !== 2) return modes;
+    const mode = gravSanLeechFollowsDamage(context) ? gravSanModeByCharmProof(block, turn, context) : gravSanModeByOwnCharmProof(block, context);
+    if (mode === 'conflict') return null;
+    return mode == null ? modes : [mode];
+  }
+
   function computeBlockValidation(block, element, context, turn) {
-    let modes = gravSanModesForBlock(block, context);
-    if (modes.length === 2) {
-      const mode = gravSanLeechFollowsDamage(context) ? gravSanModeByCharmProof(block, turn, context) : gravSanModeByOwnCharmProof(block, context);
-      if (mode === 'conflict') return { deterministic: { ok: false, reason: 'grav_san_charm_proof_conflict' }, leech: { ok: true, usable: false }, gravSanActive: null, gravSanTested: true, gravSanModeCandidates: [] };
-      if (mode != null) modes = [mode];
-    }
+    const modes = gravSanModesForTurnBlock(block, context, turn);
+    if (!modes) return { deterministic: { ok: false, reason: 'grav_san_charm_proof_conflict' }, leech: { ok: true, usable: false }, gravSanActive: null, gravSanTested: true, gravSanModeCandidates: [] };
     const results = [];
     for (const mode of modes) {
       const result = withGravSanBlockMode(context, block, mode, () => {
@@ -3108,7 +3112,7 @@
     validateElementalBlock,
     validateLeechBlock,
     validateLeechBlockForN,
-    gravSanModesForBlock,
+    gravSanModesForTurnBlock,
     withGravSanBlockMode,
     blockValidationScoreForMode,
     compareBlockModeResult,

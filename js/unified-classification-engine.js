@@ -210,7 +210,7 @@
     validateElementalBlock,
     validateLeechBlock,
     validateLeechBlockForN,
-    gravSanModesForBlock,
+    gravSanModesForTurnBlock,
     withGravSanBlockMode,
     blockValidationScoreForMode,
     compareBlockModeResult,
@@ -1490,7 +1490,7 @@
         const supportModes = block => {
           block.action = chooseActionForComponent(block.comp, block.hits, actions);
           if (!validateCritHomogeneity(block).ok) return [];
-          const result = gravSanModesForBlock(block, context).filter(mode => withGravSanBlockMode(context, block, mode, () => {
+          const result = (gravSanModesForTurnBlock(block, context, turn) || []).filter(mode => withGravSanBlockMode(context, block, mode, () => {
             const verdict = validateLeechBlock(block, context, turn);
             const clean = block.hits.filter(h => !h.overkill && !h.virtual && !h.zeroDamageDodge);
             const channels = clean.flatMap(h => ['life', 'mana'].map(channel => ({
