@@ -500,7 +500,12 @@
     const visibleTurns = turnTrace.filter(t => !t.partialEdge);
     const firstTs = turnTrace.length ? turnTrace[0].ts : 0;
     const lastTs = turnTrace.length ? turnTrace[turnTrace.length - 1].ts : 0;
-    const classifiedSeconds = turnTrace.length > 1 ? Math.max(1, lastTs - firstTs) : 2;
+    const turnDayOffset = turn => {
+      const hit = (turn && turn.hits || []).find(h => Number.isFinite(h.ordTs) && Number.isFinite(h.ts));
+      return hit ? Math.round((hit.ordTs - hit.ts) / 86400) : 0;
+    };
+    const elapsedDays = turns.length > 1 ? turnDayOffset(turns[turns.length - 1]) - turnDayOffset(turns[0]) : 0;
+    const classifiedSeconds = turnTrace.length > 1 ? Math.max(1, lastTs - firstTs + 86400 * elapsedDays) : 2;
     const mkMetric = (expected, hit) => ({
       expected,
       hit,
