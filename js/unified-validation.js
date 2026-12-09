@@ -1645,14 +1645,14 @@
     };
   }
 
-  function compareBlockModeResult(a, b) {
+  function compareBlockModeResult(a, b, preferActive) {
     const A = blockValidationScoreForMode(a), B = blockValidationScoreForMode(b);
     if (A.ok !== B.ok) return B.ok - A.ok;
     if (A.deterministicKnown !== B.deterministicKnown) return B.deterministicKnown - A.deterministicKnown;
     if (A.leechOk !== B.leechOk) return B.leechOk - A.leechOk;
     if (A.leechContradictions !== B.leechContradictions) return A.leechContradictions - B.leechContradictions;
     if (A.cappedLow !== B.cappedLow) return A.cappedLow - B.cappedLow;
-    if (a.gravSanActive !== b.gravSanActive) {
+    if (a.gravSanActive !== b.gravSanActive && !preferActive) {
       if (a.gravSanActive === false) return -1;
       if (b.gravSanActive === false) return 1;
     }
@@ -1802,11 +1802,17 @@
     return withBonus ? true : withoutBonus ? false : null;
   }
 
+  function blockHasHitInGravSanCastSecond(block, context) {
+    const windows = (context && context.gravSanSetup && context.gravSanSetup.windows) || [];
+    return (block.hits || []).filter(isMainHit).some(h => windows.some(w => w.start === h.ts));
+  }
+
   function gravSanModesForTurnBlock(block, context, turn) {
     const modes = gravSanModesForBlock(block, context);
     if (modes.length !== 2) return modes;
     const mode = gravSanLeechFollowsDamage(context) ? gravSanModeByCharmProof(block, turn, context) : gravSanModeByOwnCharmProof(block, context);
     if (mode === 'conflict') return null;
+    if (mode === true && gravSanLeechFollowsDamage(context) && gravSanModeByOwnCharmProof(block, context) == null && blockHasHitInGravSanCastSecond(block, context)) return modes;
     return mode == null ? modes : [mode];
   }
 
@@ -1825,7 +1831,8 @@
       });
       results.push(result);
     }
-    results.sort(compareBlockModeResult);
+    const preferActive = gravSanLeechFollowsDamage(context);
+    results.sort((a, b) => compareBlockModeResult(a, b, preferActive));
     const best = results[0] || { deterministic: { ok: true }, leech: { ok: true, usable: false }, gravSanActive: null, gravSanTested: false };
     best.gravSanModeCandidates = results.map(r => ({
       active: r.gravSanActive,

@@ -284,6 +284,43 @@ export const CASES = [
     componentActionAtCheck({ arrow: 1, spell: 8, rune: 0, grenade: 0 }, 'spell', '00:17:09'), '08/Dec/2026'),
   C('uhax 4 ed/00:24:01-aa-eternal-winter', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:24:01',
     componentActionAtCheck({ arrow: 1, spell: 16, rune: 0, grenade: 0 }, 'spell', '00:24:01'), '08/Dec/2026')]),
+  ...W('ranking rp dez02 a S0 (02/Dez/2026): regime novo do tapete sem charm nenhum (D-030a). O tier '
+    + 'sai do voto de resolucao da janela: 10% resolve 48 dos 48 turnos da janela, contra 34 com 0%. Com 0%, a '
+    + 'mesma flecha de fogo da um original diferente em ripper spectre e arachnophobica (ex.: 10:28:59, 420 e '
+    + '348 dao 362 e 360; com 10%, 328 e 328) e o turno fica sem classificacao.', [
+  C('ranking rp dez02 a/10:28:59-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:28:59',
+    sharedCountCheck({ arrow: 3, spell: 5, rune: 0, grenade: 7 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:29:27-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:29:27',
+    sharedCountCheck({ arrow: 3, spell: 5, rune: 0, grenade: 5 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:29:30-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:29:30',
+    sharedCountCheck({ arrow: 3, spell: 4, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:29:32-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:29:32',
+    sharedCountCheck({ arrow: 4, spell: 3, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:30:32-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:30:32',
+    sharedCountCheck({ arrow: 6, spell: 6, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:31:33-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:31:33',
+    sharedCountCheck({ arrow: 5, spell: 9, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:32:04-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:32:04',
+    sharedCountCheck({ arrow: 6, spell: 0, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:32:06-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:32:06',
+    sharedCountCheck({ arrow: 7, spell: 9, rune: 0, grenade: 9 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:33:17-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:33:17',
+    sharedCountCheck({ arrow: 6, spell: 0, rune: 0, grenade: 10 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:33:19-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:33:19',
+    sharedCountCheck({ arrow: 6, spell: 6, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:33:52-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:33:52',
+    sharedCountCheck({ arrow: 4, spell: 4, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:36:21-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:36:21',
+    sharedCountCheck({ arrow: 7, spell: 9, rune: 0, grenade: 0 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:36:53-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:36:53',
+    sharedCountCheck({ arrow: 6, spell: 7, rune: 0, grenade: 8 }), '02/Dec/2026'),
+  C('ranking rp dez02 a/10:37:57-tapete-10', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:37:57',
+    sharedCountCheck({ arrow: 6, spell: 9, rune: 0, grenade: 0 }), '02/Dec/2026')]),
+  ...W('ranking rp dez02 a S0 10:35:18: cast de utevo grav san no mesmo segundo da flecha (D-030a). A flecha '
+    + '370/308 so fecha sem tapete (O = 318 nos dois mobs): saiu antes do tapete existir. Com o tier 10% da '
+    + 'sessao, o segundo do cast precisa aceitar o tapete desligado.', [
+  C('ranking rp dez02 a/10:35:18-segundo-do-cast', 'ranking rp dez02 a server log.txt', 'ranking rp dez02 a local chat.txt', '10:35:18',
+    sharedCountCheck({ arrow: 6, spell: 11, rune: 0, grenade: 9 }), '02/Dec/2026')]),
   ...W('uhax 3 ed S1: Great Fireball em 13:44:06 e 13:44:08 — uma explosao cada.', [
   C('uhax 3 ed/13:44:07-gfb-using-anterior', 'uhax 3 server log ed.txt', 'uhax 3 local chat ed.txt', '13:44:07',
     componentActionAtCheck({ arrow: 0, spell: 0, rune: 9, grenade: 0 }, 'rune', '13:44:06'), '03/Jul/2026'),

@@ -829,6 +829,34 @@
     });
   }
 
+  function voteGravSanTierByWindowResolution(turns, facts, context) {
+    const setup = context.gravSanSetup;
+    if (!setup || setup.source !== 'utevo_grav_san_no_charm_witness_leech_follows_damage') return setup;
+    const windows = setup.windows || [];
+    const windowTurns = turns.filter(t => (t.hits || []).some(h => isWithinAnyWindow(h.ts, windows)));
+    if (!windowTurns.length) return setup;
+    const resolvedWith = bonus => {
+      context.gravSanSetup = Object.assign({}, setup, { bonus, multiplier: 1 + bonus });
+      SessionContext.invalidateReversalCache(context);
+      SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
+      return windowTurns.filter(t => resolveTurn(t, facts, context).status === 'resolved').length;
+    };
+    const base = resolvedWith(0);
+    const votes = GRAV_SAN_BONUS_CANDIDATES.map(bonus => ({ bonus, resolved: resolvedWith(bonus) }));
+    context.gravSanSetup = setup;
+    SessionContext.invalidateReversalCache(context);
+    const best = Math.max(...votes.map(v => v.resolved));
+    const winners = votes.filter(v => v.resolved === best);
+    const windowResolutionVote = { windowTurns: windowTurns.length, base, votes };
+    if (winners.length !== 1 || best <= base) return Object.assign({}, setup, { windowResolutionVote });
+    return Object.assign({}, setup, {
+      bonus: winners[0].bonus,
+      multiplier: 1 + winners[0].bonus,
+      source: 'utevo_grav_san_window_resolution_vote',
+      windowResolutionVote,
+    });
+  }
+
   function inferGravSanSetup(serverFacts, localFacts, options, fallbackState) {
     if (options && options.gravSanBonus != null) {
       const bonus = +options.gravSanBonus || 0;
@@ -2399,6 +2427,7 @@
       context.aaElement = aaElementDetection.element;
       weaponPhysicalPierceDetection = inferWeaponPhysicalPierce(turns, facts, context);
       context.weaponPhysicalPierce = weaponPhysicalPierceDetection.pierce;
+      context.gravSanSetup = voteGravSanTierByWindowResolution(turns, facts, context);
       SessionContext.invalidateReversalCache(context);
       lockBeamMasteryStage(resolvedWithoutLeech);
       lockTerraBurstBonusLevel(resolvedWithoutLeech);
@@ -2430,6 +2459,7 @@
       context.aaElement = aaElementDetection.element;
       weaponPhysicalPierceDetection = inferWeaponPhysicalPierce(turns, facts, context);
       context.weaponPhysicalPierce = weaponPhysicalPierceDetection.pierce;
+      context.gravSanSetup = voteGravSanTierByWindowResolution(turns, facts, context);
       SessionContext.invalidateReversalCache(context);
       lockBeamMasteryStage(pass1);
       lockTerraBurstBonusLevel(pass1);
