@@ -303,6 +303,12 @@
     return true;
   }
 
+  function wilsonLowerBound(hits, total) {
+    if (!total) return 0;
+    const z = 1.96, p = hits / total, z2 = z * z;
+    return (p + z2 / (2 * total) - z * Math.sqrt(p * (1 - p) / total + z2 / (4 * total * total))) / (1 + z2 / total);
+  }
+
   function inferSelectedSpeakerBySelfHealing(casts, serverFacts) {
     const scores = new Map();
     const details = new Map();
@@ -347,9 +353,21 @@
       if (h.healerKey) add(h.healerKey, -20, h.sharedConservation ? 'external_shared_conservation_healer_not_owner' : 'external_heal_negative', h, null);
     }
 
-    const ranked = Array.from(details.values()).sort((a, b) => b.score - a.score || b.positive - a.positive || a.speaker.localeCompare(b.speaker));
+    const ownHeals = selfHeals.filter(h => !h.potionInduced);
+    if (ownHeals.length) {
+      const healSeconds = new Set(ownHeals.map(h => h.ts));
+      const lo = Math.min(...ownHeals.map(h => h.ts));
+      const hi = Math.max(...ownHeals.map(h => h.ts));
+      for (const d of details.values()) {
+        const own = healCasts.filter(c => normalizeName(c.speaker) === d.speaker && c.ts >= lo && c.ts <= hi);
+        d.healCasts = own.length;
+        d.exactHits = own.filter(c => healSeconds.has(c.ts)).length;
+        d.precision = wilsonLowerBound(d.exactHits, d.healCasts);
+      }
+    }
+    const ranked = Array.from(details.values()).sort((a, b) => (b.precision || 0) - (a.precision || 0) || b.score - a.score || b.positive - a.positive || a.speaker.localeCompare(b.speaker));
     const best = ranked.find(r => r.score > 0 && r.positive > 0) || null;
-    return { selectedSpeaker: best ? best.speaker : null, method: best ? 'self_heal_score' : 'self_heal_score_no_positive_candidate', ranked };
+    return { selectedSpeaker: best ? best.speaker : null, method: best ? 'self_heal_precision' : 'self_heal_score_no_positive_candidate', ranked };
   }
 
   function parseLocalChat(localText, options) {
