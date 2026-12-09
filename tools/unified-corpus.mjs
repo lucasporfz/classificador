@@ -194,7 +194,7 @@ const CLASSIFICATION_PROFILES = Object.freeze({
 });
 
 function compactHit(hit) {
-  const { evidence: _evidence, rawLine: _rawLine, ...compact } = hit || {};
+  const { rawLine: _rawLine, ...compact } = hit || {};
   return compact;
 }
 
@@ -244,6 +244,7 @@ function compactComponent(component) {
     kind: component.kind ?? null,
     action: compactAction(component.action),
     actionLabel: component.actionLabel ?? null,
+    reason: component.reason ?? null,
     hits: (component.hits || []).map(compactHit),
     deterministic: compactDeterministic(component.deterministic),
     leech: compactLeech(component.leech),
@@ -401,12 +402,13 @@ export class UnifiedCorpus {
       result = null;
     }
     this.stats.classifications++;
+    if (this.cacheEnabled && persistentPath && result) result = compactUnifiedValidationResult(result);
     if (this.cacheEnabled) this.classificationCache.set(key, result);
     if (this.cacheEnabled && persistentPath && result) {
       fs.mkdirSync(this.persistentCacheDir, { recursive: true });
       const temporaryPath = `${persistentPath}.${process.pid}.tmp`;
       try {
-        fs.writeFileSync(temporaryPath, v8.serialize(compactUnifiedValidationResult(result)));
+        fs.writeFileSync(temporaryPath, v8.serialize(result));
         fs.renameSync(temporaryPath, persistentPath);
         this.stats.persistentWrites++;
       } catch (_error) {
