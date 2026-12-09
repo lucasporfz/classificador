@@ -130,6 +130,7 @@ img.rk-cic { position: absolute; top: 4px; width: 22px; height: 22px; border-rad
   table.cls-rotation-table col:nth-child(2) { width: 112px !important; }
   table.cls-rotation-table col:nth-child(3) { width: 72px !important; }
   table.cls-rotation-table col:last-child { width: 156px !important; }
+  table.cls-rotation-table col.cls-col-eff { width: 130px !important; }
 }
 
 #rankingSection .rk-vis { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0 0 12px; font-size: 13px; }

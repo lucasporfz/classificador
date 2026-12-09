@@ -869,7 +869,7 @@ function renderClassifier(res) {
   const rotationColgroup =
     '<colgroup><col><col style="width:' + rotationCols.turns + 'px"><col style="width:' + rotationCols.hits + 'px">' +
       (showAdjustedHits ? '<col style="width:' + rotationCols.gravSan + 'px">' : '') +
-      '<col style="width:' + rotationCols.dmgBase + 'px"><col style="width:' + rotationCols.dmgEff + 'px">' +
+      '<col style="width:' + rotationCols.dmgBase + 'px"><col class="cls-col-eff" style="width:' + rotationCols.dmgEff + 'px">' +
       '<col style="width:' + rotationCols.sessionTurn + 'px">' +
       '<col style="width:' + rotationCols.total + 'px"></colgroup>';
   const rotationMetricHtml =
