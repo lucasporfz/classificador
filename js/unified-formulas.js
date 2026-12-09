@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-6e1ebf453d5f';
+  const VERSION = 'unified-794bfe54eedd';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -1659,6 +1659,7 @@
     criticalMultiplierForHit,
     inverseCriticalMultiplierIntervals,
     postMultiplier,
+    inverseFinalBonusIntervals,
     inversePostMultiplierIntervals,
     inverseTerraBurstBonusIntervals,
     BONUS_TIER_ACTIONS,

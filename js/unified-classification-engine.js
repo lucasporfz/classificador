@@ -103,6 +103,7 @@
     explicitBmPierceOption,
     distinctMainMobCount,
     getMobMods,
+    inverseFinalBonusIntervals,
     elementalOriginalCandidates,
     physicalOriginalInterval,
     isMainHit,
@@ -1359,6 +1360,13 @@
     return false;
   }
 
+  function bonusAwareReachable(hit, mod, mit, rawMitigation, context) {
+    for (const iv of inverseFinalBonusIntervals(+hit.dmg, hit, context)) {
+      for (let a = iv[0]; a <= iv[1]; a++) if (deathDamageReachable(a, mod, mit, rawMitigation)) return true;
+    }
+    return false;
+  }
+
   function inferWeaponDeathPierce(serverFacts, context) {
     const result = (pierce, source, tiers, witnesses) => ({ pierce, active: pierce > 0, source, candidates: WEAPON_DEATH_PIERCE_TIERS, tiers: tiers || null, witnesses: witnesses || 0 });
     const stance = context && context.sorcererStanceSetup;
@@ -1374,7 +1382,7 @@
         if (seen.has(h.seq)) continue;
         if (h.overkill || h.realCrit || h.onslaught || !(h.dmg > 0) || h.isPrey || h.bountyTalisman || h.perfectShot) continue;
         const post = postMultiplier(h, context);
-        if (post == null || Math.abs(post - 1) > 1e-9) continue;
+        if (post == null) continue;
         const mods = getMobMods(h.mob, context);
         if (!mods || !(mods.deathDmgMod > 0)) continue;
         seen.add(h.seq);
@@ -1383,9 +1391,9 @@
     }
     if (!witnesses.length) return result(0, 'no_death_witness');
     const tiers = WEAPON_DEATH_PIERCE_TIERS.map(tier => {
-      const bad = witnesses.filter(({ hit, mods }) => !deathDamageReachable(+hit.dmg,
+      const bad = witnesses.filter(({ hit, mods }) => !bonusAwareReachable(hit,
         effectiveMod(+mods.deathDmgMod, pierceForElement('death', hit, context) + tier),
-        mitigationMultiplier(mods, context), +mods.mitigation || 0));
+        mitigationMultiplier(mods, context), +mods.mitigation || 0, context));
       return {
         tier,
         contradictions: bad.length,
@@ -1428,7 +1436,7 @@
           if (seen.has(h.seq)) continue;
           if (h.overkill || h.realCrit || h.onslaught || !(h.dmg > 0) || h.isPrey || h.bountyTalisman || h.perfectShot) continue;
           const post = postMultiplier(h, context);
-          if (post == null || Math.abs(post - 1) > 1e-9) continue;
+          if (post == null) continue;
           const mods = getMobMods(h.mob, context);
           if (!mods || !(mods[key] > 0)) continue;
           seen.add(h.seq);
@@ -1437,9 +1445,9 @@
       }
       if (!witnesses.length) { out.elements[element] = { pierce: 0, source: 'no_witness', candidates }; continue; }
       const tiers = candidates.map(tier => {
-        const bad = witnesses.filter(({ hit, mods }) => !deathDamageReachable(+hit.dmg,
+        const bad = witnesses.filter(({ hit, mods }) => !bonusAwareReachable(hit,
           effectiveMod(+mods[key], pierceForElement(element, hit, context) + tier),
-          mitigationMultiplier(mods, context), +mods.mitigation || 0));
+          mitigationMultiplier(mods, context), +mods.mitigation || 0, context));
         return { tier, contradictions: bad.length, mobs: new Set(bad.map(b => normalizeName(b.hit.mob))).size, seconds: new Set(bad.map(b => b.hit.ts)).size };
       });
       const none = tiers.find(t => t.tier === 0);

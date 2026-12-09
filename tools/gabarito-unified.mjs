@@ -268,6 +268,22 @@ export const CASES = [
     componentActionAtCheck({ arrow: 1, spell: 0, rune: 1, grenade: 0 }, 'rune', '22:19:21'), '13/Jun/2026'),
   C('ms boss/22:19:24-rune-nao-compartilhada', 'ms boss server log.txt', 'ms boss local chat.txt', '22:19:24',
     componentActionAtCheck({ arrow: 0, spell: 0, rune: 1, grenade: 0 }, 'rune', '22:19:23'), '13/Jun/2026')]),
+  ...W('uhax 4 ed S0 (08/Dez/2026): rod com ice pierce de 4% (M-040b) sob o bonus de classe Human '
+    + '+5,5%. O 1o hit pequeno (118-131) e o AA da rod; o resto e a acao lancada no segundo (spell no '
+    + 'Local Chat ou `Using ... avalanche` no Server Log). Sem o pierce, os pares de omega do mesmo mob '
+    + 'nao fecham num original unico e o turno fica sem classificacao.', [
+  C('uhax 4 ed/00:14:38-aa-strong-ice-wave', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:14:38',
+    componentActionAtCheck({ arrow: 1, spell: 9, rune: 0, grenade: 0 }, 'spell', '00:14:39'), '08/Dec/2026'),
+  C('uhax 4 ed/00:14:41-aa-avalanche', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:14:41',
+    componentActionAtCheck({ arrow: 1, spell: 0, rune: 7, grenade: 0 }, 'rune', '00:14:41'), '08/Dec/2026'),
+  C('uhax 4 ed/00:15:02-avalanche', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:15:02',
+    componentActionAtCheck({ arrow: 0, spell: 0, rune: 16, grenade: 0 }, 'rune', '00:15:02'), '08/Dec/2026'),
+  C('uhax 4 ed/00:16:43-strong-ice-wave', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:16:43',
+    componentActionAtCheck({ arrow: 0, spell: 6, rune: 0, grenade: 0 }, 'spell', '00:16:43'), '08/Dec/2026'),
+  C('uhax 4 ed/00:17:09-aa-forked-glacier', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:17:09',
+    componentActionAtCheck({ arrow: 1, spell: 8, rune: 0, grenade: 0 }, 'spell', '00:17:09'), '08/Dec/2026'),
+  C('uhax 4 ed/00:24:01-aa-eternal-winter', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:24:01',
+    componentActionAtCheck({ arrow: 1, spell: 16, rune: 0, grenade: 0 }, 'spell', '00:24:01'), '08/Dec/2026')]),
   ...W('uhax 3 ed S1: Great Fireball em 13:44:06 e 13:44:08 — uma explosao cada.', [
   C('uhax 3 ed/13:44:07-gfb-using-anterior', 'uhax 3 server log ed.txt', 'uhax 3 local chat ed.txt', '13:44:07',
     componentActionAtCheck({ arrow: 0, spell: 0, rune: 9, grenade: 0 }, 'rune', '13:44:06'), '03/Jul/2026'),
