@@ -104,7 +104,6 @@ Evidência insuficiente SHALL permanecer explícita como componente não resolvi
 - **WHEN** `dlc ms` S0 (estância `fire`, Death Echo `converted`) tem o blast `darklight source 1184` e o eco `darklight source 593` em `21:37:23`/`:24`
 - **THEN** a prova SHALL fechar pelo elemento alternativo (`death`) e o turno SHALL continuar `A0 + Death Echo 18`, como antes desta mudança
 
-
 ### Requirement: Echo atrasado não ancora nem desloca o próximo turno
 
 Antes de escolher a âncora do próximo bloco mecânico de dois segundos, o motor SHALL consolidar qualquer bloco comprovado como estágio atrasado com o componente multiestágio originário, mesmo quando esse segundo também contém hits de um cast concreto diferente e legítimo landando na mesma janela. Os hits do estágio atrasado continuam observados, classificados e contabilizados na ação originária, mas MUST NOT iniciar um novo turno, deslocar a próxima âncora ou absorver AA/spell do ciclo seguinte — incluindo AA/spell de uma spell diferente que compartilhe o mesmo segundo. Esta exceção de efeito atrasado SHALL aplicar-se somente a estágios declarados no perfil multiestágio e preserva M-001, M-002, M-003, M-005, T-001, T-002, T-003 e T-004 para ações independentes.
@@ -231,9 +230,10 @@ T-002 declara que o segundo do estágio atrasado PODE conter, legitimamente, hit
 
 Quando existe outro cast ofensivo concreto do dono cuja janela normativa (M-012/M-013)
 cobre o segundo do estágio atrasado, um hit comparável que não fecha sob a fração SHALL ser
-tratado como evidência **daquele** cast e MUST NOT rejeitar a fração. Quando não existe
-outro cast assim, nada além do estágio atrasado poderia ter produzido aquele hit e a
-contradição MUST permanecer real — a regra atual segue inalterada nesse caso.
+tratado como evidência **daquele** cast e MUST NOT rejeitar a fração. Uso de runa do dono
+(`Using one of N … runes`, M-017/M-018a) a até 1 s do segundo do estágio atrasado SHALL contar
+como outro cast concreto, igual a uma spell falada. Quando não existe outro cast assim, nada
+além do estágio atrasado poderia ter produzido aquele hit e a contradição MUST permanecer real.
 
 A fração continua exigindo pelo menos um par casado, e todos os pares casados continuam
 tendo de fechar sob a **mesma** fração.
@@ -254,10 +254,19 @@ decidir dono (D-006).
 - **AND** `21:35:29` SHALL resolver como o bloco de `Great Fire Wave` com os 7 hits
   restantes
 
+#### Scenario: AA do ciclo seguinte no segundo do eco, com runa no segundo seguinte
+
+- **GIVEN** `ranking sorcerer nov24` S0 (24/Nov/2026), `exevo mort ora` em `11:43:18`, eco em
+  `11:43:20` (`crape man 387`, `harpy 394`) e o AA `crape man 127` no mesmo segundo
+- **AND** `Using one of 710 great fireball runes...` em `11:43:21`
+- **WHEN** o `crape man 127` não fecha `1/2` com o blast
+- **THEN** ele MUST NOT rejeitar a fração
+- **AND** `11:43:20` SHALL resolver como `A1 + Great Fireball 10`
+
 #### Scenario: segundo exclusivo do eco mantém a contradição
 
 - **GIVEN** um segundo de estágio atrasado sem nenhum outro cast ofensivo concreto do dono
-  cuja janela o cubra
+  (spell ou runa) cuja janela o cubra
 - **WHEN** um hit comparável não fecha sob a fração candidata
 - **THEN** a fração MUST ser rejeitada, como hoje
 
@@ -333,3 +342,40 @@ com o outro cast. Nenhum hit é criado nem removido (T-003).
 #### Scenario: Pares casados e outro cast intercalados não mudam nada
 - **WHEN** `alumnishocks` S0 tem, no segundo do eco do cast de `19:01:52`, o hit excluído como do outro cast no meio dos pares casados
 - **THEN** a contiguidade MUST NOT tirar hit algum do eco, e o turno SHALL continuar `A1 + Death Echo 16`
+
+### Requirement: Hit com a marca de mana do AA fica fora da prova do Death Echo
+
+A prova de estágio do Death Echo SHALL excluir do blast e do segundo do eco todo hit não-overkill
+cuja segunda linha `You gained N mana.` (logo depois da linha de mana do leech desse hit, no mesmo
+segundo) tem o valor modal dessa segunda linha na sessão. Esse hit MUST permanecer no segundo em
+que aterrissou, para o resolvedor de turno.
+
+#### Scenario: AA no segundo do eco sem outro cast
+
+- **GIVEN** `ranking sorcerer nov23 a` S0 (23/Nov/2026), `exevo mort ora` em `22:48:43`, eco em
+  `22:48:45` e o `ogre ruffian 106` seguido de `You gained N mana.` e `You gained 10 mana.`
+- **WHEN** a prova avalia o eco
+- **THEN** o `ogre ruffian 106` MUST NOT contradizer a fração
+- **AND** `22:48:43` SHALL resolver como `A0 + Death Echo 9` e `22:48:45` como `A1`
+
+#### Scenario: AA no começo do blast com um mob só no nível
+
+- **GIVEN** `ranking sorcerer nov23 a` S0 `22:41:00`, primeiro hit `lamassu 130` com a marca, blast
+  `sphinx 540` ×2 e eco `lamassu 272`, `sphinx 270`
+- **THEN** `22:41:00` SHALL resolver como `A1 + Death Echo 5`
+
+### Requirement: Bônus total do charm reverte mob sempre marcado com Bounty desconhecido
+
+A reversão de hit marcado com Bounty SHALL usar o bônus total do charm quando o nível de dano do
+Bounty Talisman é desconhecido (D-010g) e a linha de charm do mob só tem procs marcados, com a
+âncora de HP admitindo mais de um par (bônus de classe, nível): todo hit marcado desse mob usa o
+primeiro par admitido, e todos reproduzem o mesmo total medido pelo charm. Os demais hits com
+Bounty SHALL continuar sem original, e o bônus de classe da sessão MUST NOT mudar.
+
+#### Scenario: Harpy no mesmo nível dos outros mobs do cast
+
+- **GIVEN** `ranking sorcerer nov24` S0 (24/Nov/2026), freeze charm do harpy sempre marcado (471,
+  base por HP 425/426)
+- **WHEN** `11:46:56` reverte o Death Echo
+- **THEN** `harpy 802` e `crape man 788` SHALL dar o mesmo original death 686
+

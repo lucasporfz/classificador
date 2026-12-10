@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-12a1318d68fd';
+  const VERSION = 'unified-071c70f28ec7';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -721,13 +721,20 @@
     return out.map(x => x.iv).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   }
 
+  function bountyCombinedForHit(hit, damage) {
+    if (!damage || damage.confidence !== 'unknown' || !damage.combinedByMob) return null;
+    return damage.combinedByMob[normalizeName(hit && hit.mob)] || null;
+  }
+
   function postMultiplier(hit, context) {
     let m = 1;
     if (hit && hit.isPrey) m *= 1.25;
     if (hit && hit.bountyTalisman) {
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
-      if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) return null;
-      m *= damage.multiplier;
+      const combined = bountyCombinedForHit(hit, damage);
+      if (combined) m *= (1 + combined.classBonus) * (1 + bountyTalismanBonusForLevel(combined.level));
+      else if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) return null;
+      else m *= damage.multiplier;
     }
     m *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     m *= knightStanceMultiplierAtTs(context, hit && hit.ts);
@@ -754,7 +761,9 @@
     add(bestiaryClassMultiplierForHit(hit, context));
     if (hit.bountyTalisman) {
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
-      if (damage && damage.multiplier > 1) add(damage.multiplier);
+      const combined = bountyCombinedForHit(hit, damage);
+      if (combined) { add(1 + combined.classBonus); add(1 + bountyTalismanBonusForLevel(combined.level)); }
+      else if (damage && damage.multiplier > 1) add(damage.multiplier);
     }
     add(gravSanMultiplierAtTs(context, hit.ts, hit));
     add(knightStanceMultiplierAtTs(context, hit.ts));

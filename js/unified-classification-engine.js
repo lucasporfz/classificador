@@ -569,6 +569,15 @@
         : 'comparable_charm_damage_insufficient');
       setup.damage.evidenceCount = discriminating.length;
       setup.damage.candidateLevels = sessionLevels;
+      const combinedByMob = {};
+      const separableMobs = new Set(verdicts.filter(v => v.row.procs.some(p => !p.marked)).map(v => normalizeName(v.row.mob)));
+      for (const v of verdicts) {
+        const mob = normalizeName(v.row.mob);
+        if (v.hpAnchorVote !== 'abstain' || !v.hpAnchorPairs.length || separableMobs.has(mob)) continue;
+        const pair = v.hpAnchorPairs[0];
+        if (!combinedByMob[mob]) combinedByMob[mob] = { classBonus: pair.classBonus, level: pair.level };
+      }
+      setup.damage.combinedByMob = combinedByMob;
       setup.damage.rows = diagnostics;
       return setup;
     }
@@ -2322,7 +2331,7 @@
       Object.defineProperty(stopped, '_context', { value: context, enumerable: false, configurable: true });
       return stopped;
     }
-    const turns = buildTurns(server.hits, local.spellCasts, context);
+    const turns = buildTurns(server.hits, local.spellCasts, context, server.runeUses);
     const facts = { server, local };
     let resolvedTurns;
     let resolvedWithoutLeech = null;

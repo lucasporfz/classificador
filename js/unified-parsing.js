@@ -189,8 +189,10 @@
       const ml = manaLeechPattern.exec(body);
       if (ml) {
         const line = { kind: 'manaLeech', seq: seq++, ts, clock: tsToClock(ts), value: +ml[1], rawLine };
+        const previous = events[events.length - 1];
         events.push(line); leechLines.push(line);
-        if (pendingLeechHit && pendingLeechHit.ts === ts && !(pendingLeechHit.manaLeech > 0)) pendingLeechHit.manaLeech = +ml[1];
+        if (pendingLeechHit && pendingLeechHit.ts === ts && !(pendingLeechHit.manaLeech > 0)) { pendingLeechHit.manaLeech = +ml[1]; line.leechHit = pendingLeechHit; }
+        else if (previous && previous.kind === 'manaLeech' && previous.leechHit && previous.ts === ts && !(previous.leechHit.aaManaLine > 0)) previous.leechHit.aaManaLine = +ml[1];
         pendingLeechHit = null;
         continue;
       }
@@ -422,7 +424,7 @@
     }
   }
 
-  function buildTurns(hits, spellCasts, context) {
+  function buildTurns(hits, spellCasts, context, runeUses) {
     assignOrderingTs(hits);
     const sorted = (hits || []).filter(isMainHit).slice().sort((a, b) => (a.ordTs - b.ordTs) || ((a.seq || 0) - (b.seq || 0)));
     const turns = [];
@@ -435,6 +437,9 @@
       if (!hitsByTs.has(h.ts)) hitsByTs.set(h.ts, []);
       hitsByTs.get(h.ts).push(h);
     }
+    const aaManaCounts = new Map();
+    for (const h of sorted) if (h.aaManaLine > 0) aaManaCounts.set(h.aaManaLine, (aaManaCounts.get(h.aaManaLine) || 0) + 1);
+    const aaManaValue = aaManaCounts.size ? Array.from(aaManaCounts).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : null;
     for (const cast of casts) {
       const profile = cast.profile;
       const stages = profile.multiStage;
@@ -443,9 +448,10 @@
       const tiers = delayed && Array.isArray(delayed.tiers) ? delayed.tiers.filter(tier => tier && tier.denominator > 0) : null;
       if (!delayed || !delays || !delays.length || !tiers || !tiers.length) continue;
       if (!stages || stages.confirmation !== 'elemental') continue;
+      const aaMarked = h => aaManaValue != null && h.aaManaLine === aaManaValue && !h.overkill;
       const primaryWindow = [cast.ts - 1, cast.ts]
         .flatMap(ts => hitsByTs.get(ts) || [])
-        .filter(h => !delayedByHit.has(h.id) && !h.overkill && !h.zeroDamageDodge);
+        .filter(h => !delayedByHit.has(h.id) && !h.overkill && !h.zeroDamageDodge && !aaMarked(h));
       if (!primaryWindow.length) {
         primaryWindow.push(...[cast.ts - 1, cast.ts]
           .flatMap(ts => hitsByTs.get(ts) || [])
@@ -461,7 +467,7 @@
       let overkillOnlyEcho = null;
       for (const delayCandidate of delays) {
         const ts = primaryTerminal + delayCandidate;
-        const block = (hitsByTs.get(ts) || []).filter(h => !delayedByHit.has(h.id));
+        const block = (hitsByTs.get(ts) || []).filter(h => !delayedByHit.has(h.id) && !aaMarked(h));
         const candidates = block.filter(h => !h.overkill && !h.zeroDamageDodge);
         if (candidates.length) { echoTs = ts; echoBlock = block; echoCandidates = candidates; break; }
         if (!overkillOnlyEcho && block.length && block.every(h => h.overkill)) {
@@ -482,7 +488,9 @@
               && Math.abs(e.dmg - h.dmg / 2) <= 1))
         : [];
       const unmarkHalfEchoBlast = () => { for (const h of halfEchoBlast) { const po = knownOriginals(elementalOriginalCandidates(h, stageElements[0], stageContext)); if (po && echoBlock.some(e => !e.zeroDamageDodge && (e.seq || 0) > (h.seq || 0) && normalizeName(e.mob) === normalizeName(h.mob) && elementalStateKey(e) === elementalStateKey(h) && (knownOriginals(elementalOriginalCandidates(Object.assign({}, e, { multiStageStage: delayed.id, multiStageCastTs: cast.ts }), stageElements[0], stageContext)) || []).some(eo => po.some(p => eo === Math.floor(p / 2) || eo === Math.ceil(p / 2))))) h.overkill = false; } };
-      const echoSecondSharedWithOtherCast = (spellCasts || []).some(other => other !== cast
+      const echoSecondSharedWithOtherCast = (runeUses || []).some(r => !r.ignored && r.profile && r.profile.element !== 'unknown'
+        && (r.profile.topology === 'single' || r.profile.topology === 'area')
+        && Number.isFinite(+r.ts) && Math.abs(r.ts - echoTs) <= 1) || (spellCasts || []).some(other => other !== cast
         && other && other.profile && other.profile.type === 'attack'
         && Number.isFinite(+other.ts) && Math.abs(other.ts - echoTs) <= 1);
       const stageContext = root.UnifiedSessionContext.deriveWithFreshReversalCache(context);
