@@ -22,6 +22,7 @@
     sorcererSpellElementCandidates,
     componentCritState,
     elementalBlockTolerance,
+    hitPerkSessionActive,
   } = root.UnifiedFormulas;
   function normalizeRuneName(name) {
     return normalizeName(String(name || '').replace(/\s+rune$/, ''));
@@ -496,7 +497,7 @@
       const stageContext = root.UnifiedSessionContext.deriveWithFreshReversalCache(context);
       const castStance = sorcererCastStance(cast, context);
       const stageElements = sorcererSpellElementCandidates(cast, context) || [profile.element];
-      const omegaSession = !!(context && context.omegaSetup && context.omegaSetup.active);
+      const omegaSession = hitPerkSessionActive(context);
       const omegaOriginals = (h, element) => root.UnifiedSessionContext.withHitScopeField(stageContext, '_omegaAssignment',
         { scope: new Set([h]), marked: new Set([h]) }, () => elementalOriginalCandidates(h, element, stageContext));
       const asEcho = new Map(echoCandidates.map(h => [h.id, Object.assign({}, h, { multiStageStage: delayed.id, multiStageCastTs: cast.ts })]));

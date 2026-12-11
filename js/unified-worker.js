@@ -15,7 +15,7 @@ importScripts(
   'unified-main.js'
 );
 
-const CONTEXT_FIELDS_FOR_UI = ['combatMasteryLadder', 'omegaSetup'];
+const CONTEXT_FIELDS_FOR_UI = ['combatMasteryLadder', 'omegaSetup', 'alphaSetup'];
 
 function forPostMessage(compat) {
   const unified = compat && compat.unifiedSource;

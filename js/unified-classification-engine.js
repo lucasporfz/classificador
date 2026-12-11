@@ -122,6 +122,10 @@
     COMBAT_MASTERY_MIN_LEVELS,
     combatMasteryCeiling,
     spellHitsCloseAcrossMobs,
+    NATURAL_ALPHA_BONUS,
+    ALPHA_BONUS_CANDIDATES,
+    ALPHA_KILL_FOLLOW_SECONDS,
+    ALPHA_KILL_SIGNIFICANCE,
   } = root.UnifiedFormulas;
 
   const {
@@ -1690,6 +1694,67 @@
     return { active: true, step, ceiling: combatMasteryCeiling(step), rows, ladderRows: ladders.length, source: 'ladder_in_charm_witness' };
   }
 
+  function oneSidedFisherTail(kills, procs, otherKills, otherProcs, lower) {
+    const logFactorial = n => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
+    const total = procs + otherProcs, killed = kills + otherKills;
+    const prob = x => Math.exp(logFactorial(procs) + logFactorial(otherProcs) + logFactorial(killed) + logFactorial(total - killed)
+      - logFactorial(x) - logFactorial(procs - x) - logFactorial(killed - x) - logFactorial(otherProcs - killed + x) - logFactorial(total));
+    let p = 0;
+    for (let x = Math.max(0, killed - otherProcs); x <= Math.min(procs, killed); x++) {
+      if (lower ? x <= kills : x >= kills) p += prob(x);
+    }
+    return p;
+  }
+
+  function inferAlphaPerk(rows, procsByRow, events, ladder, context) {
+    const xpTs = events.filter(e => e.kind === 'xp').map(e => e.ts);
+    const precedesKill = ts => xpTs.some(t => t >= ts && t - ts <= ALPHA_KILL_FOLLOW_SECONDS);
+    const fallbackValues = NATURAL_ALPHA_BONUS.filter(v => !NATURAL_OMEGA_BONUS.includes(v));
+    const levels = [];
+    for (const r of rows) {
+      if (r.baseLevel == null) continue;
+      const procs = procsByRow.get(r.key) || [];
+      for (const L of r.levels) {
+        if (L.value <= r.baseLevel) continue;
+        if (ladder && ladder.active && L.value / r.baseLevel <= ladder.ceiling) continue;
+        const classMultiplier = r.witness === 'ratio' ? null : bestiaryClassMultiplierForHit({ mob: r.mob }, context);
+        const fits = ALPHA_BONUS_CANDIDATES.filter(a => (r.witness === 'ratio'
+          ? inFloorProductInterval(L.value, r.baseLevel, 1 + a)
+          : exactCharmDamageCandidates(r.mob, r.element, r.ew, r.amp, r.stance, context, 0, classMultiplier, context, 1 + a).includes(L.value)));
+        if (!fits.length) continue;
+        const atLevel = procs.filter(p => p.dmg === L.value);
+        const others = procs.filter(p => p.dmg !== L.value && !p.killedTarget);
+        const kills = atLevel.filter(p => precedesKill(p.ts)).length;
+        const otherKills = others.filter(p => precedesKill(p.ts)).length;
+        let verdict = 'undecided';
+        if (atLevel.length >= OMEGA_WITNESS_MIN_PROCS && others.length) {
+          if (oneSidedFisherTail(kills, atLevel.length, otherKills, others.length, true) < ALPHA_KILL_SIGNIFICANCE) verdict = 'alpha';
+          else if (oneSidedFisherTail(kills, atLevel.length, otherKills, others.length, false) < ALPHA_KILL_SIGNIFICANCE) verdict = 'omega';
+        }
+        const accepted = verdict === 'alpha' ? fits : verdict === 'undecided' ? fits.filter(a => fallbackValues.includes(a)) : [];
+        levels.push({ key: r.key, mob: r.mob, charm: r.charm, level: L.value, base: r.baseLevel, fits, verdict, kills, procs: atLevel.length, otherKills, otherProcs: others.length, accepted });
+      }
+    }
+    const acceptedByRow = new Map();
+    for (const l of levels) {
+      if (!l.accepted.length) continue;
+      const own = acceptedByRow.get(l.key) || new Set();
+      for (const v of l.accepted) own.add(v);
+      acceptedByRow.set(l.key, own);
+    }
+    let values = null;
+    for (const own of acceptedByRow.values()) values = values ? values.filter(v => own.has(v)) : [...own];
+    let bonus = null;
+    if (values && values.length === 1) bonus = values[0];
+    else if (values && values.length > 1) {
+      const naturals = values.filter(v => NATURAL_ALPHA_BONUS.includes(v));
+      if (naturals.length === 1) bonus = naturals[0];
+    }
+    const claimed = new Set(bonus == null ? [] : levels.filter(l => l.accepted.includes(bonus)).map(l => l.key + '|' + l.level));
+    const source = bonus != null ? 'confirmed_by_charm_damage_and_kills' : values && values.length ? 'alpha_value_ambiguous' : 'no_alpha_level';
+    return { active: bonus != null, bonus, multiplier: bonus != null ? Math.round((1 + bonus) * 10000) / 10000 : 1, candidates: values, levels, claimed, source };
+  }
+
   function inferOmegaPerk(serverFacts, context) {
     const ladder = context && context.combatMasteryLadder;
     const windows = (context && context.gravSanSetup && context.gravSanSetup.windows) || [];
@@ -1705,8 +1770,9 @@
       const amp = !!ev.elementalAmplification;
       const stance = knightStanceAtTs(context, ev.ts);
       const key = mob + '|' + sig + '|' + element + '|' + (ew ? 1 : 0) + '|' + (amp ? 1 : 0) + '|' + stance;
-      if (!byKey.has(key)) byKey.set(key, { mob, charm: sig, element, ratio, ew, amp, stance, values: [] });
+      if (!byKey.has(key)) byKey.set(key, { key, mob, charm: sig, element, ratio, ew, amp, stance, values: [], procs: [] });
       byKey.get(key).values.push(ev.dmg);
+      byKey.get(key).procs.push(ev);
     }
     if (!byKey.size) return { active: false, multiplier: 1, source: 'no_elemental_charm_evidence_outside_grav_san', rows: [] };
 
@@ -1738,7 +1804,7 @@
         anchor = levels.find(L => exactCharmDamageCandidates(r.mob, r.element, r.ew, r.amp, r.stance, context, 0, classMultiplier, context).includes(L.value)) || null;
       }
       const row = {
-        mob: r.mob, charm: r.charm, element: r.element, ew: r.ew, amp: r.amp, stance: r.stance,
+        key: r.key, mob: r.mob, charm: r.charm, element: r.element, ew: r.ew, amp: r.amp, stance: r.stance,
         witness: r.ratio ? 'ratio' : 'formula',
         n: r.values.length, expected, levels,
         baseLevel: anchor ? anchor.value : null, omegaLevel: null,
@@ -1748,7 +1814,7 @@
         if (ladder && ladder.active) {
           for (const v of NATURAL_OMEGA_BONUS) {
             const q = 1 + v;
-            const omega = levels.find(L => {
+            const omegas = levels.filter(L => {
               if (L.value === anchor.value) return false;
               const ratio = L.value / anchor.value;
               if (ratio <= ladder.ceiling) return false;
@@ -1758,21 +1824,27 @@
               }
               return false;
             });
-            if (omega) row.fits.push({ v, level: omega.value });
+            for (const omega of omegas) row.fits.push({ v, level: omega.value });
           }
         } else {
           const classMultiplier = bestiaryClassMultiplierForHit({ mob: r.mob }, context);
           for (const v of OMEGA_BONUS_CANDIDATES) {
             const q = 1 + v;
             const exact = r.ratio ? null : exactCharmDamageCandidates(r.mob, r.element, r.ew, r.amp, r.stance, context, 0, classMultiplier, context, q);
-            const omega = levels.find(L => L.value !== anchor.value && (r.ratio ? inFloorProductInterval(L.value, anchor.value, q) : exact.includes(L.value)));
-            if (omega) row.fits.push({ v, level: omega.value });
+            const omegas = levels.filter(L => L.value !== anchor.value && (r.ratio ? inFloorProductInterval(L.value, anchor.value, q) : exact.includes(L.value)));
+            for (const omega of omegas) row.fits.push({ v, level: omega.value });
           }
         }
       }
       rows.push(row);
     }
 
+    const alpha = inferAlphaPerk(rows, new Map([...byKey.values()].map(r => [r.key, r.procs])), events, ladder, context);
+    for (const r of rows) {
+      r.fits = r.fits.filter(f => !alpha.claimed.has(r.key + '|' + f.level))
+        .filter((f, i, all) => all.findIndex(x => x.v === f.v) === i);
+    }
+    const withAlpha = result => Object.assign(result, { alpha });
     const anchored = rows.filter(r => r.witness === 'formula' && r.baseLevel != null);
     const withFits = rows.filter(r => r.fits && r.fits.length);
     let values = null;
@@ -1794,16 +1866,19 @@
     }
     const confirmed = rows.filter(r => r.omegaLevel != null);
     if (confirmed.length) {
-      return { active: true, multiplier: Math.round((1 + chosen) * 10000) / 10000, bonus: chosen, candidates: values, source: 'confirmed_by_charm_damage', rows, confirmedRows: confirmed.length, anchoredRows: anchored.length };
+      return withAlpha({ active: true, multiplier: Math.round((1 + chosen) * 10000) / 10000, bonus: chosen, candidates: values, source: 'confirmed_by_charm_damage', rows, confirmedRows: confirmed.length, anchoredRows: anchored.length });
     }
     if (values && values.length) {
-      return { active: false, multiplier: 1, source: 'omega_value_ambiguous', candidates: values, rows, anchoredRows: anchored.length };
+      return withAlpha({ active: false, multiplier: 1, source: 'omega_value_ambiguous', candidates: values, rows, anchoredRows: anchored.length });
+    }
+    if (alpha.active) {
+      return withAlpha({ active: false, multiplier: 1, source: 'level_above_base_is_alpha', rows, anchoredRows: anchored.length });
     }
     if (ladder && ladder.active) {
-      return { active: false, multiplier: 1, source: 'combat_mastery_ladder_without_level_above_ceiling', rows, anchoredRows: anchored.length, ladderStep: ladder.step };
+      return withAlpha({ active: false, multiplier: 1, source: 'combat_mastery_ladder_without_level_above_ceiling', rows, anchoredRows: anchored.length, ladderStep: ladder.step });
     }
-    if (!anchored.length) return { active: false, multiplier: 1, source: 'no_anchored_charm_witness_row', rows };
-    return { active: false, multiplier: 1, source: 'charm_witness_without_omega_level', rows, anchoredRows: anchored.length };
+    if (!anchored.length) return withAlpha({ active: false, multiplier: 1, source: 'no_anchored_charm_witness_row', rows });
+    return withAlpha({ active: false, multiplier: 1, source: 'charm_witness_without_omega_level', rows, anchoredRows: anchored.length });
   }
 
   const PREY_RESIDUE_MIN_DAMAGE = 20;
@@ -2106,6 +2181,7 @@
       context.bountyTalismanSetup = inferBountyTalismanDamageSetup(serverFacts, context);
     }
     context.omegaSetup = inferOmegaPerk(serverFacts, context);
+    context.alphaSetup = context.omegaSetup.alpha || { active: false, bonus: null, multiplier: 1, source: context.omegaSetup.source };
     const critOverride = options && options.critMultiplier != null ? (+options.critMultiplier || 1) : null;
     const coarse = critOverride != null ? critOverride : inferCoarseGlobalCrit(serverFacts.hits);
     context.critSetup = { byComponent: {}, fallback: coarse, source: critOverride != null ? 'option_critMultiplier' : 'bootstrap_coarse_global', evidence: {} };

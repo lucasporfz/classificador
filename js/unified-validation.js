@@ -36,6 +36,7 @@
     isBeamAction,
     componentCritState,
     elementalBlockTolerance,
+    hitPerkSessionActive,
   } = root.UnifiedFormulas;
 
   const {
@@ -472,10 +473,6 @@
 
   const EMPTY_OMEGA_SET = Object.freeze(new Set());
 
-  function omegaSessionActive(context) {
-    return !!(context && context.omegaSetup && context.omegaSetup.active);
-  }
-
   function withOmegaAssignment(context, scope, marked, fn) {
     return SessionContext.withHitScopeField(context, '_omegaAssignment', { scope, marked }, fn);
   }
@@ -532,7 +529,7 @@
 
   function validatePhysicalBlock(block, context) {
     const base = validatePhysicalBlockUnderAssignment(block, context);
-    if (base.ok || !omegaSessionActive(context)) return base;
+    if (base.ok || !hitPerkSessionActive(context)) return base;
     if (base.reason !== 'physical_intersection_empty') return base;
     const hits = block.hits.filter(h => !h.overkill && !h.zeroDamageDodge);
     if (hits.length < 2) return base;
@@ -798,7 +795,7 @@
   }
 
   function omegaCrossStateArmed(context) {
-    return !!(context && context._omegaCrossStateTolerance && omegaSessionActive(context));
+    return !!(context && context._omegaCrossStateTolerance && context.omegaSetup && context.omegaSetup.active);
   }
 
   function omegaCrossStateToleranceFor(group, context) {
@@ -1306,7 +1303,7 @@
 
   function validateElementalBlock(block, element, context) {
     const base = validateElementalBlockUnderAssignment(block, element, context);
-    if (base.ok || !omegaSessionActive(context)) return base;
+    if (base.ok || !hitPerkSessionActive(context)) return base;
     if (element === 'physical' || !element || element === 'unknown') return base;
     if (base.reason === 'elemental_no_candidate') return base;
     const hits = block.hits.filter(h => !h.overkill && !h.zeroDamageDodge);

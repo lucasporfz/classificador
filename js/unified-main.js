@@ -381,6 +381,7 @@
 
     const context = unified._context;
     const gravSanSetup = context && context.gravSanSetup;
+    const hitPerkIsAlpha = root.UnifiedFormulas.hitPerkIsAlpha(context);
     const grenadeCastTimestamps = ((unified.facts && unified.facts.local && unified.facts.local.grenadeCasts) || [])
       .map(c => +c.ts).filter(Number.isFinite);
     const rawTurns = unified.turns || [];
@@ -432,7 +433,8 @@
             realCrit: !!h.realCrit,
             onslaught: !!h.onslaught,
             exposeWeakness: !!h.exposeWeakness,
-            omegaActive: !!h.omegaActive,
+            omegaActive: !!h.omegaActive && !hitPerkIsAlpha,
+            alphaActive: !!h.omegaActive && hitPerkIsAlpha,
             terraBurstBonusActive: h.terraBurstBonusActive === undefined ? null : h.terraBurstBonusActive,
             terraBurstBonusLevel: (component.deterministic && component.deterministic.terraBurstBonusLevel) || null,
             executionerBonusActive: h.executionerBonusActive === undefined ? null : h.executionerBonusActive,

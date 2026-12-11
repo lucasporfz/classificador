@@ -96,7 +96,7 @@ concordando quer dizer que nenhum foi cortado. Um canal sozinho só dá **piso**
 exceção: ele também é exato quando a reserva daquele recurso provadamente não encheu, ou seja,
 todo hit seguinte do mesmo golpe ainda ganhou aquele recurso e nenhuma perda dele (dano
 recebido, magic shield) apareceu no meio. É a única medida de dano que atravessa o overkill e
-o alpha (M-034b, M-035b).
+o Combat Mastery (M-034b, M-035b, M-042c).
 _Avoid_: dano pelo leech (que pode ser só piso), dano reconstruído.
 
 **Autoria da XP**:

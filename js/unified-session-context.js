@@ -11,6 +11,7 @@
     'beamMasteryStage',
     'terraBurstBonusLevel',
     'omegaSetup',
+    'alphaSetup',
     'combatMasteryLadder',
     'bestiaryClassBonus',
     'aaElement',

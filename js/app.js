@@ -252,6 +252,7 @@ function clsDetailHitStateLabel(hit) {
   const parts = [];
   if (hit.exposeWeakness) parts.push('EW');
   if (hit.omegaActive) parts.push('omega');
+  if (hit.alphaActive) parts.push('alpha');
   return parts.length ? parts.join(' + ') : '-';
 }
 

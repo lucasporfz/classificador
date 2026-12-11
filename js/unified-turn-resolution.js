@@ -23,6 +23,7 @@
     EXECUTIONER_BONUS_LEVELS,
     EXECUTIONER_MAX_TARGETS,
     sorcererSpellElement,
+    hitPerkSessionActive,
   } = root.UnifiedFormulas;
 
   const {
@@ -624,7 +625,7 @@
 
   function resolveTurnInner(turn, facts, context) {
     turn.actions = actionsNearTurn(turn, facts, context);
-    if (context && context.omegaSetup && context.omegaSetup.active) {
+    if (hitPerkSessionActive(context)) {
       for (const h of turn.hits) h.omegaActive = false;
     }
     turn.hits.forEach(h => enrichHitEvidence(h, context));

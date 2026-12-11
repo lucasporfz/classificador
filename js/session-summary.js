@@ -261,6 +261,7 @@ function clsSessionSummaryHtml(res, model) {
     [t('cls_summary_bestiary'), (unified.bestiaryClassDamageBonus || {}).bonus
       ? '+' + pct(unified.bestiaryClassDamageBonus.bonus) + ' (' + (unified.bestiaryClassDamageBonus.class || '?') + ')' : null],
     ['Omega', ((unified._context || {}).omegaSetup || {}).active ? '×' + unified._context.omegaSetup.multiplier : null],
+    ['Alpha', ((unified._context || {}).alphaSetup || {}).active ? '×' + unified._context.alphaSetup.multiplier : null],
     ['Bounty Talisman · ' + t('cls_summary_damage'), bountyValue(bounty.damage)],
     ['Bounty Talisman · Life Leech', bountyValue(bounty.life)],
     ['Expose Weakness → mana', leech.exposeWeaknessManaPerk ? t('cls_summary_yes') : null],

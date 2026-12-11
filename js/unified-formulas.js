@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-071c70f28ec7';
+  const VERSION = 'unified-8d8e5a280f35';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -324,9 +324,9 @@
     'undead': [0.01, 0.02, 0.025, 0.03, 0.06, 0.1],
     'vermin': [0.01, 0.03, 0.1, 0.25, 0.35],
   });
-  function sumsWithTwoReshapes(naturals) {
+  function sumsWithTwoReshapes(naturals, reshapes = RESHAPE_PERK_LEVELS) {
     const out = new Set();
-    for (const n of [0, ...naturals]) for (const r1 of [0, ...RESHAPE_PERK_LEVELS]) for (const r2 of [0, ...RESHAPE_PERK_LEVELS]) {
+    for (const n of [0, ...naturals]) for (const r1 of [0, ...reshapes]) for (const r2 of [0, ...reshapes]) {
       const v = Math.round((n + r1 + r2) * 1e4) / 1e4;
       if (v > 0) out.add(v);
     }
@@ -344,8 +344,27 @@
   const OMEGA_MULTIPLIER = 1.06;
   const NATURAL_OMEGA_BONUS = Object.freeze([0.025, 0.04, 0.06, 0.065, 0.09]);
   const OMEGA_BONUS_CANDIDATES = sumsWithTwoReshapes(NATURAL_OMEGA_BONUS);
+  const NATURAL_ALPHA_BONUS = Object.freeze([0.04, 0.10, 0.14]);
+  const ALPHA_RESHAPE_PERK_LEVELS = Object.freeze([0.02, 0.028, 0.036, 0.044, 0.052, 0.06, 0.068, 0.076, 0.084, 0.092, 0.10]);
+  const ALPHA_BONUS_CANDIDATES = sumsWithTwoReshapes(NATURAL_ALPHA_BONUS, ALPHA_RESHAPE_PERK_LEVELS);
+  const ALPHA_KILL_FOLLOW_SECONDS = 2;
+  const ALPHA_KILL_SIGNIFICANCE = 0.05;
+  function sessionAlphaBonus(context) {
+    const a = context && context.alphaSetup;
+    return a && a.active && a.bonus > 0 ? +a.bonus : null;
+  }
+  function hitPerkSessionActive(context) {
+    if (!context) return false;
+    if (context.omegaSetup && context.omegaSetup.active) return true;
+    return sessionAlphaBonus(context) != null;
+  }
+  function hitPerkIsAlpha(context) {
+    return !(context && context.omegaSetup && context.omegaSetup.active) && sessionAlphaBonus(context) != null;
+  }
   function sessionOmegaMultiplier(context) {
-    const m = context && context.omegaSetup && +context.omegaSetup.multiplier;
+    if (hitPerkIsAlpha(context)) return Math.round((1 + sessionAlphaBonus(context)) * 1e4) / 1e4;
+    const omega = context && context.omegaSetup;
+    const m = omega && +omega.multiplier;
     return m > 1 ? m : OMEGA_MULTIPLIER;
   }
 
@@ -744,7 +763,7 @@
 
   function omegaActiveForHit(hit, context) {
     if (!hit) return false;
-    if (!context || !context.omegaSetup || !context.omegaSetup.active) return false;
+    if (!hitPerkSessionActive(context)) return false;
     const assignment = context._omegaAssignment;
     if (assignment && assignment.scope && assignment.scope.has(hit)) return assignment.marked.has(hit);
     return !!hit.omegaActive;
@@ -1611,6 +1630,13 @@
     NATURAL_OMEGA_BONUS,
     OMEGA_BONUS_CANDIDATES,
     sessionOmegaMultiplier,
+    NATURAL_ALPHA_BONUS,
+    ALPHA_BONUS_CANDIDATES,
+    ALPHA_KILL_FOLLOW_SECONDS,
+    ALPHA_KILL_SIGNIFICANCE,
+    sessionAlphaBonus,
+    hitPerkSessionActive,
+    hitPerkIsAlpha,
     OMEGA_CROSS_STATE_TOLERANCE,
     omegaActiveForHit,
     omegaMultiplierForHit,
