@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-8d8e5a280f35';
+  const VERSION = 'unified-046b57f451bf';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -47,10 +47,10 @@
     'exevo tempo mas san': { label: 'Divine Grenade', type: 'grenade', element: 'holy', topology: 'area', vocation: 'paladin' },
     'utevo grav san': { label: 'Sharpshooter Damage Buff', type: 'support', element: 'unknown', topology: 'buff', vocation: 'paladin' },
 
-    'exori': { label: 'Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight' },
-    'exori gran': { label: 'Fierce Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight' },
+    'exori': { label: 'Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 8 },
+    'exori gran': { label: 'Fierce Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 8 },
     'exori mas': { label: 'Groundshaker', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight' },
-    'exori min': { label: 'Front Sweep', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight' },
+    'exori min': { label: 'Front Sweep', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 5 },
     'exori infir min': { label: 'Lesser Front Sweep', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight' },
     'exori ico': { label: 'Brutal Strike', type: 'attack', element: 'physical', topology: 'single', vocation: 'knight' },
     'exori gran ico': { label: 'Annihilation', type: 'attack', element: 'physical', topology: 'single', vocation: 'knight' },
@@ -864,6 +864,7 @@
   const EXECUTIONER_BONUS_LEVELS = [2.0, 2.25, 2.5];
 
   const EXECUTIONER_MAX_TARGETS = [3, 4, 5];
+  const SWAPPED_MOB_EXTRA_TARGETS = 1;
 
   function isExecutionerThrowAction(action) {
     if (!action) return false;
@@ -1702,6 +1703,7 @@
     isTerraBurstBlock,
     EXECUTIONER_BONUS_LEVELS,
     EXECUTIONER_MAX_TARGETS,
+    SWAPPED_MOB_EXTRA_TARGETS,
     isExecutionerThrowAction,
     isChainedPenanceAction,
     pierceForElement,

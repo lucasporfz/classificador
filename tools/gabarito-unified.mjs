@@ -2301,6 +2301,18 @@ export const CASES = [
     seqOverkillCheck({ arrow: 1, spell: 3, rune: 0, grenade: 0 }, [], 'Death Echo'), '23/Nov/2026'),
   C('ranking sorcerer nov23 b/19:26:34-aa-marcado-do-beam', 'ranking sorcerer nov23 b server log.txt', 'ranking sorcerer nov23 b local chat.txt', '19:26:34',
     seqOverkillCheck({ arrow: 1, spell: 5, rune: 0, grenade: 0 }, [], 'Great Energy Beam'), '23/Nov/2026')]),
+  ...W('M-046: teto de alvos das magias de area do EK (fato do usuario, 11/Dez/2026). Exori e exori '
+    + 'gran acertam no maximo os 8 sqm em volta do EK; exori min, os 5 da frente. Um bloco de 9 (ou 6) '
+    + 'hits e impossivel: o primeiro hit e o AA do mesmo segundo. Nos quatro turnos o primeiro hit e um '
+    + '0 (AA que errou). O mob que faz swap para o sqm do EK so entra como ultimo recurso.', [
+  C('picture/20:43:47-teto-de-alvos', 'picture server log.txt', 'picture local chat.txt', '20:43:47',
+    spellWithAaCheck(1, 8, 'Fierce Berserk (exori gran)')),
+  C('picture/20:44:25-teto-de-alvos', 'picture server log.txt', 'picture local chat.txt', '20:44:25',
+    spellWithAaCheck(1, 5, 'Front Sweep (exori min)')),
+  C('picture/20:46:46-teto-de-alvos', 'picture server log.txt', 'picture local chat.txt', '20:46:46',
+    spellWithAaCheck(1, 8, 'Berserk (exori)')),
+  C('picture/20:46:48-teto-de-alvos', 'picture server log.txt', 'picture local chat.txt', '20:46:48',
+    spellWithAaCheck(1, 8, 'Fierce Berserk (exori gran)'))]),
 ];
 
 export function runUnifiedGabarito({

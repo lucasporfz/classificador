@@ -22,6 +22,7 @@
     pierceForElement,
     EXECUTIONER_BONUS_LEVELS,
     EXECUTIONER_MAX_TARGETS,
+    SWAPPED_MOB_EXTRA_TARGETS,
     sorcererSpellElement,
     hitPerkSessionActive,
   } = root.UnifiedFormulas;
@@ -320,11 +321,16 @@
 
     const execA = isExecutionerThrowAction(action) && context ? context.executionerTierA : null;
     const execMaxTargets = execA ? executionerMaxTargets(execA) : null;
-    const execTargetCeilingSplit = execMaxTargets != null
-      && hits.length > execMaxTargets
-      && hits.length - 1 <= execMaxTargets;
+    const targetCeiling = execMaxTargets != null
+      ? { max: execMaxTargets, swapSlack: 0, reason: 'ek_executioner_tier_target_ceiling_splits_aa' }
+      : Number.isFinite(actionProfile.maxTargets)
+        ? { max: actionProfile.maxTargets, swapSlack: SWAPPED_MOB_EXTRA_TARGETS, reason: 'ek_area_spell_target_ceiling_splits_aa' }
+        : null;
+    const targetCeilingSplit = !!targetCeiling
+      && hits.length > targetCeiling.max
+      && hits.length - 1 <= targetCeiling.max + targetCeiling.swapSlack;
     let execOverkillSameMobSplit = false;
-    if (execA && !execTargetCeilingSplit && hits.length >= 3 && hits.every(h => h.overkill && !h.virtual)) {
+    if (execA && !targetCeilingSplit && hits.length >= 3 && hits.every(h => h.overkill && !h.virtual)) {
       const merged = executionerSameMobIncompatiblePairs(hits, context, execA);
       execOverkillSameMobSplit = merged.length > 0
         && merged.every(pair => pair.includes(hits[0]))
@@ -334,9 +340,9 @@
     if (runeUsingBoundaryConfirmed) {
       chosen = runeUsingBoundaryCandidate;
       reason = 'single_target_aa_rune_using_boundary';
-    } else if (execTargetCeilingSplit) {
+    } else if (targetCeilingSplit) {
       chosen = split;
-      reason = 'ek_executioner_tier_target_ceiling_splits_aa';
+      reason = targetCeiling.reason;
     } else if (execOverkillSameMobSplit) {
       chosen = split;
       reason = 'ek_executioner_overkill_same_mob_real_damage_splits_aa';
