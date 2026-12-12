@@ -1284,9 +1284,17 @@
   }
 
   const MAGE_AA_DAMAGE_CEILING = 400;
-  function mageAaAboveCeiling(block, context) {
+  function isMageVocation(context) {
     const vocation = context && context.vocation;
-    if (vocation !== 'sorcerer' && vocation !== 'druid') return false;
+    return vocation === 'sorcerer' || vocation === 'druid';
+  }
+
+  function mageAaManaMarked(hit, context) {
+    return isMageVocation(context) && !!(hit && hit.aaManaMarked);
+  }
+
+  function mageAaAboveCeiling(block, context) {
+    if (!isMageVocation(context)) return false;
     return !!(block && (block.hits || []).some(h => (+h.dmg || 0) > MAGE_AA_DAMAGE_CEILING));
   }
 
@@ -1949,6 +1957,7 @@
       const count = block.hits.length;
       if (block.comp === 'arrow' && count > 1 && (!isRp || isBoss)) violations.push({ rule: 'M-031/M-032/V-006', reason: 'multiple_arrow_hits_not_allowed', block });
       if (block.comp === 'arrow' && mageAaAboveCeiling(block, context)) violations.push({ rule: 'V-016a', reason: 'mage_aa_above_ceiling', block });
+      if (block.comp !== 'arrow' && block.hits.some(h => mageAaManaMarked(h, context))) violations.push({ rule: 'V-018b', reason: 'mage_aa_mana_mark_in_action', block });
       if (isBoss && block.comp !== 'arrow' && count > 1) violations.push({ rule: 'M-009/V-006', reason: 'boss_multi_hit_single_action', block });
       if (!isBoss && block.comp === 'grenade' && count === 1 && candidate.components.length > 1) violations.push({ rule: 'M-030/M-026', reason: 'grenade_isolated_single_hit_in_pack', block });
       if (isSingleTargetAction(block.comp, block.action) && count > 1) violations.push({ rule: 'M-006/M-033', reason: 'single_target_multi_hit', block });
@@ -3175,6 +3184,7 @@
     firstHitSeparationFixesSameMobExactness,
     firstHitCritStateBoundary,
     mageAaAboveCeiling,
+    mageAaManaMarked,
     isBeamAction,
     validateBeamSublineBlock,
     elementalBlockTolerance,

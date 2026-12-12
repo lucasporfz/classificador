@@ -284,6 +284,15 @@ export const CASES = [
     componentActionAtCheck({ arrow: 1, spell: 8, rune: 0, grenade: 0 }, 'spell', '00:17:09'), '08/Dec/2026'),
   C('uhax 4 ed/00:24:01-aa-eternal-winter', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:24:01',
     componentActionAtCheck({ arrow: 1, spell: 16, rune: 0, grenade: 0 }, 'spell', '00:24:01'), '08/Dec/2026')]),
+  ...W('Marca de mana do AA e teto do Forked Glacier (V-018b, M-046; 11/Dez/2026). O AA de varinha de '
+    + 'sorcerer/druid gera uma segunda linha `You gained 10 mana.` depois do leech; hit com a marca e AA. '
+    + 'O Forked Glacier acerta no maximo 8 alvos, sem o + 1 de swap.', [
+  C('uhax 4 ed/00:23:36-forked-glacier-teto-8', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:23:36',
+    spellWithAaCheck(1, 8, 'Forked Glacier'), '08/Dec/2026'),
+  C('uhax 4 ed/00:40:35-aa-marcado-strong-ice-wave', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:40:35',
+    spellWithAaCheck(1, 2, 'Strong Ice Wave'), '08/Dec/2026'),
+  C('kim/16:14:26-aa-marcado-sem-runa', 'kim server log.txt', 'kim local chat.txt', '16:14:26',
+    sharedCountCheck({ arrow: 1, spell: 0, rune: 0, grenade: 0 }), '14/Jul/2026')]),
   ...W('ranking rp dez02 a S0 (02/Dez/2026): regime novo do tapete sem charm nenhum (D-030a). O tier '
     + 'sai do voto de resolucao da janela: 10% resolve 48 dos 48 turnos da janela, contra 34 com 0%. Com 0%, a '
     + 'mesma flecha de fogo da um original diferente em ripper spectre e arachnophobica (ex.: 10:28:59, 420 e '

@@ -46,6 +46,7 @@
     firstHitSharesExactOriginalWithRest,
     firstHitCritStateBoundary,
     mageAaAboveCeiling,
+    mageAaManaMarked,
     firstHitSeparationFixesSameMobExactness,
     isBeamAction,
     validateBeamSublineBlock,
@@ -190,7 +191,7 @@
       const zero = detectCharmKilledZeroAction(turn, action, facts);
       if (zero && action.ts >= hits[0].ts && action.ts <= hits[0].ts + 1) {
         const virtual = makeVirtualZeroHit(turn, action, zero);
-        if (concreteAreaActionCanExplainTurn) {
+        if (concreteAreaActionCanExplainTurn && !mageAaManaMarked(hits[0], context)) {
           const soloDefs = [
             { comp: actionComp, action, hits: [hits[0], virtual], reason: 'single_target_aa_all_action_without_positive_aa_evidence' },
           ];
@@ -324,7 +325,7 @@
     const targetCeiling = execMaxTargets != null
       ? { max: execMaxTargets, swapSlack: 0, reason: 'ek_executioner_tier_target_ceiling_splits_aa' }
       : Number.isFinite(actionProfile.maxTargets)
-        ? { max: actionProfile.maxTargets, swapSlack: SWAPPED_MOB_EXTRA_TARGETS, reason: 'ek_area_spell_target_ceiling_splits_aa' }
+        ? { max: actionProfile.maxTargets, swapSlack: actionProfile.swappedMobTarget ? SWAPPED_MOB_EXTRA_TARGETS : 0, reason: 'ek_area_spell_target_ceiling_splits_aa' }
         : null;
     const targetCeilingSplit = !!targetCeiling
       && hits.length > targetCeiling.max
@@ -402,6 +403,11 @@
     if (chosen !== allSpell && aaAboveCeiling(chosen)) {
       chosen = allSpell;
       reason = 'mage_aa_above_ceiling_blocks_split';
+    }
+
+    if (chosen === allSpell && mageAaManaMarked(hits[0], context) && !hits.slice(1).some(h => mageAaManaMarked(h, context))) {
+      chosen = split;
+      reason = 'mage_aa_mana_mark_confirms_split';
     }
 
     if (chosen === split
@@ -960,6 +966,57 @@
     return assigned;
   }
 
+  function resolveSpellRollovers(turns, resolved, facts, context) {
+    const ordOf = h => (Number.isFinite(h.ordTs) ? h.ordTs : h.ts);
+    const consumedKeys = ['consolidatedSpellCasts', 'consolidatedRuneUses', 'consolidatedGrenadeCasts'];
+    const setFor = b => context[b.comp === 'spell' ? 'consolidatedSpellCasts' : b.comp === 'rune' ? 'consolidatedRuneUses' : 'consolidatedGrenadeCasts'];
+    const snapshot = () => consumedKeys.map(k => new Set(context[k] || []));
+    const restore = snap => consumedKeys.forEach((k, idx) => { context[k] = new Set(snap[idx]); });
+    const blocksOf = r => ((r && r.components) || []).filter(b => b && b.action && (b.comp === 'spell' || b.comp === 'rune' || b.comp === 'grenade'));
+    const resolveWith = (turn, base, released, kept) => {
+      restore(base);
+      for (const b of released) setFor(b).delete(b.action);
+      for (const b of kept) setFor(b).add(b.action);
+      return resolveTurn(turn, facts, context);
+    };
+    for (let i = 0; i + 1 < turns.length; i++) {
+      if (!resolved[i] || resolved[i].status !== 'resolved' || !resolved[i + 1] || resolved[i + 1].status === 'resolved') continue;
+      const origin = turns[i], next = turns[i + 1];
+      if (!origin.hits.length || !next.hits.length) continue;
+      const lastOrd = Math.max(...origin.hits.map(ordOf));
+      const actionComps = (resolved[i].components || []).filter(b => b && (b.comp === 'spell' || b.comp === 'rune') && b.action
+        && (b.hits || []).some(h => ordOf(h) === lastOrd));
+      if (actionComps.length !== 1) continue;
+      const comp = actionComps[0];
+      let prefixLimit = 0;
+      while (prefixLimit < next.hits.length && ordOf(next.hits[prefixLimit]) === lastOrd + 1) prefixLimit++;
+      if (!prefixLimit) continue;
+      const base = snapshot();
+      const released = blocksOf(resolved[i]).concat(blocksOf(resolved[i + 1]));
+      const valid = [];
+      for (let len = 1; len <= prefixLimit; len++) {
+        const prefix = next.hits.slice(0, len);
+        const r = resolveWith(Object.assign({}, origin, { hits: origin.hits.concat(prefix) }), base, released, []);
+        if (!r || r.status !== 'resolved') continue;
+        const combined = (r.components || []).find(b => b && b.action === comp.action
+          && prefix.concat(comp.hits || []).every(h => (b.hits || []).includes(h)));
+        if (!combined) continue;
+        const rest = next.hits.slice(len);
+        const rn = rest.length ? resolveWith(Object.assign({}, next, { hits: rest }), base, released, blocksOf(r)) : null;
+        if (rn && rn.status !== 'resolved') continue;
+        valid.push(len);
+      }
+      if (valid.length !== 1) { restore(base); continue; }
+      origin.hits.push(...next.hits.splice(0, valid[0]));
+      resolved[i] = resolveWith(origin, base, released, []);
+      resolved[i + 1] = next.hits.length ? resolveWith(next, base, released, blocksOf(resolved[i])) : null;
+      restore(base);
+      for (const b of released) setFor(b).delete(b.action);
+      for (const b of blocksOf(resolved[i]).concat(blocksOf(resolved[i + 1]))) setFor(b).add(b.action);
+    }
+    return resolved.filter((r, idx) => turns[idx].hits.length);
+  }
+
   function sameMobLeechBracketWinner(turn, best, second) {
     if (!best || !second) return null;
     const shapeA = best.candidate.shape, shapeB = second.candidate.shape;
@@ -1175,6 +1232,7 @@
     resolveTurn,
     turnHasEligibleGrenadeCast,
     buildGrenadeCastAssignments,
+    resolveSpellRollovers,
     sameMobLeechBracketWinner,
     finalizeTurn,
     unresolvedTurn,

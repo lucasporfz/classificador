@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-046b57f451bf';
+  const VERSION = 'unified-8efb2d8d8ed2';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -47,10 +47,10 @@
     'exevo tempo mas san': { label: 'Divine Grenade', type: 'grenade', element: 'holy', topology: 'area', vocation: 'paladin' },
     'utevo grav san': { label: 'Sharpshooter Damage Buff', type: 'support', element: 'unknown', topology: 'buff', vocation: 'paladin' },
 
-    'exori': { label: 'Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 8 },
-    'exori gran': { label: 'Fierce Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 8 },
+    'exori': { label: 'Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 8, swappedMobTarget: true },
+    'exori gran': { label: 'Fierce Berserk', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 8, swappedMobTarget: true },
     'exori mas': { label: 'Groundshaker', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight' },
-    'exori min': { label: 'Front Sweep', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 5 },
+    'exori min': { label: 'Front Sweep', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight', maxTargets: 5, swappedMobTarget: true },
     'exori infir min': { label: 'Lesser Front Sweep', type: 'attack', element: 'physical', topology: 'area', vocation: 'knight' },
     'exori ico': { label: 'Brutal Strike', type: 'attack', element: 'physical', topology: 'single', vocation: 'knight' },
     'exori gran ico': { label: 'Annihilation', type: 'attack', element: 'physical', topology: 'single', vocation: 'knight' },
@@ -104,7 +104,7 @@
     'exevo gran mas tera': { label: 'Wrath of Nature', type: 'attack', element: 'earth', topology: 'area', vocation: 'druid' },
     'exevo ulus frigo': { label: 'Ice Burst', type: 'attack', element: 'ice', topology: 'area', vocation: 'druid' },
     'exevo ulus tera': { label: 'Terra Burst', type: 'attack', element: 'earth', topology: 'area', vocation: 'druid' },
-    'exevo fur frigo': { label: 'Forked Glacier', type: 'attack', element: 'ice', topology: 'area', vocation: 'druid' },
+    'exevo fur frigo': { label: 'Forked Glacier', type: 'attack', element: 'ice', topology: 'area', vocation: 'druid', maxTargets: 8 },
     'exevo fur tera': { label: 'Forked Thorns', type: 'attack', element: 'earth', topology: 'area', vocation: 'druid' },
     'exevo infir frigo hur': { label: 'Chill Out', type: 'attack', element: 'ice', topology: 'area', vocation: 'druid' },
     'exori infir tera': { label: 'Mud Attack', type: 'attack', element: 'earth', topology: 'single', vocation: 'druid' },

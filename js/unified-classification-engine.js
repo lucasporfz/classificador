@@ -273,6 +273,7 @@
     resolveTurn,
     turnHasEligibleGrenadeCast,
     buildGrenadeCastAssignments,
+    resolveSpellRollovers,
     sameMobLeechBracketWinner,
     finalizeTurn,
     unresolvedTurn,
@@ -2561,6 +2562,7 @@
         resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
       }
     }
+    resolvedTurns = resolveSpellRollovers(turns, resolvedTurns, facts, context);
     annotateCombatMasterySteps(resolvedTurns, context);
     annotateInvisibleTargets(resolvedTurns, context);
     const result = {

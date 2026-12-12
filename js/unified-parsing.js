@@ -441,6 +441,7 @@
     const aaManaCounts = new Map();
     for (const h of sorted) if (h.aaManaLine > 0) aaManaCounts.set(h.aaManaLine, (aaManaCounts.get(h.aaManaLine) || 0) + 1);
     const aaManaValue = aaManaCounts.size ? Array.from(aaManaCounts).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : null;
+    for (const h of sorted) h.aaManaMarked = aaManaValue != null && h.aaManaLine === aaManaValue && !h.overkill;
     for (const cast of casts) {
       const profile = cast.profile;
       const stages = profile.multiStage;
@@ -449,7 +450,7 @@
       const tiers = delayed && Array.isArray(delayed.tiers) ? delayed.tiers.filter(tier => tier && tier.denominator > 0) : null;
       if (!delayed || !delays || !delays.length || !tiers || !tiers.length) continue;
       if (!stages || stages.confirmation !== 'elemental') continue;
-      const aaMarked = h => aaManaValue != null && h.aaManaLine === aaManaValue && !h.overkill;
+      const aaMarked = h => h.aaManaMarked;
       const primaryWindow = [cast.ts - 1, cast.ts]
         .flatMap(ts => hitsByTs.get(ts) || [])
         .filter(h => !delayedByHit.has(h.id) && !h.overkill && !h.zeroDamageDodge && !aaMarked(h));
