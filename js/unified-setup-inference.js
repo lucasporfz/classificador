@@ -22,7 +22,7 @@
     isMainHit,
     median,
     gravSanMultiplierAtTs,
-    gravSanLeechFollowsDamage,
+    leechFollowsShownDamage,
     bestiaryClassMultiplierForHit,
     knightStanceMultiplierAtTs,
     isKnightStanceKnownAt,
@@ -66,7 +66,7 @@
     let dmg = +(hit && hit.dmg) || 0;
     if (!(dmg > 0)) return 0;
     let divisor = 1;
-    if (hit && hit.isPrey) divisor *= 1.25;
+    if (hit && hit.isPrey && !leechFollowsShownDamage(context)) divisor *= 1.25;
     if (hit && hit.bountyTalisman) {
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
       if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) {
@@ -75,7 +75,7 @@
         divisor *= damage.multiplier;
       }
     }
-    if (!gravSanLeechFollowsDamage(context)) divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
+    if (!leechFollowsShownDamage(context)) divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts);
     divisor *= bestiaryClassMultiplierForHit(hit, context);
     if (combatMasteryFactor > 1) divisor *= combatMasteryFactor;

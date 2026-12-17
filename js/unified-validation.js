@@ -18,7 +18,7 @@
     intersectSets,
     elementalStateKey,
     gravSanHitInWindow,
-    gravSanLeechFollowsDamage,
+    leechFollowsShownDamage,
     tsToClock,
     leechValueToleranceForN,
     ELEMENTAL_CLUSTER_MAX_TOLERANCE,
@@ -1815,9 +1815,9 @@
   function gravSanModesForTurnBlock(block, context, turn) {
     const modes = gravSanModesForBlock(block, context);
     if (modes.length !== 2) return modes;
-    const mode = gravSanLeechFollowsDamage(context) ? gravSanModeByCharmProof(block, turn, context) : gravSanModeByOwnCharmProof(block, context);
+    const mode = leechFollowsShownDamage(context) ? gravSanModeByCharmProof(block, turn, context) : gravSanModeByOwnCharmProof(block, context);
     if (mode === 'conflict') return null;
-    if (mode === true && gravSanLeechFollowsDamage(context) && gravSanModeByOwnCharmProof(block, context) == null && blockHasHitInGravSanCastSecond(block, context)) return modes;
+    if (mode === true && leechFollowsShownDamage(context) && gravSanModeByOwnCharmProof(block, context) == null && blockHasHitInGravSanCastSecond(block, context)) return modes;
     return mode == null ? modes : [mode];
   }
 
@@ -1836,7 +1836,7 @@
       });
       results.push(result);
     }
-    const preferActive = gravSanLeechFollowsDamage(context);
+    const preferActive = leechFollowsShownDamage(context);
     results.sort((a, b) => compareBlockModeResult(a, b, preferActive));
     const best = results[0] || { deterministic: { ok: true }, leech: { ok: true, usable: false }, gravSanActive: null, gravSanTested: false };
     best.gravSanModeCandidates = results.map(r => ({

@@ -109,7 +109,7 @@
     isMainHit,
       gravSanHitInWindow,
     gravSanMultiplierAtTs,
-    gravSanLeechFollowsDamage,
+    leechFollowsShownDamage,
     isKnightStanceKnownAt,
     knightStanceAtTs,
     knightStanceMultiplierAtTs,
@@ -982,7 +982,7 @@
       };
     }
 
-    if (gravSanLeechFollowsDamage(serverFacts)) {
+    if (leechFollowsShownDamage(serverFacts)) {
       return {
         bonus: 0,
         multiplier: 1,

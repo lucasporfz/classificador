@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-8efb2d8d8ed2';
+  const VERSION = 'unified-88ed272a6ae1';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -1427,11 +1427,12 @@
     return 1 + setup.bonus;
   }
 
-  const GRAV_SAN_LEECH_FOLLOWS_DAMAGE_KEY = 20261130;
+  const LEECH_FOLLOWS_SHOWN_DAMAGE_FROM_KEY = 20261130;
+  const LEECH_FOLLOWS_SHOWN_DAMAGE_UNTIL_KEY = 20261215;
 
-  function gravSanLeechFollowsDamage(context) {
+  function leechFollowsShownDamage(context) {
     const dateKey = context && context.sessionDateKey;
-    return dateKey > 0 && dateKey >= GRAV_SAN_LEECH_FOLLOWS_DAMAGE_KEY;
+    return dateKey > 0 && dateKey >= LEECH_FOLLOWS_SHOWN_DAMAGE_FROM_KEY && dateKey < LEECH_FOLLOWS_SHOWN_DAMAGE_UNTIL_KEY;
   }
 
   const FIELD_SERIES_MIN_HITS = 3;
@@ -1575,7 +1576,7 @@
     FIELD_LEVEL_MAX_RATIO,
     gravSanHitInWindow,
     gravSanMultiplierAtTs,
-    gravSanLeechFollowsDamage,
+    leechFollowsShownDamage,
     knightStanceAtTs,
     knightStanceMultiplierAtTs,
     knightStanceMultiplierForStance,
