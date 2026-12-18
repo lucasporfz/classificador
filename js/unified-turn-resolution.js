@@ -654,10 +654,10 @@
     let candidates = [];
     let rejected = [];
     const valCache = new Map();
-    const runShapes = useGuided => {
+    const runShapes = (useGuided, lastResort) => {
       const outCandidates = [];
       const outRejected = [];
-      for (const shape of possibleShapes(turn.actions)) {
+      for (const shape of possibleShapes(turn.actions, lastResort)) {
         const hasGrenade = shape.indexOf('grenade') !== -1;
         const cutsList = useGuided
           ? cutsFromPositions(useGuided, turn.hits.length, shape.length)
@@ -684,6 +684,10 @@
     let usedGuided = !!guidedPositions;
     let pass = runShapes(guidedPositions || null);
     if (usedGuided && !pass.candidates.length) { pass = runShapes(null); usedGuided = false; }
+    if (!pass.candidates.length) {
+      const lastResortPass = runShapes(null, true);
+      pass = { candidates: lastResortPass.candidates, rejected: pass.rejected.concat(lastResortPass.rejected) };
+    }
     candidates = pass.candidates;
     rejected = pass.rejected;
 

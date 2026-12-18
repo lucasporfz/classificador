@@ -209,8 +209,8 @@
     return { spellCasts, runeUses, grenadeCasts };
   }
 
-  function possibleShapes(actions) {
-    const base = [
+  function possibleShapes(actions, lastResort) {
+    const base = lastResort ? [['arrow', 'grenade', 'spell']] : [
       ['arrow'], ['spell'], ['rune'], ['grenade'],
       ['arrow', 'spell'], ['arrow', 'rune'], ['arrow', 'grenade'],
       ['grenade', 'spell'], ['grenade', 'rune'],
@@ -2046,6 +2046,11 @@
           if (!isBoss) violations.push({ rule: leech.rule, reason: 'leech_cardinality_failed', block, leech });
         }
       }
+    }
+
+    if (candidate.shape.join('>') === 'arrow>grenade>spell'
+      && elementByBlock.get(candidate.components.find(b => b.comp === 'spell')) === elementByBlock.get(candidate.components.find(b => b.comp === 'grenade'))) {
+      violations.push({ rule: 'M-031', reason: 'grenade_before_spell_same_element_undecidable' });
     }
 
     const blockElement = b => (b && b.action && b.action.profile) ? b.action.profile.element : 'unknown';

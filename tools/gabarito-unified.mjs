@@ -2254,6 +2254,31 @@ export const CASES = [
       if (!labelOf('spell').includes(label)) return `esperado ${label}; got ${labelOf('spell')}`;
       return labelOf('grenade').includes('Divine Grenade') ? null : `esperado Divine Grenade; got ${labelOf('grenade')}`;
     }, '02/Dec/2026'))),
+  ...W('T-005/M-031: granada lançada 3 s antes (M-023) explode no segundo da Ethereal Barrage, depois das flechas '
+    + 'e antes da magia (ordem flecha, granada, magia, só como último recurso do turno). ranking rp dez02 b S0 '
+    + '(02/Dez/2026): flechas físicas no 1o segundo, granada holy uniforme no 2o, exori dir moe lançado no 2o; '
+    + 'contagens conferidas hit a hit no log.',
+  [
+    ['08:33:57', 7, 5, 7, 30838], ['08:34:34', 5, 7, 8, 30875], ['08:35:23', 7, 7, 7, 30924],
+  ].map(([ts, arrow, spell, grenade, grenadeTs]) => C(`arrow-grenade-spell/ranking rp dez02 b ${ts}`,
+    'ranking rp dez02 b server log.txt', 'ranking rp dez02 b local chat.txt', ts, turn => {
+      const reason = grenadeWithAaSpellCheck(arrow, spell, grenade, 'Ethereal Barrage', [grenadeTs], [])(turn);
+      if (reason) return reason;
+      const order = (turn.components || []).filter(comp => (comp.hits || []).length).map(comp => comp.comp).join('>');
+      return order === 'arrow>grenade>spell' ? null : `esperado arrow>grenade>spell; got ${order}`;
+    }, '02/Dec/2026'))),
+  W('M-031: jaded S8 21:04:38 tem Divine Caldera e granada holy no mesmo segundo; os originais da sessão '
+    + 'separam Caldera (357-739) de granada (787-1004), então o bloco de 9 (705) é Caldera e o hit de 801 é a '
+    + 'granada. A ordem flecha, granada, magia não pode trocar os rótulos.',
+  C('arrow-grenade-spell/jaded-21:04:38-sem-troca-de-rotulo', 'jaded Server Log.txt', 'jaded Local Chat.txt', '21:04:38',
+    turn => {
+      const c = counts(turn);
+      const spell = (turn.components || []).find(comp => comp.comp === 'spell');
+      const caldera = spell && String(spell.actionLabel || '').includes('Divine Caldera');
+      return c.grenade === 9 && c.spell === 1 && caldera
+        ? `rótulos trocados: granada 9 + Divine Caldera 1; got A${c.arrow} S${c.spell} G${c.grenade}`
+        : null;
+    }, '10/Jun/2026')),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
     + '(M-016d-1a item 11), harpy revertido pelo bonus total do freeze com Bounty desconhecido (D-010g) e AA '
