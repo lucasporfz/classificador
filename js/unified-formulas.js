@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-44419cb71647';
+  const VERSION = 'unified-95cc3209ae7f';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;

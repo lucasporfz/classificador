@@ -1953,13 +1953,15 @@
       violations.push({ rule: 'D-011/D-012', reason: 'overkill_only_boundary_without_independent_evidence' });
     }
 
-    for (const block of candidate.components) {
+    for (const [index, block] of candidate.components.entries()) {
       const count = block.hits.length;
       if (block.comp === 'arrow' && count > 1 && (!isRp || isBoss)) violations.push({ rule: 'M-031/M-032/V-006', reason: 'multiple_arrow_hits_not_allowed', block });
       if (block.comp === 'arrow' && mageAaAboveCeiling(block, context)) violations.push({ rule: 'V-016a', reason: 'mage_aa_above_ceiling', block });
       if (block.comp !== 'arrow' && block.hits.some(h => mageAaManaMarked(h, context))) violations.push({ rule: 'V-018b', reason: 'mage_aa_mana_mark_in_action', block });
       if (isBoss && block.comp !== 'arrow' && count > 1) violations.push({ rule: 'M-009/V-006', reason: 'boss_multi_hit_single_action', block });
-      if (!isBoss && block.comp === 'grenade' && count === 1 && candidate.components.length > 1) violations.push({ rule: 'M-030/M-026', reason: 'grenade_isolated_single_hit_in_pack', block });
+      const singleHitGrenadeAllowed = candidate.singleHitGrenadeLastResort
+        && [candidate.components[index - 1], candidate.components[index + 1]].every(b => !b || b.comp !== 'arrow');
+      if (!isBoss && block.comp === 'grenade' && count === 1 && candidate.components.length > 1 && !singleHitGrenadeAllowed) violations.push({ rule: 'M-030/M-026', reason: 'grenade_isolated_single_hit_in_pack', block });
       if (isSingleTargetAction(block.comp, block.action) && count > 1) violations.push({ rule: 'M-006/M-033', reason: 'single_target_multi_hit', block });
     }
 

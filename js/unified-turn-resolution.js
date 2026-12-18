@@ -654,20 +654,22 @@
     let candidates = [];
     let rejected = [];
     const valCache = new Map();
-    const runShapes = (useGuided, lastResort) => {
+    const runShapes = (useGuided, lastResortMode) => {
       const outCandidates = [];
       const outRejected = [];
-      for (const shape of possibleShapes(turn.actions, lastResort)) {
+      for (const shape of possibleShapes(turn.actions, lastResortMode === 'arrowGrenadeSpell')) {
         const hasGrenade = shape.indexOf('grenade') !== -1;
+        if (lastResortMode === 'singleHitGrenade' && !hasGrenade) continue;
         const cutsList = useGuided
           ? cutsFromPositions(useGuided, turn.hits.length, shape.length)
           : segmentations(turn.hits.length, shape.length);
         const shapeKey = shape.join('>');
         for (const cuts of cutsList) {
-          const cacheKey = shapeKey + '|' + cuts.join(',');
+          const cacheKey = (lastResortMode ? lastResortMode + '|' : '') + shapeKey + '|' + cuts.join(',');
           let val = valCache.get(cacheKey);
           if (val === undefined) {
             const cand = candidateFromShape(turn, shape, cuts);
+            if (lastResortMode === 'singleHitGrenade') cand.singleHitGrenadeLastResort = true;
             if (hasGrenade && grenadeCandidateWindowInvalid(cand, turn.actions, context)) { valCache.set(cacheKey, null); continue; }
             val = validateCandidate(cand, turn, turn.actions, context);
             valCache.set(cacheKey, val);
@@ -685,8 +687,11 @@
     let pass = runShapes(guidedPositions || null);
     if (usedGuided && !pass.candidates.length) { pass = runShapes(null); usedGuided = false; }
     if (!pass.candidates.length) {
-      const lastResortPass = runShapes(null, true);
+      const lastResortPass = runShapes(null, 'arrowGrenadeSpell');
       pass = { candidates: lastResortPass.candidates, rejected: pass.rejected.concat(lastResortPass.rejected) };
+    }
+    if (!pass.candidates.length) {
+      pass = { candidates: runShapes(null, 'singleHitGrenade').candidates, rejected: pass.rejected };
     }
     candidates = pass.candidates;
     rejected = pass.rejected;

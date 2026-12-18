@@ -154,6 +154,10 @@ const grenadeWithAaSpellCheck = (expectedArrowHits, expectedSpellHits, expectedG
   const missingSeqs = requiredGrenadeSeqs.filter(seq => !seqs.has(seq));
   return missingSeqs.length ? `hits de rollover ausentes da granada: seq=${missingSeqs.join(',')}` : null;
 };
+const componentOrderCheck = expected => turn => {
+  const order = (turn.components || []).filter(comp => (comp.hits || []).length).map(comp => comp.comp).join('>');
+  return order === expected ? null : `esperado ${expected}; got ${order}`;
+};
 const savageBlowIdentityCheck = turn => {
   const base = spellWithAaCheck(1, 14, 'Death Echo')(turn);
   if (base) return base;
@@ -2261,12 +2265,9 @@ export const CASES = [
   [
     ['08:33:57', 7, 5, 7, 30838], ['08:34:34', 5, 7, 8, 30875], ['08:35:23', 7, 7, 7, 30924],
   ].map(([ts, arrow, spell, grenade, grenadeTs]) => C(`arrow-grenade-spell/ranking rp dez02 b ${ts}`,
-    'ranking rp dez02 b server log.txt', 'ranking rp dez02 b local chat.txt', ts, turn => {
-      const reason = grenadeWithAaSpellCheck(arrow, spell, grenade, 'Ethereal Barrage', [grenadeTs], [])(turn);
-      if (reason) return reason;
-      const order = (turn.components || []).filter(comp => (comp.hits || []).length).map(comp => comp.comp).join('>');
-      return order === 'arrow>grenade>spell' ? null : `esperado arrow>grenade>spell; got ${order}`;
-    }, '02/Dec/2026'))),
+    'ranking rp dez02 b server log.txt', 'ranking rp dez02 b local chat.txt', ts,
+    turn => grenadeWithAaSpellCheck(arrow, spell, grenade, 'Ethereal Barrage', [grenadeTs], [])(turn)
+      || componentOrderCheck('arrow>grenade>spell')(turn), '02/Dec/2026'))),
   W('M-031: jaded S8 21:04:38 tem Divine Caldera e granada holy no mesmo segundo; os originais da sessão '
     + 'separam Caldera (357-739) de granada (787-1004), então o bloco de 9 (705) é Caldera e o hit de 801 é a '
     + 'granada. A ordem flecha, granada, magia não pode trocar os rótulos.',
@@ -2279,6 +2280,31 @@ export const CASES = [
         ? `rótulos trocados: granada 9 + Divine Caldera 1; got A${c.arrow} S${c.spell} G${c.grenade}`
         : null;
     }, '10/Jun/2026')),
+  ...W('M-030: granada de 1 hit fora de boss e longe do AA só como último recurso do turno, quando nenhuma outra '
+    + 'partição valida. jaded S8 (10/Jun/2026) 21:04:38: bloco de 9 com original holy 705 (Caldera) e hit único '
+    + 'de 801 (granada). darklight rp S0 (04/Jun/2026) 09:19:56: a granada de 09:19:54 explode às :57 com o '
+    + 'crítico de 1341 (holy 903 contra 635 da Caldera). Leech exato em todos os blocos.',
+  [
+    ['jaded', 'jaded Server Log.txt', 'jaded Local Chat.txt', '21:04:38', 7, 9, 75878, '10/Jun/2026'],
+    ['darklight rp', 'darklight server log rp.txt', 'darklight local chat rp.txt', '09:19:56', 1, 1, 33597, '04/Jun/2026'],
+  ].map(([label, sv, lc, ts, arrow, spell, grenadeTs, date]) => C(`grenade-single-hit/${label} ${ts}`, sv, lc, ts,
+    turn => grenadeWithAaSpellCheck(arrow, spell, 1, 'Divine Caldera', [grenadeTs], [])(turn)
+      || componentOrderCheck('arrow>spell>grenade')(turn), date))),
+  W('M-025/M-030: o cast de 09:19:54 já explodiu em 09:19:57 no turno anterior; o hit de 552 (holy 610, abaixo '
+    + 'da Caldera da sessão) é AA, não granada.',
+  C('grenade-single-hit/darklight rp 09:19:58', 'darklight server log rp.txt', 'darklight local chat rp.txt',
+    '09:19:58', sharedCountCheck({ arrow: 1, spell: 0, rune: 0, grenade: 0 }), '04/Jun/2026')),
+  ...W('M-030: guardas da granada de 1 hit como último recurso. Estes turnos já têm partição válida sem granada '
+    + 'de 1 hit e não podem mudar: a granada de 09:20:57 explode inteira em 09:21:00 e a de 09:23:39 em 09:23:42 '
+    + '(bakra S4, 09/Jun/2026); bakradrone S0 (13/Jun/2026) 09:20:37 é Great Fireball 4.',
+  [
+    C('grenade-single-hit-guard/bakra 09:20:59', 'Server Log bakra.txt', 'Local Chat bakra.txt', '09:20:59',
+      grenadeWithAaSpellCheck(1, 3, 2, 'Divine Caldera', [33660], []), '09/Jun/2026'),
+    C('grenade-single-hit-guard/bakra 09:23:41', 'Server Log bakra.txt', 'Local Chat bakra.txt', '09:23:41',
+      grenadeWithAaSpellCheck(1, 7, 3, 'Divine Caldera', [33822], []), '09/Jun/2026'),
+    C('grenade-single-hit-guard/bakradrone 09:20:37', 'bakradrone server log.txt', 'bakradrone local chat.txt', '09:20:37',
+      seqOverkillCheck({ arrow: 0, spell: 0, rune: 4, grenade: 0 }, [], 'Great Fireball'), '13/Jun/2026'),
+  ]),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
     + '(M-016d-1a item 11), harpy revertido pelo bonus total do freeze com Bounty desconhecido (D-010g) e AA '
