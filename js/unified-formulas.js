@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-95cc3209ae7f';
+  const VERSION = 'unified-f1e7464c6a5a';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -17,6 +17,7 @@
 
   const SINGLE_TARGET_RUNES = new Set(['sudden death', 'icicle', 'holy missile']);
   const IGNORED_RUNE_RE = /\b(wall|bomb|field)\b/i;
+  const NO_XP_CREATURE_HITPOINTS = Object.freeze({ parasite: 550 });
   const IGNORED_SPELL_RE = /^adori\b/i;
 
   const SINGLE_TARGET_AA_VOCATIONS = new Set(['knight', 'sorcerer', 'druid', 'monk']);
@@ -1598,6 +1599,7 @@
     ELEMENTS,
     SINGLE_TARGET_RUNES,
     IGNORED_RUNE_RE,
+    NO_XP_CREATURE_HITPOINTS,
     IGNORED_SPELL_RE,
     SINGLE_TARGET_AA_VOCATIONS,
     RUNE_PROFILES,

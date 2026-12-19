@@ -2268,6 +2268,16 @@ export const CASES = [
     'ranking rp dez02 b server log.txt', 'ranking rp dez02 b local chat.txt', ts,
     turn => grenadeWithAaSpellCheck(arrow, spell, grenade, 'Ethereal Barrage', [grenadeTs], [])(turn)
       || componentOrderCheck('arrow>grenade>spell')(turn), '02/Dec/2026'))),
+  ...W('D-011d: a parasite não dá XP nem loot e morre com 550 mostrados ou com o golpe que completa 550. '
+    + 'ranking rp dez02 b S0 (02/Dez/2026), leech vida 50% e mana 16%: às 08:33:28, 08:33:31 e 08:36:45 o 550 '
+    + 'cura 192, 218 e 203 de vida, acima do que 550 dá com 2 alvos (152); às 08:39:32 o 86 cura 129 de vida e 42 '
+    + 'de mana, mais que o próprio dano. Os outros hits fecham exatos no número de alvos do bloco.',
+  [
+    ['08:33:28', 2, 2, 'Ethereal Barrage'], ['08:33:31', 2, 1, 'Divine Barrage'],
+    ['08:36:45', 2, 3, 'Divine Barrage'], ['08:39:32', 2, 2, 'Ethereal Barrage'],
+  ].map(([ts, arrow, spell, label]) => C(`kill-without-xp/ranking rp dez02 b ${ts}`,
+    'ranking rp dez02 b server log.txt', 'ranking rp dez02 b local chat.txt', ts,
+    seqOverkillCheck({ arrow, spell, rune: 0, grenade: 0 }, [], label), '02/Dec/2026'))),
   W('M-031: jaded S8 21:04:38 tem Divine Caldera e granada holy no mesmo segundo; os originais da sessão '
     + 'separam Caldera (357-739) de granada (787-1004), então o bloco de 9 (705) é Caldera e o hit de 801 é a '
     + 'granada. A ordem flecha, granada, magia não pode trocar os rótulos.',

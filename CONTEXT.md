@@ -17,6 +17,12 @@ inferir esses valores antes de classificar o resto. O termo já é usado no cód
 ("gold observations").
 _Avoid_: turno fácil, turno confiável (usar sempre "turno ouro").
 
+**Criatura sem XP**:
+Criatura que morre sem linha de XP nem de loot no server log (ex.: a parasite). Fica numa lista
+de dados do motor com a vida cheia, e a morte dela é provada pela vida cheia mostrada ou pela cura
+maior que o próprio dano (D-011d).
+_Avoid_: summon, mob sem experiência.
+
 **Setup**:
 Um valor válido para a sessão inteira, inferido a partir de turnos ouro em vez de
 assumido: taxa de leech (vida/mana), multiplicador de crítico por componente, perk

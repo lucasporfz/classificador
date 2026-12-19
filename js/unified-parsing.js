@@ -12,6 +12,7 @@
     multiStageFractionCloses,
     OMEGA_CROSS_STATE_TOLERANCE,
     IGNORED_RUNE_RE,
+    NO_XP_CREATURE_HITPOINTS,
     fieldDamageLevels,
     isFieldDamageHit,
     RUNE_PROFILES,
@@ -283,10 +284,15 @@
       const hOrder = rawOrderByEvent.get(h);
       const nextOrder = rawOrderByEvent.get(next);
       const causallyContinuous = !!(hOrder && nextOrder && hOrder.barrierEpoch === nextOrder.barrierEpoch);
-      h.overkill = !!(next && next.kind === 'xp' && next.ts - h.ts <= 1 && causallyContinuous);
+      h.overkill = !!(next && next.kind === 'xp' && next.ts - h.ts <= 1 && causallyContinuous) || killsCreatureWithoutXp(h);
     }
 
     return { events, hits, runeUses, xpLines, leechLines, selfHealLines, externalHealLines, transcendenceTriggers, sessionDateKey: sessionDateKey(serverText), distinctMobs: distinctMainMobCount(hits) };
+  }
+
+  function killsCreatureWithoutXp(hit) {
+    const hitpoints = NO_XP_CREATURE_HITPOINTS[hit.mob];
+    return hitpoints != null && (hit.dmg === hitpoints || hit.lifeLeech + hit.manaLeech > hit.dmg);
   }
 
   function extractQuotedTarget(rawLine) {
