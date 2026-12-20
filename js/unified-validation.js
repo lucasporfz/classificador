@@ -1442,18 +1442,30 @@
     if (beam && beam.ok) return beam;
     const terraBurst = validateTerraBurstBonusBlock(block, element, context);
     if (terraBurst && terraBurst.ok) return terraBurst;
-    const sets = [];
-    const perHit = [];
+    const groups = { reversed: { sets: [], perHit: [] }, shown: { sets: [], perHit: [] } };
     let known = 0, unknown = 0;
     for (const h of block.hits.filter(h => !h.overkill)) {
       if (h.zeroDamageDodge) { unknown++; continue; }
-      const ev = elementalOriginalCandidates(h, element, context);
+      let ev = elementalOriginalCandidates(h, element, context);
+      let group = groups.reversed;
+      if (ev && !ev.known && ev.reason === 'bounty_talisman_damage_level_unknown') {
+        ev = SessionContext.withHitScopeField(context, 'bountyUnknownAsShown', true, () => elementalOriginalCandidates(h, element, context));
+        group = groups.shown;
+      }
       if (!ev || !ev.known) { unknown++; continue; }
       if (!ev.originals || !ev.originals.length) return { ok: false, rule: 'D-003/S-004', reason: 'elemental_no_candidate', element, known, unknown };
-      sets.push(ev.originals);
-      perHit.push({ hit: h, originals: ev.originals, intermediateToleranceUsed: ev.intermediateToleranceUsed || 0, mod: ev.mod, mitigation: ev.mitigation, post: ev.post });
+      group.sets.push(ev.originals);
+      group.perHit.push({ hit: h, originals: ev.originals, intermediateToleranceUsed: ev.intermediateToleranceUsed || 0, mod: ev.mod, mitigation: ev.mitigation, post: ev.post });
       known++;
     }
+    const verdicts = [groups.reversed, groups.shown].filter(g => g.sets.length).map(g => judgeElementalGroup(g.sets, g.perHit, block, element, context, known, unknown));
+    const failed = verdicts.find(v => !v.ok);
+    if (failed) return failed;
+    return groups.reversed.sets.length ? verdicts[0] : judgeElementalGroup([], [], block, element, context, known, unknown);
+    });
+  }
+
+  function judgeElementalGroup(sets, perHit, block, element, context, known, unknown) {
     const sameMob = sameMobStateExactnessViolation(perHit, context);
     if (sameMob.violated) {
       return {
@@ -1507,7 +1519,6 @@
 
     if (sets.length && !inter.length) return { ok: false, rule: 'S-004/S-005/H-001', reason: 'elemental_intersection_empty', element, known, unknown, tolerance };
     return { ok: true, known, unknown, intersection: inter, element, tolerance };
-    });
   }
 
 

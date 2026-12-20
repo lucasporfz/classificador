@@ -36,6 +36,7 @@
     '_activeCritKey',
     '_omegaAssignment',
     '_omegaCrossStateTolerance',
+    'bountyUnknownAsShown',
   ]);
   const HIT_SCOPE_FIELDS = Object.freeze(
     HIT_SCOPE_INPUT_FIELDS.concat(HIT_SCOPE_DERIVED_FIELDS)

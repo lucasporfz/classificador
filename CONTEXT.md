@@ -101,6 +101,14 @@ refuta, nunca aprova: abaixo dele o hit não diz nada. É o que permite ler um A
 antes de o nível do Bounty ser conhecido, e é também quem vota esse nível (D-010g-1).
 _Avoid_: limite de mana, mana máxima.
 
+**Conferência pelo dano mostrado**:
+A conferência de que golpes do mesmo cast cabem num só sorteio, feita com o dano mostrado
+quando o nível do Bounty Talisman é desconhecido. O Bounty multiplica todo golpe marcado pelo
+mesmo fator, então os golpes marcados ainda se comparam entre si sem saber o nível. Um golpe
+marcado nunca é comparado com um sem marca: cada grupo confere sozinho (D-010g-2). Só vale
+na conferência; leech e dano exibido continuam sem o nível.
+_Avoid_: reversão sem Bounty, fator 1.
+
 **Dano real exato**:
 O dano que um hit de fato causou, reconstruído pelo leech absoluto quando vida e mana
 apontam para o mesmo valor. Os caps de vida e de mana são independentes, então dois canais
