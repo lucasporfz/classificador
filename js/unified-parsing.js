@@ -501,7 +501,7 @@
         && Number.isFinite(+r.ts) && Math.abs(r.ts - echoTs) <= 1) || (spellCasts || []).some(other => other !== cast
         && other && other.profile && other.profile.type === 'attack'
         && Number.isFinite(+other.ts) && Math.abs(other.ts - echoTs) <= 1);
-      const stageContext = root.UnifiedSessionContext.deriveWithFreshReversalCache(context);
+      const stageContext = root.UnifiedSessionContext.deriveWithFreshReversalCache(context, { bountyUnknownAsShown: true });
       const castStance = sorcererCastStance(cast, context);
       const stageElements = sorcererSpellElementCandidates(cast, context) || [profile.element];
       const omegaSession = hitPerkSessionActive(context);

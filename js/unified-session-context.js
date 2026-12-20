@@ -173,8 +173,8 @@
     }
   }
 
-  function deriveWithFreshReversalCache(context) {
-    return Object.assign({}, context || {}, { _revCache: new Map(), _blockCache: null });
+  function deriveWithFreshReversalCache(context, proofInputs) {
+    return Object.assign({}, context || {}, proofInputs || {}, { _revCache: new Map(), _blockCache: null });
   }
 
   function withHitScopeField(context, field, value, fn) {

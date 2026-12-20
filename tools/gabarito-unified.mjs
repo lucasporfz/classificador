@@ -2278,6 +2278,35 @@ export const CASES = [
   ].map(([ts, arrow, spell, label]) => C(`kill-without-xp/ranking rp dez02 b ${ts}`,
     'ranking rp dez02 b server log.txt', 'ranking rp dez02 b local chat.txt', ts,
     seqOverkillCheck({ arrow, spell, rune: 0, grenade: 0 }, [], label), '02/Dec/2026'))),
+  ...W('M-037a: Lightning (exori amp vis) pula de alvo em alvo com cerca de 75% do golpe anterior. '
+    + 'ranking sorcerer dez19 S0 (19/Dez/2026), mob único ravenous lava lurker: 457/341/256 às 10:12:58, '
+    + '888c/665c/498c às 10:27:10 (498/888 = 0,75²). ranking sorcerer nov23 a S0 22:38:04: feral sphinx 469 e '
+    + 'lamassu 188, os dois mortos, com mana 78 e 59 (0,756).',
+  [
+    ['ranking sorcerer dez19', '10:13:43', 1, 2, '19/Dec/2026'], ['ranking sorcerer dez19', '10:12:42', 1, 3, '19/Dec/2026'],
+    ['ranking sorcerer dez19', '10:12:58', 0, 3, '19/Dec/2026'], ['ranking sorcerer dez19', '10:21:17', 1, 3, '19/Dec/2026'],
+    ['ranking sorcerer dez19', '10:22:50', 0, 2, '19/Dec/2026'], ['ranking sorcerer dez19', '10:23:16', 1, 3, '19/Dec/2026'],
+    ['ranking sorcerer dez19', '10:24:20', 0, 2, '19/Dec/2026'], ['ranking sorcerer dez19', '10:27:10', 1, 3, '19/Dec/2026'],
+    ['ranking sorcerer nov23 a', '22:38:04', 1, 2, '23/Nov/2026'],
+  ].map(([pair, ts, arrow, spell, date]) => C(`chain-spell/${pair} ${ts}`,
+    `${pair} server log.txt`, `${pair} local chat.txt`, ts,
+    seqOverkillCheck({ arrow, spell, rune: 0, grenade: 0 }, [], 'Lightning'), date))),
+  ...W('M-016d-1a item 13: com o nível do Bounty desconhecido, a prova explosão/eco compara o dano mostrado; '
+    + 'os pares comparáveis têm a mesma marca de Bounty. ranking sorcerer dez19 S0 (19/Dez/2026): explosão e eco '
+    + 'ficam no turno do exevo mort ora (497c×6 às 10:08:29 e 248c×6 às :30, turno de 10:08:28), e o resto do segundo do eco vira o '
+    + 'turno do cast seguinte (exevo vis hur 10:08:31).',
+  [
+    ['10:08:28', 1, 12, 'Death Echo'], ['10:08:31', 1, 3, 'Energy Wave'],
+    ['10:10:14', 1, 4, 'Death Echo'], ['10:10:16', 1, 1, 'Great Energy Beam'],
+    ['10:12:20', 1, 7, 'Death Echo'], ['10:12:23', 1, 3, 'Energy Wave'],
+    ['10:13:40', 1, 4, 'Death Echo'], ['10:19:27', 1, 7, 'Death Echo'],
+    ['10:19:30', 1, 3, 'Energy Wave'], ['10:21:49', 1, 10, 'Death Echo'],
+    ['10:21:52', 0, 3, 'Energy Wave'], ['10:23:37', 1, 3, 'Energy Wave'],
+    ['10:25:38', 1, 7, 'Death Echo'], ['10:25:41', 1, 3, 'Energy Wave'],
+    ['10:26:47', 1, 8, 'Death Echo'], ['10:26:50', 1, 1, 'Energy Wave'],
+  ].map(([ts, arrow, spell, label]) => C(`death-echo-bounty-unknown/ranking sorcerer dez19 ${ts}`,
+    'ranking sorcerer dez19 server log.txt', 'ranking sorcerer dez19 local chat.txt', ts,
+    seqOverkillCheck({ arrow, spell, rune: 0, grenade: 0 }, [], label), '19/Dec/2026'))),
   W('M-031: jaded S8 21:04:38 tem Divine Caldera e granada holy no mesmo segundo; os originais da sessão '
     + 'separam Caldera (357-739) de granada (787-1004), então o bloco de 9 (705) é Caldera e o hit de 801 é a '
     + 'granada. A ordem flecha, granada, magia não pode trocar os rótulos.',

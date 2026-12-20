@@ -8,7 +8,7 @@
     normalizeName,
     isMainHit,
     isTerraBurstAction,
-    isChainedPenanceAction,
+    isChainSpellAction,
     mean,
     ELEMENTS,
     SINGLE_TARGET_AA_VOCATIONS,
@@ -573,7 +573,7 @@
       const declaredMultiLevel = isBeamAction(act) ? 'beam'
         : stagesNotYetAssigned ? 'multi_stage_unassigned'
           : isTerraBurstAction(act) ? 'terra_burst'
-            : isChainedPenanceAction(act) ? 'chained_penance'
+            : isChainSpellAction(act) ? 'chain_spell'
               : null;
       const declaredMultiLevelAction = !!declaredMultiLevel;
       if (declaredMultiLevelAction && actionDef && actionDef.deterministic

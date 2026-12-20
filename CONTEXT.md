@@ -23,6 +23,12 @@ de dados do motor com a vida cheia, e a morte dela é provada pela vida cheia mo
 maior que o próprio dano (D-011d).
 _Avoid_: summon, mob sem experiência.
 
+**Magia em cadeia**:
+Magia de área cujo cast acerta um alvo e pula para os seguintes, cada pulo com menos dano que o
+anterior (Chained Penance, Lightning). O decaimento é declarado e não revertido, e o mesmo mob em
+posições diferentes da cadeia não é contradição (M-037, M-037a).
+_Avoid_: bounce, ricochete, magia de alvo único.
+
 **Setup**:
 Um valor válido para a sessão inteira, inferido a partir de turnos ouro em vez de
 assumido: taxa de leech (vida/mana), multiplicador de crítico por componente, perk

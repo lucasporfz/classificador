@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-f1e7464c6a5a';
+  const VERSION = 'unified-4291c200214f';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -64,7 +64,7 @@
     'exori vis': { label: 'Energy Strike', type: 'attack', element: 'energy', topology: 'single', vocation: 'sorcerer' },
     'exori gran vis': { label: 'Strong Energy Strike', type: 'attack', element: 'energy', topology: 'single', vocation: 'sorcerer' },
     'exori max vis': { label: 'Ultimate Energy Strike', type: 'attack', element: 'energy', topology: 'single', vocation: 'sorcerer' },
-    'exori amp vis': { label: 'Lightning', type: 'attack', element: 'energy', topology: 'single', vocation: 'sorcerer' },
+    'exori amp vis': { label: 'Lightning', type: 'attack', element: 'energy', topology: 'area', vocation: 'sorcerer' },
     'exori flam': { label: 'Flame Strike', type: 'attack', element: 'fire', topology: 'single', vocation: 'sorcerer' },
     'exori gran flam': { label: 'Strong Flame Strike', type: 'attack', element: 'fire', topology: 'single', vocation: 'sorcerer' },
     'exori max flam': { label: 'Ultimate Flame Strike', type: 'attack', element: 'fire', topology: 'single', vocation: 'sorcerer' },
@@ -753,7 +753,7 @@
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
       const combined = bountyCombinedForHit(hit, damage);
       if (combined) m *= (1 + combined.classBonus) * (1 + bountyTalismanBonusForLevel(combined.level));
-      else if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) return null;
+      else if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) { if (!(damage && damage.confidence === 'unknown' && context && context.bountyUnknownAsShown)) return null; }
       else m *= damage.multiplier;
     }
     m *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
@@ -875,12 +875,12 @@
     return label === "executioner's throw" || label === 'executioners throw';
   }
 
-  function isChainedPenanceAction(action) {
+  function isChainSpellAction(action) {
     if (!action) return false;
     const words = normalizeName(action.words || action.text || action.spell || action.name || '');
-    if (words === 'exori med pug') return true;
+    if (words === 'exori med pug' || words === 'exori amp vis') return true;
     const label = normalizeName(action.profile && action.profile.label || action.label || '');
-    return label === 'chained penance';
+    return label === 'chained penance' || label === 'lightning';
   }
 
   function isTerraBurstBlock(block, element) {
@@ -1249,7 +1249,7 @@
       const el = (comp.deterministic && comp.deterministic.element) || (a.profile && a.profile.element);
       if (!key || !el || el === 'physical' || !ELEMENT_KEYS[el]) continue;
       const words = normalizeName(a.incantation || a.words || a.text || a.spell || a.name || '');
-      if (isChainedPenanceAction(a) || isExecutionerThrowAction(a) || isTerraBurstAction(a) || /^(exevo gran vis lux|exevo vis lux|exevo max mort)$/.test(words)) continue;
+      if (isChainSpellAction(a) || isExecutionerThrowAction(a) || isTerraBurstAction(a) || /^(exevo gran vis lux|exevo vis lux|exevo max mort)$/.test(words)) continue;
       const stages = new Map(), allStages = new Map();
       for (const h of comp.hits || []) {
         if (!isMainHit(h) || h.overkill || h.zeroDamageDodge || !(+h.dmg > 0)) continue;
@@ -1708,7 +1708,7 @@
     EXECUTIONER_MAX_TARGETS,
     SWAPPED_MOB_EXTRA_TARGETS,
     isExecutionerThrowAction,
-    isChainedPenanceAction,
+    isChainSpellAction,
     pierceForElement,
     explicitBmPierceOption,
     distinctMainMobCount,

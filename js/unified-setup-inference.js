@@ -32,7 +32,7 @@
     physicalOriginalInterval,
     elementalOriginalCandidates,
     isTerraBurstAction,
-    isChainedPenanceAction,
+    isChainSpellAction,
     elementalStateKey,
     ELEMENTAL_INTERMEDIATE_TOLERANCE,
     sorcererSpellElement,
@@ -777,7 +777,7 @@
           && !hit.realCrit
         );
         if (!action || !element || element === 'unknown' || element === 'physical') continue;
-        if (isTerraBurstAction(action) || isChainedPenanceAction(action)) continue;
+        if (isTerraBurstAction(action) || isChainSpellAction(action)) continue;
         if (!deterministic.ok) continue;
         const control = main.filter(hit => !hit.bountyTalisman);
         const marked = bountyFallbackVotingMarked(main.filter(hit => hit.bountyTalisman));

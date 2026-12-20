@@ -12,7 +12,7 @@
     intersectIntervalTol,
     sortedUnique,
     isTerraBurstBlock,
-    isChainedPenanceAction,
+    isChainSpellAction,
     elementalOriginalCandidates,
     omegaActiveForHit,
     intersectSets,
@@ -1263,7 +1263,7 @@
     const element = action && action.profile && sorcererSpellElement(action, (hits || []).slice(1), context);
     if (!element || element === 'unknown') return false;
     if (!hits || hits.length < 2) return false;
-    if (isChainedPenanceAction(action)) return false;
+    if (isChainSpellAction(action)) return false;
     if (isBeamAction(action) && beamSublineExplainsSameMobSpread(hits, element, context)) return false;
     const fusedBlock = { comp: 'spell', hits: hits.slice(), action };
     const terraBurstFused = validateTerraBurstBonusBlock(fusedBlock, element, context);
