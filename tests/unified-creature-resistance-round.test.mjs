@@ -31,9 +31,16 @@ const gap = UF.invRound(5, 1.1);
 assert.ok(gap[0] > gap[1], 'E = 5 e inalcancavel com m = 1,1 (4 -> 4, 5 -> 6)');
 assert.throws(() => UF.invRound(10, 1.0000001), /casas/, 'mod com mais de 6 casas falha alto');
 for (const q of [0.85, 0.9, 1, 1.02, 1.1, 1.12, 1.15, 1.22, 1.25, 1.5]) {
-  const m100 = Math.round(q * 100);
+  const originalsByE = new Map();
+  for (let o = 0; Math.round(o * q) <= 3001; o++) {
+    const e = Math.round(o * q);
+    originalsByE.set(e, [...(originalsByE.get(e) || []), o]);
+  }
   for (let y = 1; y <= 3000; y++) {
-    assert.deepEqual(Array.from(UF.invRound(y, q)), [Math.ceil((100 * y - 50) / m100), Math.floor((100 * y + 49) / m100)], `q=${q} y=${y}`);
+    const [lo, hi] = UF.invRound(y, q);
+    const got = [];
+    for (let o = lo; o <= hi; o++) got.push(o);
+    assert.deepEqual(got, originalsByE.get(y) || [], `q=${q} y=${y}`);
   }
 }
 

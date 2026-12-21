@@ -100,6 +100,7 @@
     EXECUTIONER_MAX_TARGETS,
     isExecutionerThrowAction,
     pierceForElement,
+    perkPierceForElement,
     explicitBmPierceOption,
     distinctMainMobCount,
     getMobMods,
@@ -507,8 +508,8 @@
     if (!mods || !(mods.hitpoints > 0)) return null;
     const key = ELEMENT_KEYS[row.element];
     if (!key || !(mods[key] > 0)) return null;
-    const pierce = pierceForElement(row.element, { exposeWeakness: row.ew, elementalAmplification: row.amp }, context);
-    const raw = mods.hitpoints * 0.05 * effectiveMod(+mods[key], pierce);
+    const state = { exposeWeakness: row.ew, elementalAmplification: row.amp };
+    const raw = mods.hitpoints * 0.05 * effectiveMod(+mods[key], pierceForElement(row.element, state, context), perkPierceForElement(row.element, state, context));
     const mit = mitigationMultiplier(mods, context);
     const bases = new Set();
     for (const e of [Math.ceil(raw - 1e-9), Math.floor(raw + 1e-9)]) {
@@ -1240,10 +1241,11 @@
     if (!mods || !(mods.hitpoints > 0)) return [];
     const key = ELEMENT_KEYS[element];
     if (!key || !(mods[key] > 0)) return [];
-    const m = effectiveMod(+mods[key], pierceForElement(element, { exposeWeakness: ew, elementalAmplification: amp }, pierceCtx) + (extraPierce || 0));
+    const state = { exposeWeakness: ew, elementalAmplification: amp };
+    const m = effectiveMod(+mods[key], pierceForElement(element, state, pierceCtx) + (extraPierce || 0), perkPierceForElement(element, state, pierceCtx) + (extraPierce || 0));
     let O = Math.round(mods.hitpoints * 0.05);
     if (omega) { const W = Math.round((omega === true ? OMEGA_MULTIPLIER : omega) * 10000); O = Math.floor((O * W + 5000) / 10000); }
-    const e = Math.floor((O * Math.round(m * 100) + 50) / 100);
+    const e = Math.round(O * m);
     const M = mitigationMultiplier(mods, context);
     const lo = Math.floor(e * M + 1e-9);
     const hi = lo;
@@ -1304,7 +1306,7 @@
       );
       const expectedNoBm = base * effectiveMod(+mods[key], pierceObserved);
       const expectedBm = r.bmSensitive
-        ? base * effectiveMod(+mods[key], pierceObserved + BM_PIERCE_HYPOTHESIS)
+        ? base * effectiveMod(+mods[key], pierceObserved + BM_PIERCE_HYPOTHESIS, BM_PIERCE_HYPOTHESIS)
         : expectedNoBm;
       if (!(expectedNoBm > 0)) continue;
       const levels = charmWitnessLevels(r.values);
@@ -1434,7 +1436,7 @@
     if (!witnesses.length) return result(0, 'no_death_witness');
     const tiers = WEAPON_DEATH_PIERCE_TIERS.map(tier => {
       const bad = witnesses.filter(({ hit, mods }) => !bonusAwareReachable(hit,
-        effectiveMod(+mods.deathDmgMod, pierceForElement('death', hit, context) + tier),
+        effectiveMod(+mods.deathDmgMod, pierceForElement('death', hit, context) + tier, perkPierceForElement('death', hit, context) + tier),
         mitigationMultiplier(mods, context), +mods.mitigation || 0, context));
       return {
         tier,
@@ -1488,7 +1490,7 @@
       if (!witnesses.length) { out.elements[element] = { pierce: 0, source: 'no_witness', candidates }; continue; }
       const tiers = candidates.map(tier => {
         const bad = witnesses.filter(({ hit, mods }) => !bonusAwareReachable(hit,
-          effectiveMod(+mods[key], pierceForElement(element, hit, context) + tier),
+          effectiveMod(+mods[key], pierceForElement(element, hit, context) + tier, perkPierceForElement(element, hit, context) + tier),
           mitigationMultiplier(mods, context), +mods.mitigation || 0, context));
         return { tier, contradictions: bad.length, mobs: new Set(bad.map(b => normalizeName(b.hit.mob))).size, seconds: new Set(bad.map(b => b.hit.ts)).size };
       });
@@ -1796,11 +1798,12 @@
         if (!mods || !(mods.hitpoints > 0)) continue;
         const key = ELEMENT_KEYS[r.element];
         if (!key || !(mods[key] > 0)) continue;
-        const pierce = pierceForElement(r.element, { exposeWeakness: r.ew, elementalAmplification: r.amp }, context);
+        const state = { exposeWeakness: r.ew, elementalAmplification: r.amp };
+        const mod = effectiveMod(+mods[key], pierceForElement(r.element, state, context), perkPierceForElement(r.element, state, context));
         const mit = mitigationMultiplier(mods, context);
         const classMultiplier = bestiaryClassMultiplierForHit({ mob: r.mob }, context);
         const stanceMultiplier = knightStanceMultiplierForStance(r.stance);
-        expected = mods.hitpoints * 0.05 * mit * effectiveMod(+mods[key], pierce) * classMultiplier * stanceMultiplier;
+        expected = mods.hitpoints * 0.05 * mit * mod * classMultiplier * stanceMultiplier;
         if (!(expected > 0)) continue;
         anchor = levels.find(L => exactCharmDamageCandidates(r.mob, r.element, r.ew, r.amp, r.stance, context, 0, classMultiplier, context).includes(L.value)) || null;
       }
@@ -1953,8 +1956,8 @@
       if (!mods || !mods.bestiaryClass || !(mods.hitpoints > 0)) continue;
       const key = ELEMENT_KEYS[element];
       if (!key || !(mods[key] > 0)) continue;
-      const pierce = pierceForElement(element, { exposeWeakness: ew, elementalAmplification: amp }, context);
-      const mod = effectiveMod(+mods[key], pierce);
+      const state = { exposeWeakness: ew, elementalAmplification: amp };
+      const mod = effectiveMod(+mods[key], pierceForElement(element, state, context), perkPierceForElement(element, state, context));
       const mit = mitigationMultiplier(mods, context);
       const stanceMultiplier = knightStanceMultiplierForStance(stance);
       const expected = mods.hitpoints * 0.05 * mit * mod * stanceMultiplier;
@@ -2614,7 +2617,7 @@
         leechBasis: 'damage shown divided by active prey and by utevo grav san only when the per-component gravSanActive hypothesis is selected; critical is not divided out for leech',
         areaFactor: '0.1 + 0.9/N_leech',
         leechTolerance: 'individual observed leech accepts expected +/- 3 for N<=3 and +/- 1 for N>=4; overkill below expected is capped_low/neutral; concrete deterministic spell can survive sparse leech with >=1 confirmation and 0 contradictions',
-        pierce: 'effectiveMod(baseMod, pierce): fill resistance toward neutral first; remaining pierce is halved upward by 1% steps; Expose Weakness adds +8% to that hit and BM adds +4% to RP holy/physical when inferred',
+        pierce: 'effectiveMod(baseMod, pierce, perkPierce): fill resistance toward neutral first; remaining pierce is halved upward by 1% steps; Expose Weakness adds +8% to that hit and BM adds +4% to RP holy/physical when inferred',
         elementalIntermediateTolerance: 'if exact elemental inversion has no original, retry post/pre-mitigation intermediate damage at +/- ' + ELEMENTAL_INTERMEDIATE_TOLERANCE,
         elementalCluster: 'concrete spell/rune action may pass with a small original cluster: min ' + ELEMENTAL_CLUSTER_MIN_TOLERANCE + ', ratio ' + ELEMENTAL_CLUSTER_RATIO + ', max ' + ELEMENTAL_CLUSTER_MAX_TOLERANCE,
         terraBurstBonus: 'exevo ulus tera tests one global bonus level from ' + TERRA_BURST_BONUS_LEVELS.join('/') + ' with active/inactive per hit; bonus is modeled as pre-mitigation damage and leech stays on shown damage',
@@ -2759,6 +2762,7 @@
     buildBountyCharmRows,
     inferBountyTalismanDamageSetup,
     inferBmPierceFromCharmDamage,
+    exactCharmDamageCandidates,
     inferCritByComponent,
     inferBmPierceFromCrossMobEvidence,
     inferBeamMasteryStageFromResolved,

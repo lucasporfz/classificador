@@ -20,6 +20,7 @@
     mitigationMultiplier,
     effectiveMod,
     pierceForElement,
+    perkPierceForElement,
     EXECUTIONER_BONUS_LEVELS,
     EXECUTIONER_MAX_TARGETS,
     SWAPPED_MOB_EXTRA_TARGETS,
@@ -132,7 +133,7 @@
   function physicalArmorWidth(hit, context) {
     const mods = getMobMods(hit.mob, context);
     if (!mods || !(mods.armor > 0) || !(mods.physicalDmgMod > 0)) return null;
-    const mod = effectiveMod(+mods.physicalDmgMod, pierceForElement('physical', hit, context));
+    const mod = effectiveMod(+mods.physicalDmgMod, pierceForElement('physical', hit, context), perkPierceForElement('physical', hit, context));
     return (mods.armor - 1 - Math.floor(mods.armor / 2)) * mod * mitigationMultiplier(mods, context);
   }
 

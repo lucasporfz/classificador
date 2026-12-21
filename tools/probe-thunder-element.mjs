@@ -64,7 +64,7 @@ function elementalOriginalsWithPerfectShot(hit, element, ctx2) {
   const mods = F.getMobMods(hit.mob, ctx2);
   const KEY = { holy: 'holyDmgMod', ice: 'iceDmgMod', fire: 'fireDmgMod', energy: 'energyDmgMod', earth: 'earthDmgMod', death: 'deathDmgMod' }[element];
   if (!mods || !(mods[KEY] > 0)) return [];
-  const mod = F.effectiveMod(+mods[KEY], F.pierceForElement(element, hit, ctx2));
+  const mod = F.effectiveMod(+mods[KEY], F.pierceForElement(element, hit, ctx2), F.perkPierceForElement(element, hit, ctx2));
   const mit = F.mitigationMultiplier(mods, ctx2);
   const post = F.postMultiplier(hit, ctx2);
   const crit = F.criticalMultiplierForHit(hit, ctx2);

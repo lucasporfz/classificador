@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-51e4af412f69';
+  const VERSION = 'unified-88d35e03e94b';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -594,9 +594,18 @@
     return (+m[3]) * 10000 + month * 100 + (+m[2]);
   }
 
-  function effectiveMod(baseMod, pierce) {
-    if (!(pierce > 0)) return baseMod;
-    if (!(baseMod > 0)) return baseMod;
+  function modPercent(q) {
+    return Math.round(q * MOD_ROUND_SCALE) / 10000;
+  }
+
+  function effectiveMod(baseMod, pierce, perkPierce = 0) {
+    if (!(pierce > 0) || !(baseMod > 0)) return baseMod;
+    const total = modPercent(pierceAdjustedMod(baseMod, pierce));
+    const creature = modPercent(pierceAdjustedMod(baseMod, pierce - perkPierce));
+    return creature / 100 + modPercent((total - creature) / 100) / 100;
+  }
+
+  function pierceAdjustedMod(baseMod, pierce) {
     const toNeutral = Math.max(0, 1 - baseMod);
     const first = Math.min(toNeutral, pierce);
     const remaining = Math.max(0, pierce - first);
@@ -627,6 +636,15 @@
   }
 
   function invRoundRange(yMin, yMax, q) {
+    let [lo, hi] = invRoundHalfUpRange(yMin, yMax, q);
+    while (Math.round((lo - 1) * q) >= yMin) lo--;
+    while (Math.round(lo * q) < yMin) lo++;
+    while (Math.round((hi + 1) * q) <= yMax) hi++;
+    while (Math.round(hi * q) > yMax) hi--;
+    return [lo, hi];
+  }
+
+  function invRoundHalfUpRange(yMin, yMax, q) {
     const mS = modScaled(q);
     const half = MOD_ROUND_SCALE / 2;
     return [Math.ceil((MOD_ROUND_SCALE * yMin - half) / mS), Math.floor((MOD_ROUND_SCALE * yMax + half - 1) / mS)];
@@ -896,6 +914,11 @@
     let p = 0;
     if (hit && hit.exposeWeakness) p += 0.08;
     if (hit && hit.elementalAmplification) p += 0.16;
+    return p + perkPierceForElement(element, hit, context);
+  }
+
+  function perkPierceForElement(element, hit, context) {
+    let p = 0;
     if ((element === 'holy' || element === 'physical') && context && context.bmPierce) p += context.bmPierce;
     if (element === 'physical' && hit && hit.dmg != null && context && context.weaponPhysicalPierce) {
       p += context.weaponPhysicalPierce;
@@ -1090,6 +1113,7 @@
     const rawMod = +mods[key];
     const rawMitigation = +(mods.mitigation) || 0;
     const pierce = pierceForElement(element, hit, context);
+    const perkPierce = perkPierceForElement(element, hit, context);
     const useFloat16 = !(context && context.useFloat16Mitigation === false);
     let mod;
     let mit;
@@ -1099,19 +1123,19 @@
         cache = new Map();
         staticElementalMechanicsByMods.set(mods, cache);
       }
-      const staticKey = key + '|' + pierce + '|' + (useFloat16 ? 1 : 0);
+      const staticKey = key + '|' + pierce + '|' + perkPierce + '|' + (useFloat16 ? 1 : 0);
       const cached = cache.get(staticKey);
       if (cached && cached.rawMod === rawMod && cached.rawMitigation === rawMitigation) {
         mod = cached.mod;
         mit = cached.mit;
       } else {
-        mod = effectiveMod(rawMod, pierce);
+        mod = effectiveMod(rawMod, pierce, perkPierce);
         mit = mitigationMultiplier(mods, context);
         if (cache.size >= STATIC_ELEMENTAL_MECHANICS_CACHE_LIMIT) cache.clear();
         cache.set(staticKey, { rawMod, rawMitigation, mod, mit });
       }
     } else {
-      mod = effectiveMod(rawMod, pierce);
+      mod = effectiveMod(rawMod, pierce, perkPierce);
       mit = mitigationMultiplier(mods, context);
     }
     const post = postMultiplier(hit, context);
@@ -1149,7 +1173,7 @@
                         for (let o = oIv[0]; o <= oIv[1]; o++) {
                           if (!(o > 0)) continue;
                           if (omega === 1) { out.add(o); continue; }
-                          const wIv = invRound(o, omega);
+                          const wIv = invRoundHalfUpRange(o, o, omega);
                           for (let w = wIv[0]; w <= wIv[1]; w++) if (w > 0) out.add(w);
                         }
                       }
@@ -1180,7 +1204,7 @@
     const mods = getMobMods(hit.mob, context);
     if (!mods) return { known: false, interval: null, reason: 'mob_mods_absent' };
     if (!(mods.physicalDmgMod > 0)) return { known: true, interval: null, reason: 'physical_mod_absent_or_zero' };
-    const mod = effectiveMod(+mods.physicalDmgMod, pierceForElement('physical', hit, context));
+    const mod = effectiveMod(+mods.physicalDmgMod, pierceForElement('physical', hit, context), perkPierceForElement('physical', hit, context));
     const mit = mitigationMultiplier(mods, context);
     const post = postMultiplier(hit, context);
     if (post == null) return { known: false, interval: null, reason: 'bounty_talisman_damage_level_unknown' };
@@ -1226,7 +1250,7 @@
     const eMin = Math.max(1, aMin + armorLow);
     const eMax = Math.max(eMin, aMax + armorHigh);
     const [preMin, preMax] = invRoundRange(eMin, eMax, mod);
-    const [oMin, oMax] = omega === 1 ? [preMin, preMax] : invRoundRange(preMin, preMax, omega);
+    const [oMin, oMax] = omega === 1 ? [preMin, preMax] : invRoundHalfUpRange(preMin, preMax, omega);
     const interval = oMax >= oMin ? [oMin, oMax] : null;
     const result = { known: true, interval, mod, mitigation: mit, post, postIntervals, postInverse: 'sequential_floor', crit, critSetup: context && context.critSetup, perfectShotBonus, armorEff, armorLow, armorHigh };
     if (revCache) rememberReversal(revCache, cacheKey, result);
@@ -1275,7 +1299,7 @@
             const raw = mods && +mods[ELEMENT_KEYS[el]];
             if (!(raw > 0)) continue;
             const mit = +(mods.mitigation) || 0;
-            const mod = effectiveMod(raw, pierceForElement(el, h, context));
+            const mod = effectiveMod(raw, pierceForElement(el, h, context), perkPierceForElement(el, h, context));
             const iv = inverseFinalBonusIntervals(+h.dmg, h, context);
             if (!iv.length) continue;
             const [aLo, aHi] = iv[0];
@@ -1313,7 +1337,7 @@
         if (eHi < eLo) return false;
         let [oLo, oHi] = invRoundRange(eLo, eHi, r.mod);
         if (oHi < oLo) return false;
-        if (r.omega) { [oLo, oHi] = invRoundRange(oLo, oHi, sessionOmegaMultiplier(context)); if (oHi < oLo) return false; }
+        if (r.omega) { [oLo, oHi] = invRoundHalfUpRange(oLo, oHi, sessionOmegaMultiplier(context)); if (oHi < oLo) return false; }
         if (oLo > lo) lo = oLo;
         if (oHi < hi) hi = oHi;
         if (hi < lo) return false;
@@ -1689,6 +1713,7 @@
     invCeil,
     invRound,
     invRoundRange,
+    invRoundHalfUpRange,
     intersectInterval,
     intersectIntervalTol,
     intervalWidth,
@@ -1711,6 +1736,7 @@
     isExecutionerThrowAction,
     isChainSpellAction,
     pierceForElement,
+    perkPierceForElement,
     explicitBmPierceOption,
     distinctMainMobCount,
     getMobMods,

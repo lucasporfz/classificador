@@ -64,7 +64,7 @@ function inferForSession(ctx, svText, lcText) {
     const mods = F.getMobMods(hit.mob, context);
     const k = KEY[element];
     if (!mods || !(mods[k] > 0)) return [];
-    const mod = F.effectiveMod(+mods[k], F.pierceForElement(element, hit, context));
+    const mod = F.effectiveMod(+mods[k], F.pierceForElement(element, hit, context), F.perkPierceForElement(element, hit, context));
     const mit = F.mitigationMultiplier(mods, context);
     const post = F.postMultiplier(hit, context);
     const crit = F.criticalMultiplierForHit(hit, context);

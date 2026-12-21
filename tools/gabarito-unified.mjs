@@ -2344,6 +2344,15 @@ export const CASES = [
     C('grenade-single-hit-guard/bakradrone 09:20:37', 'bakradrone server log.txt', 'bakradrone local chat.txt', '09:20:37',
       seqOverkillCheck({ arrow: 0, spell: 0, rune: 4, grenade: 0 }, [], 'Great Fireball'), '13/Jun/2026'),
   ]),
+  ...W('D-010a/M-040a: AbzyThomas S3, death pierce de 4% da arma com o empate de meio da resistência no double. '
+    + '19:19:26, só Energy Wave: roaming dread 1502 duas vezes, crypt mage 1386 e, abaixo de 30% de vida, 1470, todos do '
+    + 'original 1268. 19:29:41: o cyclursus 148 com a segunda linha de mana é o AA de varinha; dread 1690, 1690, 1792, '
+    + 'cyclursus 1596 e o dread de 62 que morre são a Energy Wave.', [
+    C('abzythomas/19:19:26-energy-wave-4', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:19:26',
+      spellNoAaCheck(4, 'Energy Wave'), '20/Dec/2026'),
+    C('abzythomas/19:29:41-aa-energy-wave-5', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:29:41',
+      spellWithAaCheck(1, 5, 'Energy Wave'), '20/Dec/2026'),
+  ]),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
     + '(M-016d-1a item 11), harpy revertido pelo bonus total do freeze com Bounty desconhecido (D-010g) e AA '
