@@ -2353,6 +2353,30 @@ export const CASES = [
     C('abzythomas/19:29:41-aa-energy-wave-5', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:29:41',
       spellWithAaCheck(1, 5, 'Energy Wave'), '20/Dec/2026'),
   ]),
+  ...W('M-016d-1a: AbzyThomas, o eco provado com o crítico do próprio Death Echo. 19:02:12: a explosão tem o roaming '
+    + 'dread 2495 crítico, e o eco tem o 1326 crítico no mob com menos de 30% de vida; com o crítico da magia os dois '
+    + 'são metade um do outro. 19:29:06: o 1326 também é eco, e o Great Death Beam de 19:29:09 fica com 7 golpes, sem '
+    + 'auto ataque. 20:25:10: os 11 golpes são do Death Echo e o Hell\'s Core de 20:25:12 tem 11.', [
+    C('abzythomas/19:02:12-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:02:12',
+      spellWithAaCheck(1, 16, 'Death Echo'), '20/Dec/2026'),
+    C('abzythomas/19:02:15-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:02:15',
+      spellWithAaCheck(1, 8, 'Great Death Beam'), '20/Dec/2026'),
+    C('abzythomas/19:29:06-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:29:06',
+      spellWithAaCheck(1, 17, 'Death Echo'), '20/Dec/2026'),
+    C('abzythomas/19:29:09-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:29:09',
+      spellNoAaCheck(7, 'Great Death Beam'), '20/Dec/2026'),
+    C('abzythomas/20:25:10-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:25:10',
+      spellNoAaCheck(11, 'Death Echo'), '20/Dec/2026'),
+    C('abzythomas/20:25:12-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:25:12',
+      spellWithAaCheck(1, 11, "Hell's Core"), '20/Dec/2026'),
+  ]),
+  ...W('M-016d-1a: guarda da remontagem. O omega marcado na primeira passada não pode sobrar nos golpes quando os '
+    + 'turnos são montados de novo.', [
+    C('abzythomas/20:27:40-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:27:40',
+      spellWithAaCheck(1, 18, 'Death Echo'), '20/Dec/2026'),
+    C('abzythomas/20:27:42-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:27:42',
+      spellWithAaCheck(1, 9, "Hell's Core"), '20/Dec/2026'),
+  ]),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
     + '(M-016d-1a item 11), harpy revertido pelo bonus total do freeze com Bounty desconhecido (D-010g) e AA '

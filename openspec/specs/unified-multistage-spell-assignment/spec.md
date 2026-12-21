@@ -379,3 +379,36 @@ Bounty SHALL continuar sem original, e o bônus de classe da sessão MUST NOT mu
 - **WHEN** `11:46:56` reverte o Death Echo
 - **THEN** `harpy 802` e `crape man 788` SHALL dar o mesmo original death 686
 
+### Requirement: A prova do eco usa o crítico da própria magia
+
+Quando a sessão já tem crítico inferido para uma spell multiestágio confirmada por reversão elemental (M-016d-1), o motor SHALL provar o estágio atrasado com esse crítico, e não com o chute global do bootstrap. Para isso SHALL remontar os turnos uma única vez, depois do primeiro refino do crítico por componente e antes das inferências de sessão que dependem dos turnos resolvidos. A fração, os delays e a tolerância da prova MUST NOT mudar.
+
+#### Scenario: eco crítico em mob com pouca vida fica no Death Echo
+
+- **WHEN** o motor classifica `abzythomas` S3 (20/Dez/2026) 19:02:12, com explosão `roaming dread 2495` e eco `roaming dread 1326` crítico com omega
+- **THEN** o turno SHALL ser auto ataque com 1 hit e Death Echo com 16, e o turno de 19:02:15 SHALL ser auto ataque com 1 hit e Great Death Beam com 8
+
+#### Scenario: eco crítico não vira auto ataque da magia seguinte
+
+- **WHEN** o motor classifica `abzythomas` S3 19:29:06 e 19:29:09
+- **THEN** o Death Echo SHALL ter 17 hits, com o `roaming dread 1326`, e o Great Death Beam SHALL ter 7 hits sem auto ataque
+
+#### Scenario: crítico da magia desconhecido
+
+- **WHEN** a sessão não tem crítico inferido para a spell multiestágio
+- **THEN** o motor MUST NOT remontar os turnos
+
+#### Scenario: separação igual não muda nada
+
+- **WHEN** a remontagem produz os mesmos turnos, estágios e golpes finais da primeira montagem
+- **THEN** o motor SHALL seguir com o resultado da primeira passada
+
+### Requirement: A remontagem parte de hits sem marcas da passada anterior
+
+Antes de remontar os turnos, o motor SHALL desfazer nos hits as marcas deixadas pela primeira passada: omega ativo, estágio, cast e tier do multiestágio, e o overkill que a prova do eco tiver desfeito.
+
+#### Scenario: omega da primeira passada não contamina a segunda
+
+- **WHEN** o motor classifica `abzythomas` S4 (20/Dez/2026) 20:27:40 e 20:27:42
+- **THEN** os turnos SHALL ser auto ataque com 1 hit e Death Echo com 18, e auto ataque com 1 hit e Hell's Core com 9
+

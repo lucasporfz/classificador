@@ -22,6 +22,7 @@
     sorcererCastStance,
     sorcererSpellElementCandidates,
     componentCritState,
+    critKeyForBlock,
     elementalBlockTolerance,
     hitPerkSessionActive,
   } = root.UnifiedFormulas;
@@ -436,6 +437,11 @@
     const sorted = (hits || []).filter(isMainHit).slice().sort((a, b) => (a.ordTs - b.ordTs) || ((a.seq || 0) - (b.seq || 0)));
     const turns = [];
     if (!sorted.length) return turns;
+    for (const h of sorted) {
+      if (h.halfEchoUnmarked) { h.overkill = true; delete h.halfEchoUnmarked; }
+      delete h.multiStageStage; delete h.multiStageCastTs; delete h.multiStageTierStage;
+      h.omegaActive = false;
+    }
     const delayedByHit = new Map();
     const assignments = [];
     const casts = (spellCasts || []).filter(c => c && c.profile && c.profile.multiStage).slice().sort((a, b) => a.ts - b.ts);
@@ -495,13 +501,13 @@
               && normalizeName(e.mob) === normalizeName(h.mob) && elementalStateKey(e) === elementalStateKey(h)
               && Math.abs(e.dmg - h.dmg / 2) <= 1))
         : [];
-      const unmarkHalfEchoBlast = () => { for (const h of halfEchoBlast) { const po = knownOriginals(elementalOriginalCandidates(h, stageElements[0], stageContext)); if (po && echoBlock.some(e => !e.zeroDamageDodge && (e.seq || 0) > (h.seq || 0) && normalizeName(e.mob) === normalizeName(h.mob) && elementalStateKey(e) === elementalStateKey(h) && (knownOriginals(elementalOriginalCandidates(Object.assign({}, e, { multiStageStage: delayed.id, multiStageCastTs: cast.ts }), stageElements[0], stageContext)) || []).some(eo => po.some(p => eo === Math.floor(p / 2) || eo === Math.ceil(p / 2))))) h.overkill = false; } };
+      const unmarkHalfEchoBlast = () => { for (const h of halfEchoBlast) { const po = knownOriginals(elementalOriginalCandidates(h, stageElements[0], stageContext)); if (po && echoBlock.some(e => !e.zeroDamageDodge && (e.seq || 0) > (h.seq || 0) && normalizeName(e.mob) === normalizeName(h.mob) && elementalStateKey(e) === elementalStateKey(h) && (knownOriginals(elementalOriginalCandidates(Object.assign({}, e, { multiStageStage: delayed.id, multiStageCastTs: cast.ts }), stageElements[0], stageContext)) || []).some(eo => po.some(p => eo === Math.floor(p / 2) || eo === Math.ceil(p / 2))))) { h.overkill = false; h.halfEchoUnmarked = true; } } };
       const echoSecondSharedWithOtherCast = (runeUses || []).some(r => !r.ignored && r.profile && r.profile.element !== 'unknown'
         && (r.profile.topology === 'single' || r.profile.topology === 'area')
         && Number.isFinite(+r.ts) && Math.abs(r.ts - echoTs) <= 1) || (spellCasts || []).some(other => other !== cast
         && other && other.profile && other.profile.type === 'attack'
         && Number.isFinite(+other.ts) && Math.abs(other.ts - echoTs) <= 1);
-      const stageContext = root.UnifiedSessionContext.deriveWithFreshReversalCache(context, { bountyUnknownAsShown: true });
+      const stageContext = root.UnifiedSessionContext.deriveWithFreshReversalCache(context, { bountyUnknownAsShown: true, _activeCritKey: critKeyForBlock({ comp: 'spell', action: cast }) });
       const castStance = sorcererCastStance(cast, context);
       const stageElements = sorcererSpellElementCandidates(cast, context) || [profile.element];
       const omegaSession = hitPerkSessionActive(context);

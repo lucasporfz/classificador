@@ -2411,7 +2411,22 @@
       Object.defineProperty(stopped, '_context', { value: context, enumerable: false, configurable: true });
       return stopped;
     }
-    const turns = buildTurns(server.hits, local.spellCasts, context, server.runeUses);
+    let turns = buildTurns(server.hits, local.spellCasts, context, server.runeUses);
+    const cutSignature = list => list.map(t => t.ts + ':' + t.hits.map(h => h.seq + (h.multiStageStage || '') + (h.multiStageCastTs || '') + (h.overkill ? 'k' : '')).join(',')).join('|');
+    const rebuildTurnsWithInferredCrit = pass => {
+      const by = context.critSetup.byComponent || {};
+      const separated = (local.spellCasts || []).some(c => c && c.profile && c.profile.multiStage && c.profile.multiStage.confirmation === 'elemental'
+        && by[critKeyForBlock({ comp: 'spell', action: c })] > 1);
+      if (!separated) return pass;
+      const before = cutSignature(turns);
+      SessionContext.invalidateReversalCache(context);
+      turns = buildTurns(server.hits, local.spellCasts, context, server.runeUses);
+      if (cutSignature(turns) === before) return pass;
+      SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
+      const again = turns.map(t => resolveTurn(t, facts, context));
+      refineCritByComponent(again);
+      return again;
+    };
     const facts = { server, local };
     let resolvedTurns;
     let resolvedWithoutLeech = null;
@@ -2461,6 +2476,7 @@
       SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
       resolvedWithoutLeech = turns.map(t => resolveTurn(t, facts, context));
       refineCritByComponent(resolvedWithoutLeech);
+      resolvedWithoutLeech = rebuildTurnsWithInferredCrit(resolvedWithoutLeech);
       const frozenBountyDamage = inferBountyDamageFromFrozenComponents(
         resolvedWithoutLeech,
         context,
@@ -2534,8 +2550,9 @@
       }
     } else {
       SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
-      const pass1 = turns.map(t => resolveTurn(t, facts, context));
+      let pass1 = turns.map(t => resolveTurn(t, facts, context));
       refineCritByComponent(pass1);
+      pass1 = rebuildTurnsWithInferredCrit(pass1);
       context.gravSanSetup = inferGravSanSetup(server, local, options || {}, {
         context,
         resolvedTurns: pass1,
