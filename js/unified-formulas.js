@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-ba1a24ef027e';
+  const VERSION = 'unified-dd7e377d3ca5';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -644,6 +644,23 @@
     return [lo, hi];
   }
 
+  function modTieForms(mod) {
+    const joined = Math.round(mod * 100) / 100;
+    return joined === mod ? [mod] : [mod, joined];
+  }
+
+  function invRoundForContext(yMin, yMax, mod, context) {
+    if (!(context && context.pierceTieProbe)) return invRoundRange(yMin, yMax, mod);
+    const ranges = modTieForms(mod).map(m => invRoundRange(yMin, yMax, m)).filter(r => r[1] >= r[0]);
+    return ranges.length ? [Math.min(...ranges.map(r => r[0])), Math.max(...ranges.map(r => r[1]))] : [1, 0];
+  }
+
+  function withPierceTieProbe(context, fn) {
+    const previous = context.pierceTieProbe;
+    context.pierceTieProbe = true;
+    try { return fn(); } finally { context.pierceTieProbe = previous; }
+  }
+
   function invRoundHalfUpRange(yMin, yMax, q) {
     const mS = modScaled(q);
     const half = MOD_ROUND_SCALE / 2;
@@ -1059,7 +1076,7 @@
 
   function hitReversalMemo(context) {
     const SC = sessionContextApi();
-    if (!context || !context.setup || !SC || !SC.hitReversalMemoFor) return null;
+    if (!context || !context.setup || context.pierceTieProbe || !SC || !SC.hitReversalMemoFor) return null;
     const revCache = context._revCache || (context._revCache = new Map());
     return SC.hitReversalMemoFor(context, revCache);
   }
@@ -1150,7 +1167,7 @@
     const perfectShotBonus = hit && hit.perfectShot ? PERFECT_SHOT_BONUS : 0;
     const omega = omegaMultiplierForHit(hit, context);
     const revCache = context && (context._revCache || (context._revCache = new Map()));
-    const cacheKey = revCache && ('E|' + element + '|' + (+hit.dmg) + '|' + mod + '|' + mit + '|' + post + '|' + finalBonusFactors(hit, context).join('*') + '|' + crit + '|' + terraBurstBonusMultiplier + '|' + perfectShotBonus + '|' + omega);
+    const cacheKey = revCache && ('E|' + element + '|' + (+hit.dmg) + '|' + mod + '|' + mit + '|' + post + '|' + finalBonusFactors(hit, context).join('*') + '|' + crit + '|' + terraBurstBonusMultiplier + '|' + perfectShotBonus + '|' + omega + (context.pierceTieProbe ? '|T' : ''));
     if (revCache && revCache.has(cacheKey)) return revCache.get(cacheKey);
     const postIntervals = inverseFinalBonusIntervals(+hit.dmg, hit, context);
     if (!postIntervals.length) { const r = { known: true, originals: [], reason: 'invalid_post_multiplier' }; if (revCache) rememberReversal(revCache, cacheKey, r); return r; }
@@ -1173,7 +1190,7 @@
                   for (const preCritIv of preCritIntervals) {
                     for (let e = preCritIv[0]; e <= preCritIv[1]; e++) {
                       for (let ee = Math.max(1, e - t); ee <= e + t; ee++) {
-                        const oIv = invRound(ee, mod);
+                        const oIv = invRoundForContext(ee, ee, mod, context);
                         if (!oIv) continue;
                         for (let o = oIv[0]; o <= oIv[1]; o++) {
                           if (!(o > 0)) continue;
@@ -1220,7 +1237,7 @@
     const perfectShotBonus = hit && hit.perfectShot ? PERFECT_SHOT_BONUS : 0;
     const omega = omegaMultiplierForHit(hit, context);
     const revCache = context && (context._revCache || (context._revCache = new Map()));
-    const cacheKey = revCache && ('P|' + (+hit.dmg) + '|' + mod + '|' + mit + '|' + post + '|' + finalBonusFactors(hit, context).join('*') + '|' + crit + '|' + perfectShotBonus + '|' + armorLow + '|' + armorHigh + '|' + omega);
+    const cacheKey = revCache && ('P|' + (+hit.dmg) + '|' + mod + '|' + mit + '|' + post + '|' + finalBonusFactors(hit, context).join('*') + '|' + crit + '|' + perfectShotBonus + '|' + armorLow + '|' + armorHigh + '|' + omega + (context.pierceTieProbe ? '|T' : ''));
     if (revCache && revCache.has(cacheKey)) return revCache.get(cacheKey);
     const postIntervals = inverseFinalBonusIntervals(+hit.dmg, hit, context);
     if (!postIntervals.length) { const r = { known: true, interval: null, reason: 'invalid_post_multiplier' }; if (revCache) rememberReversal(revCache, cacheKey, r); return r; }
@@ -1254,7 +1271,7 @@
 
     const eMin = Math.max(1, aMin + armorLow);
     const eMax = Math.max(eMin, aMax + armorHigh);
-    const [preMin, preMax] = invRoundRange(eMin, eMax, mod);
+    const [preMin, preMax] = invRoundForContext(eMin, eMax, mod, context);
     const [oMin, oMax] = omega === 1 ? [preMin, preMax] : invRoundHalfUpRange(preMin, preMax, omega);
     const interval = oMax >= oMin ? [oMin, oMax] : null;
     const result = { known: true, interval, mod, mitigation: mit, post, postIntervals, postInverse: 'sequential_floor', crit, critSetup: context && context.critSetup, perfectShotBonus, armorEff, armorLow, armorHigh };
@@ -1724,6 +1741,8 @@
     invRound,
     invRoundRange,
     invRoundHalfUpRange,
+    modTieForms,
+    withPierceTieProbe,
     intersectInterval,
     intersectIntervalTol,
     intervalWidth,

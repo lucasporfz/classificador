@@ -38,6 +38,7 @@
     elementalStateKey,
     ELEMENTAL_INTERMEDIATE_TOLERANCE,
     sorcererSpellElement,
+    withPierceTieProbe,
   } = root.UnifiedFormulas;
 
   const SessionContext = root.UnifiedSessionContext;
@@ -1637,7 +1638,7 @@
     const previous = context.bmPierce;
     context.bmPierce = pierce;
     try {
-      const run = () => validation.validateElementalBlock(block, 'holy', context);
+      const run = () => withPierceTieProbe(context, () => validation.validateElementalBlock(block, 'holy', context));
       if (block.gravSanActive === true || block.gravSanActive === false) {
         return validation.withGravSanBlockMode(context, block, block.gravSanActive, run);
       }
@@ -1712,7 +1713,7 @@
     const previous = context.bmPierce;
     context.bmPierce = pierce;
     try {
-      return validation.validatePhysicalBlock(block, context);
+      return withPierceTieProbe(context, () => validation.validatePhysicalBlock(block, context));
     } finally {
       context.bmPierce = previous;
     }

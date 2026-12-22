@@ -628,6 +628,21 @@
         }
         return null;
       };
+      const echoContinuation = ts => {
+        const next = (hitsByTs.get(ts) || []).filter(h => !delayedByHit.has(h.id)).sort((a, b) => (a.seq || 0) - (b.seq || 0));
+        const element = stageEvidence === comparableEvidence ? stageElements[0] : stageElements[1];
+        const closes = h => {
+          const asEchoHit = Object.assign({}, h, { multiStageStage: delayed.id, multiStageCastTs: cast.ts });
+          stageEvidence.echo.set(h.id, elementalOriginalCandidates(asEchoHit, element, stageContext));
+          if (stageEvidence.echoOmega) stageEvidence.echoOmega.set(h.id, omegaOriginals(asEchoHit, element));
+          return !!closingPrimary(stageEvidence, comparableTo(h), h, winningTier);
+        };
+        const evaluable = h => !h.overkill && !h.zeroDamageDodge;
+        const firstOther = next.findIndex(h => evaluable(h)
+          && (aaMarked(h) || componentCritState(h) !== componentCritState(matchedEcho[0]) || !closes(h)));
+        const run = firstOther < 0 ? next : next.slice(0, next.slice(0, firstOther).findLastIndex(evaluable) + 1);
+        return run.some(evaluable) ? run : [];
+      };
       let proof = proveStage(comparableTo);
       if (!proof) {
         const noSameMobCounterpart = echoCandidates.every(e => !knownOriginals(comparableEvidence.echo.get(e.id)) || !comparableTo(e).length);
@@ -692,6 +707,9 @@
             return floor == null || floor <= levelCeiling;
           });
         }
+      }
+      if (echoProvenByPower && !(otherCastHits && otherCastHits.size) && delays.includes(echoTs + 1 - primaryTerminal)) {
+        consolidatedEcho = consolidatedEcho.concat(echoContinuation(echoTs + 1));
       }
       const primaryHits = new Set(matchedPrimary);
       if (castStance && echoProvenByPower) {

@@ -80,6 +80,8 @@
     invFloor,
     invCeil,
     invRound,
+    modTieForms,
+    withPierceTieProbe,
     intersectInterval,
     intersectIntervalTol,
     intervalWidth,
@@ -1246,10 +1248,10 @@
     const m = effectiveMod(+mods[key], pierceForElement(element, state, pierceCtx) + (extraPierce || 0), perkPierceForElement(element, state, pierceCtx) + (extraPierce || 0));
     let O = Math.round(mods.hitpoints * 0.05);
     if (omega) { const W = Math.round((omega === true ? OMEGA_MULTIPLIER : omega) * 10000); O = Math.floor((O * W + 5000) / 10000); }
-    const e = Math.round(O * m);
     const M = mitigationMultiplier(mods, context);
-    const lo = Math.floor(e * M + 1e-9);
-    const hi = lo;
+    const levels = (extraPierce > 0 ? modTieForms(m) : [m]).map(x => Math.floor(Math.round(O * x) * M + 1e-9));
+    const lo = Math.min(...levels);
+    const hi = Math.max(...levels);
     const s = knightStanceMultiplierForStance(stance);
     const out = [];
     for (let a = lo; a <= hi; a++) {
@@ -1399,8 +1401,7 @@
       : invFloor(dmg, mit);
     if (!aIv) return false;
     for (let e = aIv[0]; e <= aIv[1]; e++) {
-      const oIv = invRound(e, mod);
-      if (oIv && oIv[1] >= oIv[0]) return true;
+      if (modTieForms(mod).some(m => { const oIv = invRound(e, m); return oIv && oIv[1] >= oIv[0]; })) return true;
     }
     return false;
   }
@@ -1587,7 +1588,7 @@
             context.weaponPhysicalPierce = tier;
             SessionContext.invalidateReversalCache(context);
             return chosen.modes[i].some(mode => withGravSanBlockMode(context, block, mode, () =>
-              validatePhysicalBlock(Object.assign({}, block, { hits }), context).ok,
+              withPierceTieProbe(context, () => validatePhysicalBlock(Object.assign({}, block, { hits }), context).ok),
             ));
           });
           evidence.push({ ts: turn.ts, hits: hits.length, mobs, tests });
@@ -1884,6 +1885,40 @@
     }
     if (!anchored.length) return withAlpha({ active: false, multiplier: 1, source: 'no_anchored_charm_witness_row', rows });
     return withAlpha({ active: false, multiplier: 1, source: 'charm_witness_without_omega_level', rows, anchoredRows: anchored.length });
+  }
+
+  const OMEGA_PAIR_TOLERANCE = 1.5;
+  const OMEGA_PAIR_MIN_DAMAGE = 200;
+  const OMEGA_PAIR_MIN_MOBS = 2;
+
+  function inferOmegaFromSameCastPairs(serverFacts) {
+    const values = NATURAL_OMEGA_BONUS.filter(v => !NATURAL_ALPHA_BONUS.includes(v));
+    const maxRatio = 1 + Math.max(...NATURAL_ALPHA_BONUS) + 0.005;
+    const groups = new Map();
+    for (const h of ((serverFacts && serverFacts.hits) || []).filter(isMainHit)) {
+      if (h.overkill || h.zeroDamageDodge || !(h.dmg >= OMEGA_PAIR_MIN_DAMAGE)) continue;
+      const key = h.ts + '|' + elementalStateKey(h);
+      if (!groups.has(key)) groups.set(key, { ts: h.ts, mob: normalizeName(h.mob), levels: new Set() });
+      groups.get(key).levels.add(h.dmg);
+    }
+    let pairs = 0;
+    const tally = new Map(values.map(v => [v, { pairs: 0, seconds: new Set(), mobs: new Set() }]));
+    for (const g of groups.values()) {
+      const levels = [...g.levels].sort((a, b) => a - b);
+      for (let i = 0; i < levels.length; i++) {
+        for (let j = i + 1; j < levels.length && levels[j] / levels[i] <= maxRatio; j++) {
+          pairs++;
+          for (const v of values) {
+            if (Math.abs(levels[j] - levels[i] * (1 + v)) > OMEGA_PAIR_TOLERANCE) continue;
+            const own = tally.get(v);
+            own.pairs++; own.seconds.add(g.ts); own.mobs.add(g.mob);
+          }
+        }
+      }
+    }
+    const [bonus, best] = [...tally.entries()].sort((a, b) => b[1].pairs - a[1].pairs)[0];
+    if (!(best.pairs * 2 > pairs) || best.seconds.size < OMEGA_WITNESS_MIN_PROCS || best.mobs.size < OMEGA_PAIR_MIN_MOBS) return null;
+    return { active: true, multiplier: Math.round((1 + bonus) * 10000) / 10000, bonus, candidates: [bonus], source: 'confirmed_by_same_cast_pairs', rows: [], pairs, explained: best.pairs };
   }
 
   const FINAL_RESIDUE_MIN_DAMAGE = 20;
@@ -2203,6 +2238,10 @@
     const facts = { server: serverFacts, local: localFacts };
     context.vocation = inferVocation(context, facts);
     context.isRp = context.vocation === 'paladin';
+    if ((context.vocation === 'sorcerer' || context.vocation === 'druid')
+      && !context.omegaSetup.active && !context.alphaSetup.active && !(context.omegaSetup.anchoredRows > 0)) {
+      context.omegaSetup = inferOmegaFromSameCastPairs(serverFacts) || context.omegaSetup;
+    }
     return context;
   }
 

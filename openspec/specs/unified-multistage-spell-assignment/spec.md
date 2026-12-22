@@ -26,7 +26,7 @@ O motor Unified SHALL tratar o cast concreto `exevo mort ora` de sorcerer como a
 
 ### Requirement: O echo exige evidência mecânica conjunta
 
-O motor SHALL atribuir um bloco atrasado ao estágio declarado somente quando houver cast concreto da spell multiestágio, um blast inicial já identificado, impacto atrasado em um dos segundos candidatos declarados no perfil (contados a partir do timestamp terminal do blast inicial, tentados em ordem — o primeiro segundo candidato com pelo menos um hit não-overkill é o único avaliado; o motor MUST NOT continuar tentando delays candidatos maiores depois de encontrar candidatos em um delay menor, mesmo que a prova falhe nesse segundo), compatibilidade de elemento/topologia/estado e potência demonstrada pela transformação discreta do dano entre hits comparáveis, usando uma dentre as frações candidatas declaradas no perfil daquela spell. A comparação MUST respeitar modificadores, crítico, overkill e arredondamento conforme D-001 a D-010c; ela MUST NOT usar média solta, tolerância nova, limiar arbitrário ou horário específico.
+O motor SHALL atribuir um bloco atrasado ao estágio declarado somente quando houver cast concreto da spell multiestágio, um blast inicial já identificado, impacto atrasado em um dos segundos candidatos declarados no perfil (contados a partir do timestamp terminal do blast inicial, tentados em ordem — o primeiro segundo candidato com pelo menos um hit não-overkill é o único avaliado; o motor MUST NOT continuar tentando delays candidatos maiores depois de encontrar candidatos em um delay menor, mesmo que a prova falhe nesse segundo; a única exceção é a continuação da explosão já provada, descrita em "A segunda explosão do Death Echo pode cair em dois segundos"), compatibilidade de elemento/topologia/estado e potência demonstrada pela transformação discreta do dano entre hits comparáveis, usando uma dentre as frações candidatas declaradas no perfil daquela spell. A comparação MUST respeitar modificadores, crítico, overkill e arredondamento conforme D-001 a D-010c; ela MUST NOT usar média solta, tolerância nova, limiar arbitrário ou horário específico.
 
 A avaliação de uma fração candidata SHALL classificar cada hit não-overkill do bloco candidato em exatamente uma destas categorias:
 
@@ -411,4 +411,27 @@ Antes de remontar os turnos, o motor SHALL desfazer nos hits as marcas deixadas 
 
 - **WHEN** o motor classifica `abzythomas` S4 (20/Dez/2026) 20:27:40 e 20:27:42
 - **THEN** os turnos SHALL ser auto ataque com 1 hit e Death Echo com 18, e auto ataque com 1 hit e Hell's Core com 9
+
+### Requirement: A segunda explosão do Death Echo pode cair em dois segundos
+
+Depois que a potência é provada no primeiro segundo candidato, e quando o segundo seguinte também é um delay declarado no perfil (M-016d-1: `1` ou `2`), o motor SHALL levar para a mesma explosão os hits que abrem esse segundo seguinte, em ordem de log, enquanto cada hit avaliável fechar contra a primeira explosão na mesma fração, com a mesma conta de originais, omega incluído (M-016d-1a).
+
+A continuação SHALL parar no primeiro hit avaliável que não fecha, que tem a marca de mana do auto ataque ou que tem outro estado de crítico. Overkill SHALL acompanhar quando está entre hits da explosão, ou quando nada avaliável de outro ataque vem depois dele no mesmo segundo. Sem nenhum hit avaliável que feche, o motor MUST NOT levar nada.
+
+A continuação MUST NOT rodar quando o primeiro segundo do eco já contém hits de outro cast, porque ali a explosão já terminou. Ela MUST NOT valer para perfil confirmado por cluster de leech (M-016e).
+
+#### Scenario: o eco se divide entre dois segundos
+
+- **WHEN** o Death Echo de `abzythomas` S2 15:16:32 tem sete golpes na primeira explosão, quatro metades às 15:16:33 e quatro às 15:16:34
+- **THEN** o turno SHALL ser Death Echo 15, e a Energy Wave seguinte SHALL ser 15:16:35 com 5 golpes
+
+#### Scenario: o auto ataque depois do eco não entra
+
+- **WHEN** o Death Echo de `abzythomas` S2 15:05:56 tem o último eco (530) às 15:05:58, seguido do auto ataque de 121 no mesmo segundo
+- **THEN** o 530 SHALL ficar no Death Echo, que soma 18 golpes, e o 121 SHALL abrir o turno seguinte
+
+#### Scenario: a explosão crítica dividida continua inteira
+
+- **WHEN** o Death Echo de `abzythomas` S1 13:12:06 tem uma metade crítica às 13:12:07 e cinco às 13:12:08
+- **THEN** o turno SHALL ser AA 1 + Death Echo 16
 
