@@ -199,3 +199,33 @@ decidem o rótulo `central`/`side` SHALL vir só do elemento escolhido.
 
 - **WHEN** `Mrowdy 2` S0 e `ms boss` S14 17:16:37 (11/Jun/2026) são classificados
 - **THEN** o turno SHALL continuar `A1 + Great Energy Beam 5`, sem sub-linha, idêntico ao de hoje
+
+### Requirement: O elemento observado de um cast aceita o bônus por vida do alvo
+
+Em sessão com o bônus por vida do alvo ativo (omega de M-039 ou alpha de M-045), o teste que diz se os hits de uma spell fecham num elemento entre mobs distintos SHALL usar **todos** os hits elegíveis de cada segundo e SHALL aceitar cada hit com ou sem o bônus revertido. O segundo fecha quando existe um original que todos os hits alcançam, dentro da mesma tolerância, em pelo menos uma das duas leituras.
+
+Em sessão sem o bônus, o teste SHALL continuar usando o primeiro hit de cada mob no segundo, com uma leitura só.
+
+O critério vale igualmente para a inferência da estância, para a escolha entre a estância e o elemento nativo e para o selo da conversão. A regra de adoção da estância MUST NOT mudar.
+
+#### Scenario: a vida baixa não imita outro elemento
+
+- **WHEN** o Death Echo de `abzythomas` S0 (`17/Dec/2026`) às `23:24:57` acerta `quara plunderer 1068` e `quara raider 1126`, que revertem em energy para `952` e `1009`
+- **THEN** o cast SHALL fechar em `energy`, porque `ROUND(952 × 1,06) = 1009`
+
+#### Scenario: AbzyThomas S0 é energy
+
+- **WHEN** `abzythomas` S0 é classificada, sem cast de estância do dono no chat
+- **THEN** a estância SHALL ser `energy` com fonte `inferred_from_damage` e zero contradições
+- **AND** `22:41:27` SHALL ser AA 1 + Death Echo 13
+
+#### Scenario: sessões com o bônus e estância já conhecida
+
+- **WHEN** `abzythomas` S3 e S4 são classificadas
+- **THEN** a estância SHALL continuar `death`, com zero contradições
+
+#### Scenario: sessão sem o bônus não muda
+
+- **WHEN** `alumnishocks` S0 é classificada, e o Death Echo de `19:01:52` tem `dragolisk 374` e `383` no eco
+- **THEN** a conversão SHALL continuar provada pelo dano em `energy`
+

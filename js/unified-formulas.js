@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-44b649b17a38';
+  const VERSION = 'unified-ba1a24ef027e';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -1514,24 +1514,29 @@
     return ((+hit.lifeLeech || 0) + (+hit.manaLeech || 0)) > (+hit.dmg || 0);
   }
 
+  function spellOriginalReadings(hit, element, context) {
+    const reading = marked => sessionContextApi().withHitScopeField(context, '_omegaAssignment',
+      { scope: new Set([hit]), marked: new Set(marked ? [hit] : []) }, () => elementalOriginalCandidates(hit, element, context));
+    const readings = hitPerkSessionActive(context) ? [reading(false), reading(true)] : [elementalOriginalCandidates(hit, element, context)];
+    return readings.flatMap(r => (r && r.known && r.originals) || []);
+  }
+
   function spellHitsCloseAcrossMobs(hits, element, context, tolerance) {
     const usable = (hits || []).filter(h => h && !h.overkill && !h.virtual && !h.zeroDamageDodge && h.dmg > 0 && h.mob);
     const bySecond = new Map();
     for (const h of usable) {
-      if (!bySecond.has(h.ts)) bySecond.set(h.ts, new Map());
-      const byMob = bySecond.get(h.ts);
-      const mob = normalizeName(h.mob);
-      if (!byMob.has(mob)) byMob.set(mob, h);
+      if (!bySecond.has(h.ts)) bySecond.set(h.ts, []);
+      bySecond.get(h.ts).push(h);
     }
-    const groups = [...bySecond.values()].filter(byMob => byMob.size >= 2).map(byMob => [...byMob.values()]);
+    const firstOfMob = (h, i, g) => g.findIndex(x => normalizeName(x.mob) === normalizeName(h.mob)) === i;
+    const groups = [...bySecond.values()].filter(g => g.filter(firstOfMob).length >= 2)
+      .map(g => (hitPerkSessionActive(context) ? g : g.filter(firstOfMob)));
     if (!groups.length) return null;
-    for (const group of groups) {
-      const sets = group.map(h => elementalOriginalCandidates(h, element, context));
-      if (sets.some(ev => !ev || !ev.known || !ev.originals || !ev.originals.length)) return false;
-      const [first, ...rest] = sets.map(ev => ev.originals);
-      if (!first.some(o => rest.every(originals => originals.some(v => Math.abs(v - o) <= tolerance)))) return false;
-    }
-    return true;
+    return groups.every(group => {
+      const sets = group.map(h => spellOriginalReadings(h, element, context));
+      const fits = (set, o) => set.some(v => Math.abs(v - o) <= tolerance);
+      return sets[0].some(o => sets.every(set => fits(set, o)));
+    });
   }
 
   const castStanceIndexes = new WeakMap();

@@ -2400,6 +2400,27 @@ export const CASES = [
     C('abzythomas/22:42:18-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:42:18',
       spellWithAaCheck(1, 7, 'Great Energy Beam'), '17/Dec/2026'),
   ]),
+  ...W('M-043a/M-039: AbzyThomas S0, estância energy com golpes de +6% em alvo com pouca vida. A segunda linha de mana marca o '
+    + 'AA de varinha e o eco do Death Echo é metade da explosão. 22:41:27: 6 golpes e 7 do eco. 22:42:15: 9 e 5. 22:44:59: 5 e 4. '
+    + '23:16:47: 6 e 5. 23:24:57: 5 e 3. 23:24:39: 4 e 4, com raider 593 duas vezes em 23:24:41, metade de 1187; os seis golpes de '
+    + '23:24:42 são a Energy Wave. 22:43:56: looter 120 é o AA e os onze de 22:43:57 são o Hell\'s Core.', [
+    C('abzythomas/22:41:27-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:41:27',
+      spellWithAaCheck(1, 13, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/22:42:15-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:42:15',
+      spellWithAaCheck(1, 14, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/22:43:56-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:43:56',
+      spellWithAaCheck(1, 11, "Hell's Core"), '17/Dec/2026'),
+    C('abzythomas/22:44:59-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:44:59',
+      spellWithAaCheck(1, 9, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/23:16:47-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:16:47',
+      spellWithAaCheck(1, 11, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/23:24:39-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:24:39',
+      spellWithAaCheck(1, 8, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/23:24:41-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:24:41',
+      spellNoAaCheck(6, 'Energy Wave'), '17/Dec/2026'),
+    C('abzythomas/23:24:57-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:24:57',
+      spellWithAaCheck(1, 8, 'Death Echo'), '17/Dec/2026'),
+  ]),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
     + '(M-016d-1a item 11), harpy revertido pelo bonus total do freeze com Bounty desconhecido (D-010g) e AA '
