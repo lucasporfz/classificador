@@ -7,6 +7,7 @@
     elementalOriginalCandidates,
     normalizeName,
     isMainHit,
+    creatureDiesWithoutXp,
     isTerraBurstAction,
     isChainSpellAction,
     mean,
@@ -54,6 +55,7 @@
     isSingleTargetAction,
     validateElementalBlock,
     validatePhysicalBlock,
+    isMageVocation,
     validateCritHomogeneity,
     validateLeechBlockForN,
     validateLeechBlockOfficialRates,
@@ -77,6 +79,7 @@
   } = root.UnifiedValidation;
 
   const {
+    leechDamageBasis,
     expectedLeech,
     areaFactor,
   } = root.UnifiedSetupInference;
@@ -557,7 +560,9 @@
             }
           }
         } else {
-          deterministic = validatePhysicalBlock(block);
+          deterministic = isMageVocation(context)
+            ? { ok: true, known: 0, unknown: block.hits.length, reason: 'mage_aa_element_unknown' }
+            : validatePhysicalBlock(block);
         }
         return Object.assign({}, def, {
           action: componentAction,
@@ -622,7 +627,52 @@
     return finalizeManualTurn(turn, defs, reason, context);
   }
 
+  const CONSUMED_ACTION_KEYS = ['consolidatedSpellCasts', 'consolidatedRuneUses', 'consolidatedGrenadeCasts'];
+
+  function hiddenKillLeechRate(hit, channel, context) {
+    const basis = leechDamageBasis(hit, context);
+    return basis > 0 ? (+hit[channel] || 0) / basis : 0;
+  }
+
+  function componentProvesHiddenKill(components, hit, context) {
+    const component = (components || []).find(c => c.hits.includes(hit));
+    if (!component) return false;
+    return ['manaLeech', 'lifeLeech'].some(channel => {
+      const peers = component.hits.filter(q => q !== hit && q.ts === hit.ts && !q.overkill && isMainHit(q)
+        && hiddenKillLeechRate(q, channel, context) > 0);
+      const rate = hiddenKillLeechRate(hit, channel, context);
+      return peers.length > 0 && peers.every(q => rate > hiddenKillLeechRate(q, channel, context));
+    });
+  }
+
+  function subsetsOfSize(items, size) {
+    if (size === 0) return [[]];
+    return items.flatMap((item, i) => subsetsOfSize(items.slice(i + 1), size - 1).map(rest => [item].concat(rest)));
+  }
+
   function resolveTurn(turn, facts, context) {
+    for (const h of turn.hits) if (h.hiddenKill) h.overkill = h.hiddenKill = false;
+    const direct = resolveTurnAsMarked(turn, facts, context);
+    if (direct && direct.status === 'resolved') return direct;
+    const suspects = turn.hits
+      .filter(h => creatureDiesWithoutXp(h.mob) && isMainHit(h) && !h.overkill && h.dmg > 0)
+      .sort((a, b) => hiddenKillLeechRate(b, 'manaLeech', context) - hiddenKillLeechRate(a, 'manaLeech', context));
+    if (!suspects.length) return direct;
+    const consumed = CONSUMED_ACTION_KEYS.map(key => [key, context[key]]);
+    for (let size = 1; size <= suspects.length; size++) {
+      for (const killed of subsetsOfSize(suspects, size)) {
+        for (const h of killed) h.overkill = h.hiddenKill = true;
+        for (const [key, set] of consumed) if (set) context[key] = new Set(set);
+        const retry = resolveTurnAsMarked(turn, facts, context);
+        if (retry && retry.status === 'resolved' && killed.every(h => componentProvesHiddenKill(retry.components, h, context))) return retry;
+        for (const h of killed) h.overkill = h.hiddenKill = false;
+      }
+    }
+    for (const [key, set] of consumed) context[key] = set;
+    return resolveTurnAsMarked(turn, facts, context);
+  }
+
+  function resolveTurnAsMarked(turn, facts, context) {
     const strict = resolveTurnInner(turn, facts, context);
     if (!context || !context.omegaSetup || !context.omegaSetup.active) return strict;
     if (strict && strict.status === 'resolved') return strict;
@@ -978,10 +1028,9 @@
 
   function resolveSpellRollovers(turns, resolved, facts, context) {
     const ordOf = h => (Number.isFinite(h.ordTs) ? h.ordTs : h.ts);
-    const consumedKeys = ['consolidatedSpellCasts', 'consolidatedRuneUses', 'consolidatedGrenadeCasts'];
     const setFor = b => context[b.comp === 'spell' ? 'consolidatedSpellCasts' : b.comp === 'rune' ? 'consolidatedRuneUses' : 'consolidatedGrenadeCasts'];
-    const snapshot = () => consumedKeys.map(k => new Set(context[k] || []));
-    const restore = snap => consumedKeys.forEach((k, idx) => { context[k] = new Set(snap[idx]); });
+    const snapshot = () => CONSUMED_ACTION_KEYS.map(k => new Set(context[k] || []));
+    const restore = snap => CONSUMED_ACTION_KEYS.forEach((k, idx) => { context[k] = new Set(snap[idx]); });
     const blocksOf = r => ((r && r.components) || []).filter(b => b && b.action && (b.comp === 'spell' || b.comp === 'rune' || b.comp === 'grenade'));
     const resolveWith = (turn, base, released, kept) => {
       restore(base);

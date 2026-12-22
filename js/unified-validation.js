@@ -3135,6 +3135,7 @@
     validateRuneUsingBoundary,
     validateCritHomogeneity,
     validatePhysicalBlock,
+    isMageVocation,
     intersectIntervals,
     elementalClusterTolerance,
     minimalCandidateCluster,

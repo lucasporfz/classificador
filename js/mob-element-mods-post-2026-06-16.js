@@ -55,6 +55,7 @@
   "blood hand":{"physicalDmgMod":1,"holyDmgMod":1.1,"iceDmgMod":0.9,"fireDmgMod":1.1,"energyDmgMod":0.8,"earthDmgMod":0,"deathDmgMod":0.5,"armor":48,"mitigation":1.74,"bestiaryClass":"Human","hitpoints":700},
   "blood priest":{"physicalDmgMod":1.08,"holyDmgMod":1.08,"iceDmgMod":0.85,"fireDmgMod":1.08,"energyDmgMod":0.85,"earthDmgMod":0,"deathDmgMod":0.5,"armor":55,"mitigation":1.87,"bestiaryClass":"Human","hitpoints":820},
   "bloodjaw":{"physicalDmgMod":1,"holyDmgMod":1,"iceDmgMod":1,"fireDmgMod":1,"energyDmgMod":1,"earthDmgMod":1,"deathDmgMod":1,"armor":128,"mitigation":5.60},
+  "bone bear":{"physicalDmgMod":1,"holyDmgMod":1,"iceDmgMod":1,"fireDmgMod":1,"energyDmgMod":1,"earthDmgMod":1,"deathDmgMod":1.24,"armor":0,"mitigation":3.92,"bestiaryClass":"Undead"},
   "blue djinn":{"physicalDmgMod":1,"holyDmgMod":0.8,"iceDmgMod":1.1,"fireDmgMod":0.2,"energyDmgMod":0.5,"earthDmgMod":1,"deathDmgMod":1.13,"armor":20,"mitigation":1.22,"bestiaryClass":"Magical","hitpoints":330},
   "bluebeak":{"physicalDmgMod":1,"holyDmgMod":0.9,"iceDmgMod":1,"fireDmgMod":1.05,"energyDmgMod":1.05,"earthDmgMod":1,"deathDmgMod":1,"armor":40,"mitigation":1.65,"bestiaryClass":"Inkborn","hitpoints":2430},
   "boar":{"physicalDmgMod":1,"holyDmgMod":1,"iceDmgMod":1,"fireDmgMod":1,"energyDmgMod":1,"earthDmgMod":1,"deathDmgMod":1,"armor":10,"mitigation":0.4,"bestiaryClass":"Mammal","hitpoints":198},

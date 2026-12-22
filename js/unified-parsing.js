@@ -13,6 +13,7 @@
     OMEGA_CROSS_STATE_TOLERANCE,
     IGNORED_RUNE_RE,
     NO_XP_CREATURE_HITPOINTS,
+    creatureDiesWithoutXp,
     fieldDamageLevels,
     isFieldDamageHit,
     RUNE_PROFILES,
@@ -292,8 +293,8 @@
   }
 
   function killsCreatureWithoutXp(hit) {
-    const hitpoints = NO_XP_CREATURE_HITPOINTS[hit.mob];
-    return hitpoints != null && (hit.dmg === hitpoints || hit.lifeLeech + hit.manaLeech > hit.dmg);
+    return creatureDiesWithoutXp(hit.mob)
+      && (hit.dmg === NO_XP_CREATURE_HITPOINTS[hit.mob] || hit.lifeLeech + hit.manaLeech > hit.dmg);
   }
 
   function extractQuotedTarget(rawLine) {

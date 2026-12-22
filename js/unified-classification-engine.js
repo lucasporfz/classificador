@@ -88,6 +88,7 @@
     rangeArray,
     intersectSets,
     mitigationMultiplier,
+    creatureDiesWithoutXp,
     critKeyForBlock,
     scanExactCriticalMultipliers,
     criticalMultiplierForHit,
@@ -1249,7 +1250,9 @@
     let O = Math.round(mods.hitpoints * 0.05);
     if (omega) { const W = Math.round((omega === true ? OMEGA_MULTIPLIER : omega) * 10000); O = Math.floor((O * W + 5000) / 10000); }
     const M = mitigationMultiplier(mods, context);
-    const levels = (extraPierce > 0 ? modTieForms(m) : [m]).map(x => Math.floor(Math.round(O * x) * M + 1e-9));
+    const rawMitigation = +mods.mitigation || 0;
+    const factors = rawMitigation > 0 ? [M, 1 - (rawMitigation - 0.005) / 100, 1 - (rawMitigation + 0.005) / 100] : [M];
+    const levels = (extraPierce > 0 ? modTieForms(m) : [m]).flatMap(x => factors.map(f => Math.floor(Math.round(O * x) * f + 1e-9)));
     const lo = Math.min(...levels);
     const hi = Math.max(...levels);
     const s = knightStanceMultiplierForStance(stance);
@@ -1426,7 +1429,7 @@
         .sort((a, b) => (a.seq || 0) - (b.seq || 0)).slice(1);
       for (const h of win) {
         if (seen.has(h.seq)) continue;
-        if (h.overkill || h.realCrit || h.onslaught || !(h.dmg > 0) || h.isPrey || h.bountyTalisman || h.perfectShot) continue;
+        if (h.overkill || creatureDiesWithoutXp(h.mob) || h.realCrit || h.onslaught || !(h.dmg > 0) || h.isPrey || h.bountyTalisman || h.perfectShot) continue;
         const post = postMultiplier(h, context);
         if (post == null) continue;
         const mods = getMobMods(h.mob, context);
@@ -1480,7 +1483,7 @@
           .sort((a, b) => (a.seq || 0) - (b.seq || 0)).slice(1);
         for (const h of win) {
           if (seen.has(h.seq)) continue;
-          if (h.overkill || h.realCrit || h.onslaught || !(h.dmg > 0) || h.isPrey || h.bountyTalisman || h.perfectShot) continue;
+          if (h.overkill || creatureDiesWithoutXp(h.mob) || h.realCrit || h.onslaught || !(h.dmg > 0) || h.isPrey || h.bountyTalisman || h.perfectShot) continue;
           const post = postMultiplier(h, context);
           if (post == null) continue;
           const mods = getMobMods(h.mob, context);

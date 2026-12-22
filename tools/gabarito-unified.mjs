@@ -2353,6 +2353,38 @@ export const CASES = [
     C('abzythomas/19:29:41-aa-energy-wave-5', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:29:41',
       spellWithAaCheck(1, 5, 'Energy Wave'), '20/Dec/2026'),
   ]),
+  ...W('M-036/M-040a: zunino (22/Dez/2026), bônus Undead de 2,5% e death pierce de 4% com o bone bear na tabela. O auto ataque '
+    + 'rouba 9% do dano em mana e a magia em área rouba menos. 07:30:10: 118 de auto ataque, 10 golpes e 9 metades dois segundos '
+    + 'depois. 07:32:40: 6 golpes e 7 metades; o 112 e o 1803 de 07:32:42 abrem o turno seguinte. 07:37:28: 5 golpes e 3 metades; '
+    + 'o 126 e o 1729 de 07:37:30 abrem o turno seguinte. 07:50:02: 129 de auto ataque, 11 golpes e 9 metades. 08:25:28: o 490 de '
+    + '08:25:30 é metade de 983.', [
+    C('zunino/07:30:10-death-echo-19', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:30:10',
+      spellWithAaCheck(1, 19, 'Death Echo'), '22/Dec/2026'),
+    C('zunino/07:32:40-death-echo-13', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:32:40',
+      spellWithAaCheck(1, 13, 'Death Echo'), '22/Dec/2026'),
+    C('zunino/07:32:42-energy-wave-4', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:32:42',
+      spellWithAaCheck(1, 4, 'Energy Wave'), '22/Dec/2026'),
+    C('zunino/07:37:28-death-echo-8-sem-aa', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:37:28',
+      spellNoAaCheck(8, 'Death Echo'), '22/Dec/2026'),
+    C('zunino/07:37:30-energy-wave-4', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:37:30',
+      spellWithAaCheck(1, 4, 'Energy Wave'), '22/Dec/2026'),
+    C('zunino/07:50:02-death-echo-20', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:50:02',
+      spellWithAaCheck(1, 20, 'Death Echo'), '22/Dec/2026'),
+    C('zunino/08:25:28-death-echo-8', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '08:25:28',
+      spellWithAaCheck(1, 8, 'Death Echo'), '22/Dec/2026'),
+  ]),
+  ...W('D-011e: zunino (22/Dez/2026), o bone bear morre sem XP e o golpe final aparece cortado, com o leech do dano inteiro. '
+    + '07:50:11: o 821 rouba 38 de mana e o 1607 rouba 36. 08:03:19: 1026 com 30 e 1113 com 28. 08:25:20: 11 golpes e 12 metades, 424 e 595 com 10 cada. '
+    + '08:25:42: 231 com 36 e 2387 com 34.', [
+    C('zunino/07:50:11-energy-wave-6', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:50:11',
+      spellWithAaCheck(1, 6, 'Energy Wave'), '22/Dec/2026'),
+    C('zunino/08:03:19-death-echo-8', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '08:03:19',
+      spellWithAaCheck(1, 8, 'Death Echo'), '22/Dec/2026'),
+    C('zunino/08:25:20-death-echo-23', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '08:25:20',
+      spellWithAaCheck(1, 23, 'Death Echo'), '22/Dec/2026'),
+    C('zunino/08:25:42-hells-core-15', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '08:25:42',
+      spellWithAaCheck(1, 15, "Hell's Core"), '22/Dec/2026'),
+  ]),
   ...W('M-016d-1a: AbzyThomas, o eco provado com o crítico do próprio Death Echo. 19:02:12: a explosão tem o roaming '
     + 'dread 2495 crítico, e o eco tem o 1326 crítico no mob com menos de 30% de vida; com o crítico da magia os dois '
     + 'são metade um do outro. 19:29:06: o 1326 também é eco, e o Great Death Beam de 19:29:09 fica com 7 golpes, sem '
