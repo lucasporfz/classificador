@@ -105,6 +105,7 @@
     distinctMainMobCount,
     getMobMods,
     inverseFinalBonusIntervals,
+    finalBonusStep,
     elementalOriginalCandidates,
     physicalOriginalInterval,
     isMainHit,
@@ -1885,28 +1886,32 @@
     return withAlpha({ active: false, multiplier: 1, source: 'charm_witness_without_omega_level', rows, anchoredRows: anchored.length });
   }
 
-  const PREY_RESIDUE_MIN_DAMAGE = 20;
-  const PREY_RESIDUE_MIN_CHANCE_MISSES = 3;
+  const FINAL_RESIDUE_MIN_DAMAGE = 20;
+  const FINAL_RESIDUE_MIN_CHANCE_MISSES = 3;
 
-  function preyResidueSurvivors(values, cls) {
+  function finalResidueSurvivors(values, cls, prey) {
     const max = Math.max(...values);
-    return bestiaryClassBonusCandidates(cls).filter(bonus => {
-      const q = Math.round((1 + bonus) * 1e6) / 1e6;
+    const preyFactor = prey ? 1.25 : 1;
+    const complete = [];
+    for (const bonus of bestiaryClassBonusCandidates(cls)) {
       const reach = new Set();
-      for (let x = 1; x * 1.25 * q <= max + 3; x++) reach.add(Math.floor(Math.floor(x * 1.25) * q));
-      if (!values.every(v => reach.has(v))) return false;
+      for (let x = 1; x * preyFactor * (1 + bonus) <= max + 3; x++) reach.add(finalBonusStep(finalBonusStep(x, preyFactor), 1 + bonus));
+      if (!values.every(v => reach.has(v))) continue;
       let reachable = 0;
       for (let y = 1; y <= max; y++) if (reach.has(y)) reachable++;
-      return (1 - reachable / max) * values.length >= PREY_RESIDUE_MIN_CHANCE_MISSES;
-    });
+      complete.push({ bonus, chance: (1 - reachable / max) * values.length });
+    }
+    if (!prey && complete.length !== 1) return [];
+    return complete.filter(c => c.chance >= FINAL_RESIDUE_MIN_CHANCE_MISSES).map(c => c.bonus);
   }
 
-  function inferBestiaryClassBonusFromPreyResidue(serverFacts, context) {
+  function inferBestiaryClassBonusFromFinalResidue(serverFacts, context, prey) {
     const windows = (context && context.gravSanSetup && context.gravSanSetup.windows) || [];
     const byClass = new Map();
     for (const ev of (serverFacts && serverFacts.events) || []) {
-      if (!ev || ev.kind !== 'hit' || !ev.isPrey || ev.realCrit || ev.overkill || ev.perfectShot || ev.bountyTalisman || ev.onslaught) continue;
-      if (!(ev.dmg >= PREY_RESIDUE_MIN_DAMAGE) || isWithinAnyWindow(ev.ts, windows)) continue;
+      if (!ev || ev.kind !== 'hit' || !!ev.isPrey !== prey || ev.realCrit || ev.overkill || ev.perfectShot || ev.bountyTalisman || ev.onslaught) continue;
+      if (!(ev.dmg >= FINAL_RESIDUE_MIN_DAMAGE) || isWithinAnyWindow(ev.ts, windows)) continue;
+      if (knightStanceMultiplierAtTs(context, ev.ts) !== 1) continue;
       const mods = getMobMods(ev.mob, context);
       if (!mods || !mods.bestiaryClass) continue;
       const cls = normalizeName(mods.bestiaryClass);
@@ -1916,13 +1921,13 @@
     const perClass = [];
     for (const [cls, set] of byClass) {
       const values = [...set];
-      if (!values.some(v => v % 5 === 4)) continue;
-      perClass.push({ class: cls, values: values.length, survivors: preyResidueSurvivors(values, cls) });
+      if (prey && !values.some(v => v % 5 === 4)) continue;
+      perClass.push({ class: cls, values: values.length, survivors: finalResidueSurvivors(values, cls, prey) });
     }
     const decided = perClass.filter(c => c.survivors.length === 1);
     if (decided.length !== 1) return null;
     const bonus = decided[0].survivors[0];
-    return { bonus, multiplier: 1 + bonus, class: decided[0].class, source: 'confirmed_by_prey_residue', perClass };
+    return { bonus, multiplier: 1 + bonus, class: decided[0].class, source: prey ? 'confirmed_by_prey_residue' : 'confirmed_by_final_floor_residue', perClass };
   }
 
   function inferBestiaryClassDamageBonus(serverFacts, context) {
@@ -2179,7 +2184,9 @@
     context.combatMasteryLadder = inferCombatMasteryLadder(serverFacts, context);
     context.bestiaryClassBonus = inferBestiaryClassDamageBonus(serverFacts, context);
     if (/^no_/.test(context.bestiaryClassBonus.source || '')) {
-      context.bestiaryClassBonus = inferBestiaryClassBonusFromPreyResidue(serverFacts, context) || context.bestiaryClassBonus;
+      context.bestiaryClassBonus = inferBestiaryClassBonusFromFinalResidue(serverFacts, context, true)
+        || inferBestiaryClassBonusFromFinalResidue(serverFacts, context, false)
+        || context.bestiaryClassBonus;
     }
     if (!explicitBountyTalismanSetup) {
       context.bountyTalismanSetup = inferBountyTalismanDamageSetup(serverFacts, context);

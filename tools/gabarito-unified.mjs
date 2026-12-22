@@ -2377,6 +2377,29 @@ export const CASES = [
     C('abzythomas/20:27:42-echo-crit', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:27:42',
       spellWithAaCheck(1, 9, "Hell's Core"), '20/Dec/2026'),
   ]),
+  ...W('M-036b/D-010g-1: AbzyThomas S0, quaras com +2,5% contra Aquatic e Bounty nível 17, sem charm elemental nem '
+    + 'prey. A segunda linha de mana (+10) marca o AA de varinha. 22:47:22: raider 119 é o AA e os seis golpes do mesmo '
+    + 'segundo são a Energy Wave. 22:53:31: raider 113 é o AA e os quatro de 22:53:32 são a onda.', [
+    C('abzythomas/22:47:22-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:47:22',
+      spellWithAaCheck(1, 6, 'Energy Wave'), '17/Dec/2026'),
+    C('abzythomas/22:53:31-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:53:31',
+      spellWithAaCheck(1, 4, 'Energy Wave'), '17/Dec/2026'),
+  ]),
+  ...W('M-016d-1: AbzyThomas S0, o eco é metade da explosão. 23:01:26 tem raider 1088 três vezes e plunderer 932; '
+    + '23:01:27 tem raider 542 três vezes e plunderer 466, então o Great Energy Beam de 23:01:28 fica com o AA e quatro '
+    + 'golpes. O mesmo em 22:49:00 (1169 três vezes e 1063, eco 583 três vezes e 530), em 23:22:51 (quatro golpes, eco 530 e 583) '
+    + 'e no beam de 22:42:18, que tem o AA de 117 e sete golpes.', [
+    C('abzythomas/22:48:59-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:48:59',
+      spellWithAaCheck(1, 8, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/23:01:25-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:01:25',
+      spellWithAaCheck(1, 8, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/23:01:28-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:01:28',
+      spellWithAaCheck(1, 4, 'Great Energy Beam'), '17/Dec/2026'),
+    C('abzythomas/23:22:50-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:22:50',
+      spellWithAaCheck(1, 6, 'Death Echo'), '17/Dec/2026'),
+    C('abzythomas/22:42:18-class-bonus', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '22:42:18',
+      spellWithAaCheck(1, 7, 'Great Energy Beam'), '17/Dec/2026'),
+  ]),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
     + '(M-016d-1a item 11), harpy revertido pelo bonus total do freeze com Bounty desconhecido (D-010g) e AA '

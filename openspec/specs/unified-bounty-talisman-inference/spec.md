@@ -304,13 +304,13 @@ Leech validation SHALL treat the **Life** channel of a Bounty-marked hit as abse
 
 ### Requirement: Damage fallback SHALL accept Mana Leech with candidate-independent N
 
-When neither the charm witness nor the deterministic-component fallback resolves Bounty Damage, the fallback SHALL collect marked, non-overkill hits with positive Mana whose `N_leech = 1` is proved by the Mana ceiling of the unknown-Bounty requirement (independent of level and partition). The Mana rate SHALL come from the unmarked hits. For each hit, a level fits when `CEIL(basis / (1 + bountyBonus(L)) × manaRate)` equals the observed Mana, and is admissible when it is at least the observed Mana. Because the known unmodeled noise (alpha perk, capped Mana) only raises the implied level, the verdict SHALL be: `ceiling` = the minimum over hits of each hit's highest admissible level; `level` = the level `≤ ceiling` with the most exact fits (ties → the higher level), requiring at least 3 fits. Otherwise Damage SHALL remain `unknown`. When the level comes from this branch, the leech-free pass SHALL be re-resolved and the leech setup re-inferred, so Bounty Life is measured with the Damage known.
+When neither the charm witness nor the deterministic-component fallback resolves Bounty Damage, the fallback SHALL collect marked, non-overkill hits with positive Mana whose `N_leech = 1` is proved by the Mana ceiling of the unknown-Bounty requirement (independent of level and partition). The Mana rate SHALL come from the unmarked hits. For each hit and level, the engine SHALL undo the final bonus queue of D-010i (bestiary class, Bounty at that level, `utevo grav san`, knight stance) one FLOOR at a time and obtain the integer range `[low, high]` of damage before those bonuses; it MUST NOT divide the displayed damage by their product. A level whose range is empty does not vote. A level is admissible when `CEIL(high × manaRate)` is at least the observed Mana, and fits when `CEIL(low × manaRate)` is also at most the observed Mana. A hit inside a `utevo grav san` window SHALL NOT vote while the leech follows the displayed damage (D-030a). Because the known unmodeled noise (alpha perk, capped Mana) only raises the implied level, the verdict SHALL be: `ceiling` = the minimum over hits of each hit's highest admissible level; `level` = the level `≤ ceiling` with the most exact fits (ties → the higher level), requiring at least 3 fits. Otherwise Damage SHALL remain `unknown`. When the level comes from this branch, the leech-free pass SHALL be re-resolved and the leech setup re-inferred, so Bounty Life is measured with the Damage known.
 
 #### Scenario: tom 3 infers level 18
 
 - **GIVEN** `tom 3` S0 `09/Sep/2026`, with no charm proc on the marked mob and only physical spells
 - **WHEN** the Mana fallback runs over the marked first hits with `N = 1` proved by the ceiling
-- **THEN** the ceiling is 18, exact fits are L16=10, L17=14, L18=17
+- **THEN** the ceiling is 18, exact fits are L16=8, L17=12, L18=17
 - **AND** Bounty Damage is level 18 (`+10,75%`) with source `frozen_mana_leech_ceiling`
 - **AND** Bounty Life is then inferred as level 13 (`+9%`)
 
@@ -319,4 +319,11 @@ When neither the charm witness nor the deterministic-component fallback resolves
 - **GIVEN** fewer than 3 marked hits fit exactly any level at or below the ceiling
 - **WHEN** the Mana fallback verdict is taken
 - **THEN** Bounty Damage remains `unknown`
+
+#### Scenario: AbzyThomas S0 infers level 17
+
+- **GIVEN** `abzythomas` S0 `17/Dec/2026`, with Aquatic `+2.5%` detected and `quara raider 133` marked with Mana 20
+- **WHEN** the Mana fallback runs
+- **THEN** `119 → 121 → 133` makes level 17 admissible for that hit, since `CEIL(119 × 0.16) = 20`
+- **AND** Bounty Damage is level 17 (`+10.5%`) with ceiling 17
 

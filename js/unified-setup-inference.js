@@ -22,6 +22,8 @@
     isMainHit,
     median,
     gravSanMultiplierAtTs,
+    finalBonusFactors,
+    finalBonusPreimage,
     leechFollowsShownDamage,
     bestiaryClassMultiplierForHit,
     knightStanceMultiplierAtTs,
@@ -927,18 +929,20 @@
       if (!(observed > 0)) continue;
       const declared = validation.leechDeclaredN(hit, setup, null, context);
       if (!declared || !declared.ceiling || declared.n !== 1) continue;
-      const basis = leechDamageBasis(hit, context, true);
+      if (leechFollowsShownDamage(context) && gravSanMultiplierAtTs(context, hit.ts, hit) !== 1) continue;
       const rates = validation.leechEffectiveRateCandidates(setup, 'mana', null, hit, context);
-      if (!(basis > 0) || rates.length !== 1) continue;
+      if (rates.length !== 1) continue;
       const rate = rates[0].rate;
       let maxLevel = null;
       const fits = [];
       for (let level = 0; ; level++) {
-        const bonus = bountyTalismanBonusForLevel(level);
-        const expected = Math.ceil(basis / (1 + bonus) * rate);
-        if (expected < observed) break;
+        const damage = { multiplier: 1 + bountyTalismanBonusForLevel(level) };
+        const levelContext = Object.assign({}, context, { bountyTalismanSetup: { damage } });
+        const [low, high] = finalBonusPreimage(+hit.dmg, finalBonusFactors(hit, levelContext));
+        if (Math.ceil(high * rate) < observed) break;
+        if (low > high) continue;
         maxLevel = level;
-        if (expected === observed) fits.push(level);
+        if (Math.ceil(low * rate) <= observed) fits.push(level);
       }
       if (maxLevel == null) continue;
       rows.push({ ts: hit.ts, mob: hit.mob, dmg: hit.dmg, observed, maxLevel, fits });

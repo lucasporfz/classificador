@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-4d2c26842a11';
+  const VERSION = 'unified-44b649b17a38';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -809,7 +809,21 @@
   }
 
   function finalBonusStep(value, factor) {
-    return Math.floor(value * Math.round(factor * 1e6) / 1e6);
+    return Math.floor(value * (Math.round(factor * 1e6) / 1e6));
+  }
+
+  function inverseFinalBonusStep(lo, hi, factor) {
+    let a = Math.max(0, Math.floor(lo / factor) - 2);
+    let b = Math.ceil((hi + 1) / factor) + 2;
+    while (finalBonusStep(a, factor) < lo) a++;
+    while (b >= 0 && finalBonusStep(b, factor) > hi) b--;
+    return [a, b];
+  }
+
+  function finalBonusPreimage(displayDamage, factors) {
+    let range = [displayDamage, displayDamage];
+    for (let i = factors.length - 1; i >= 0; i--) range = inverseFinalBonusStep(range[0], range[1], factors[i]);
+    return range;
   }
 
   function inverseFinalBonusIntervals(displayDamage, hit, context) {
@@ -819,18 +833,9 @@
     if (hi < 1) return [];
     const factors = finalBonusFactors(hit, context);
     for (let i = factors.length - 1; i >= 0; i--) {
-      const q = factors[i];
-      let a = Math.max(0, Math.floor(lo / q) - 2);
-      let b = Math.ceil((hi + 1) / q) + 2;
-      while (a <= b && finalBonusStep(a, q) < lo) a++;
-      while (b >= a && finalBonusStep(b, q) > hi) b--;
+      let [a, b] = inverseFinalBonusStep(lo, hi, factors[i]);
       if (a > b) {
-        lo -= ELEMENTAL_INTERMEDIATE_TOLERANCE;
-        hi += ELEMENTAL_INTERMEDIATE_TOLERANCE;
-        a = Math.max(0, Math.floor(lo / q) - 2);
-        b = Math.ceil((hi + 1) / q) + 2;
-        while (a <= b && finalBonusStep(a, q) < lo) a++;
-        while (b >= a && finalBonusStep(b, q) > hi) b--;
+        [a, b] = inverseFinalBonusStep(lo - ELEMENTAL_INTERMEDIATE_TOLERANCE, hi + ELEMENTAL_INTERMEDIATE_TOLERANCE, factors[i]);
         if (a > b) return [];
       }
       lo = a;
@@ -1725,6 +1730,9 @@
     inverseCriticalMultiplierIntervals,
     postMultiplier,
     inverseFinalBonusIntervals,
+    finalBonusFactors,
+    finalBonusStep,
+    finalBonusPreimage,
     inversePostMultiplierIntervals,
     inverseTerraBurstBonusIntervals,
     BONUS_TIER_ACTIONS,
