@@ -318,12 +318,10 @@ function beam(hits) {
 function formWithOverkill(x, anchorExtra = {}) {
   return beam([
     x,
-    hit(1001, 2000, Object.assign({ manaLeech: 1 }, anchorExtra)),
-    hit(1002, 1400, Object.assign({ manaLeech: 1 }, anchorExtra)),
-    hit(1003, 1400, Object.assign({ manaLeech: 1 }, anchorExtra)),
+    ...[2000, 2000, 2000, 1400, 1400, 1400].map((dmg, i) => hit(1001 + i, dmg, Object.assign({ manaLeech: 1 }, anchorExtra))),
   ]);
 }
-const X = extra => hit(1000, 300, Object.assign({ overkill: true, manaLeech: 112 }, extra));
+const X = extra => hit(1000, 300, Object.assign({ overkill: true, manaLeech: 91 }, extra));
 
 test('M-035b sintetico: a reserva que nao encheu prova o dano real e poe X no lateral', () => {
   const { res, hits } = formWithOverkill(X());
@@ -336,8 +334,7 @@ test('M-035b sintetico: reserva que encheu nao prova (o hit seguinte ganha, os o
   const { res, hits } = beam([
     X(),
     hit(1001, 2000, { manaLeech: 1 }),
-    hit(1002, 1400),
-    hit(1003, 1400),
+    ...[2000, 2000, 1400, 1400, 1400].map((dmg, i) => hit(1002 + i, dmg)),
   ]);
   assert.equal(res.ok, true, res.reason);
   assert.equal(hits[0].beamSide, undefined, 'sem prova, X nao ganha rotulo');
@@ -405,12 +402,10 @@ test('M-035 pre-cutoff: so o elemento nativo (um beam que so fecharia em death n
 });
 
 test('M-035b sintetico: o N da sub-linha conta o hit virtual de charm-kill', () => {
-  const virtual = { mob: 'test mob', dmg: 0, ts: 100, seq: 1003.1, type: 'virtual', virtual: true, overkill: true, lifeLeech: 0, manaLeech: 0 };
+  const virtual = { mob: 'test mob', dmg: 0, ts: 100, seq: 1006.1, type: 'virtual', virtual: true, overkill: true, lifeLeech: 0, manaLeech: 0 };
   const { res, hits } = beam([
-    X({ manaLeech: 91 }),
-    hit(1001, 2000, { manaLeech: 1 }),
-    hit(1002, 1400, { manaLeech: 1 }),
-    hit(1003, 1400, { manaLeech: 1 }),
+    X({ manaLeech: 78 }),
+    ...[2000, 2000, 2000, 1400, 1400, 1400].map((dmg, i) => hit(1001 + i, dmg, { manaLeech: 1 })),
     virtual,
   ]);
   assert.equal(res.ok, true, res.reason);

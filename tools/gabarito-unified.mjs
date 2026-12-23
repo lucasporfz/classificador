@@ -1947,6 +1947,15 @@ export const CASES = [
     spellWithAaCheck(1, 5, 'Great Energy Beam', { central: 0, side: 0 }), '11/Jun/2026'),
   C('beam-sublines-by-stance/ms boss 17:16:37', 'ms boss server log.txt', 'ms boss local chat.txt', '17:16:37',
     spellWithAaCheck(1, 5, 'Great Energy Beam', { central: 0, side: 0 }), '11/Jun/2026')]),
+  ...W('M-035 (date-beam-side-fraction-and-own-target-count): cada parte do beam conta os proprios '
+    + 'alvos, e o alvo morto por charm durante o beam tambem conta. dlc ms: 3 laterais, um deles o '
+    + '`walking pillar` morto por charm, contra 1 central (0,8719). ms devoted: `templar 3726` e '
+    + '`2892` no mesmo mob e estado, 3 ou mais laterais contra 2 centrais, um deles o `templar` '
+    + 'morto por charm (0,7766).', [
+  C('beam-own-target-count/dlc ms S1 21:56:30', 'dlc ms Server Log.txt', 'dlc ms Local Chat.txt', '21:56:30',
+    t => spellWithAaCheck(0, 4, 'Great Death Beam', { central: 1, side: 2 })(t) || beamFinalBlockValidatedCheck(t), '17/Jul/2026'),
+  C('beam-own-target-count/ms devoted S1 03:07:51', 'ms devoted Server Log.txt', 'ms devoted Local Chat.txt', '03:07:51',
+    t => spellWithAaCheck(0, 10, 'Great Death Beam', { central: 1, side: 8 })(t) || beamFinalBlockValidatedCheck(t), '20/Oct/2026')]),
   W('M-039a/M-039b/M-016d-1a (italian S0, 02/Out/2026, sorcerer `Very Pog`, estancia death): o '
     + 'omega da sessao vem da razao 1083/1022 do overflux; cada estagio do Death Echo deriva a '
     + 'propria atribuicao pelo seu nivel. 18:49:09: blast `780` (cyclursus 829/879, roaming dread '

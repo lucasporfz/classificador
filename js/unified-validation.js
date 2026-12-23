@@ -858,18 +858,44 @@
     { stage: 2, sideFraction: 0.40, targetRate: 0.12 },
     { stage: 3, sideFraction: 0.70, targetRate: 0.14 },
   ];
+  const BEAM_STAGE_3_SIDE_FRACTION_70_FROM_KEY = 20260708;
+  function beamMasteryStages(context) {
+    const dateKey = context && context.sessionDateKey;
+    if (!(dateKey > 0) || dateKey >= BEAM_STAGE_3_SIDE_FRACTION_70_FROM_KEY) return BEAM_MASTERY_STAGES;
+    return BEAM_MASTERY_STAGES.map(s => s.stage === 3 ? Object.assign({}, s, { sideFraction: 0.80 }) : s);
+  }
+
   function beamMasteryMultiplier(hitCount, rate) {
     return 1 + (+rate || 0) * Math.min(3, Math.max(0, +hitCount || 0));
   }
 
-  function beamStageFractions(stage, sideCount, centralCount) {
-    const cancelling = stage.sideFraction;
-    const perSubline = stage.sideFraction
-      * beamMasteryMultiplier(sideCount, stage.targetRate)
-      / beamMasteryMultiplier(centralCount, stage.targetRate);
-    const out = [{ fraction: cancelling, counting: 'central' }];
-    if (perSubline !== cancelling) out.push({ fraction: perSubline, counting: 'subline' });
-    return out;
+  function beamStageHypotheses(stage, sideCount, centralCount, virtualCount) {
+    const hypotheses = new Map();
+    for (let inSide = 0; inSide <= virtualCount; inSide++) {
+      for (let inCentral = 0; inSide + inCentral <= virtualCount; inCentral++) {
+        const sideTargets = Math.min(3, sideCount + inSide);
+        const centralTargets = Math.min(3, centralCount + inCentral);
+        const fraction = stage.sideFraction
+          * beamMasteryMultiplier(sideTargets, stage.targetRate)
+          / beamMasteryMultiplier(centralTargets, stage.targetRate);
+        hypotheses.set(sideTargets + '|' + centralTargets, { fraction, sideTargets, centralTargets });
+      }
+    }
+    return Array.from(hypotheses.values());
+  }
+
+  function beamLevelsFitExactly(stage, targets, side, central) {
+    const percent = Math.round(stage.targetRate * 100);
+    const centralPercent = 100 + percent * targets.centralTargets;
+    const sidePercent = 100 + percent * targets.sideTargets;
+    for (const level of central[0].originals) {
+      if (!central.every(x => x.originals.includes(level))) continue;
+      const base = Math.ceil(level * 100 / centralPercent);
+      if (Math.floor(base * centralPercent / 100) !== level) continue;
+      const sideLevel = Math.round(Math.floor(base * sidePercent / 100) * stage.sideFraction);
+      if (side.every(x => x.originals.includes(sideLevel))) return true;
+    }
+    return false;
   }
 
   function representativeOriginal(originals) {
@@ -1036,7 +1062,7 @@
     const virtualCount = (block.hits || []).filter(h => h && h.virtual && !hits.includes(h)).length;
     const plan = beamElementPlan(action, context);
     const sessionStage = context && context.beamMasteryStage ? +context.beamMasteryStage : null;
-    const stages = sessionStage ? BEAM_MASTERY_STAGES.filter(s => s.stage === sessionStage) : BEAM_MASTERY_STAGES;
+    const stages = beamMasteryStages(context).filter(s => !sessionStage || s.stage === sessionStage);
     const enumerateAssignments = remaining => {
       let assignments = [{ side: [], central: [] }];
       for (const h of remaining) {
@@ -1077,7 +1103,7 @@
       const elementResults = [];
       const tryStages = (sideCluster, centralCluster, sideHits, centralHits, side, central, fields) => {
         for (const stage of stages) {
-          for (const hypothesis of beamStageFractions(stage, sideHits.length, centralHits.length)) {
+          for (const hypothesis of beamStageHypotheses(stage, sideHits.length, centralHits.length, virtualCount)) {
             const expectedFraction = hypothesis.fraction;
             let delta;
             let tolerance;
@@ -1093,13 +1119,14 @@
               delta = Math.abs(sideCluster.center - expectedSide);
             }
             if (delta > tolerance) continue;
+            if (!centralCluster.fromOverkill && centralCluster.center - sideCluster.center <= tolerance
+              && !beamLevelsFitExactly(stage, hypothesis, side, central)) continue;
             const sideSet = new Set(sideHits);
             elementResults.push(Object.assign({
               ok: true,
               element,
               rate: stage.targetRate,
               stage: stage.stage,
-              bonusCounting: hypothesis.counting,
               expectedFraction,
               beamFraction: sideCluster.center / centralCluster.center,
               sideCount: sideHits.length,
@@ -1235,7 +1262,6 @@
       beamMasteryTargetRate: best.rate,
       beamMasteryStage: best.stage,
       beamValidStages: Array.from(new Set(pool.map(r => r.stage))),
-      beamBonusCounting: best.bonusCounting,
       beamCentralFromOverkill: !!best.centralFromOverkill,
       beamSideCount: resolvedSideHits.length,
       beamCentralCount: resolvedCentralHits.length,

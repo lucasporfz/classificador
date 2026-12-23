@@ -5,17 +5,20 @@ TBD - created by archiving change pair-beam-mastery-stage-fraction-and-rate. Upd
 ## Requirements
 ### Requirement: Os stages da Beam Mastery atrelam fração lateral e bônus por alvo
 
-A Beam Mastery tem três stages, e cada um fixa **ao mesmo tempo** a fração de dano dos quadrados laterais (em relação ao beam central) e o bônus de dano por alvo atingido:
+A Beam Mastery tem três stages, e cada um SHALL fixar **ao mesmo tempo** a fração de dano dos quadrados laterais (em relação ao beam central) e o bônus de dano por alvo atingido:
 
 | stage | fração lateral | bônus por alvo | teto do bônus |
 |---|---|---|---|
 | 1 | `0,25` | `+10%` | `+30%` (3 alvos) |
 | 2 | `0,40` | `+12%` | `+36%` (3 alvos) |
-| 3 | `0,70` | `+14%` | `+42%` (3 alvos) |
+| 3 | `0,70`; `0,80` em sessão salva até 07/Jul/2026 | `+14%` | `+42%` (3 alvos) |
 
 O motor SHALL gerar as frações admissíveis de sub-linha a partir desses pares. Ele MUST
 NOT combinar a fração de um stage com o bônus de outro: um cast validado com fração
 `0,70` MUST usar `+14%` por alvo, e nunca `+10%` ou `+12%`.
+
+A fração do stage 3 SHALL sair da data da sessão. Sessão sem data SHALL usar `0,70`. As duas
+frações do stage 3 MUST NOT ser admitidas na mesma sessão.
 
 A fração lateral MUST NOT continuar sendo constante única no código. `0,70` é o valor do
 stage 3, não a mecânica inteira.
@@ -42,28 +45,17 @@ stage 3, não a mecânica inteira.
 - **THEN** o motor SHALL reconhecê-lo como sub-linha de stage 1 (ou stage 2)
 - **AND** MUST NOT rejeitá-lo por não caber na família de `0,70`
 
-### Requirement: A contagem do bônus por sub-linha é ambiguidade declarada
+#### Scenario: Lateral de 80% em junho
 
-A tooltip da mastery diz que o bônus vale "for each target hit by **the central beam**", o que faria o bônus incidir igual nas duas sub-linhas e a razão observada ser exatamente a fração do stage. O corpus tem testemunha dos dois lados: `kim` `16:12:55` tem dois hits no mesmo mob e mesmo estado (`2011` e `1580`, razão `0,7857`) sem liberdade de partição — só explicável se cada sub-linha contar os próprios alvos (`0,70 × 1,28 / 1,14 = 0,7860`) — enquanto `dlc ms` tem dezenas de casts em `0,700` exato.
+- **WHEN** um beam de stage 3 de uma sessão salva em 17/Jun/2026 tem três centrais e seis
+  laterais, com originais `3085` e `2468`
+- **THEN** o beam SHALL fechar com a fração `0,80`
 
-Enquanto essa ambiguidade não for resolvida por evidência nova, o motor SHALL admitir, por
-stage, as duas leituras: a razão igual à fração do stage, e a razão com o bônus contado
-por sub-linha com cap de 3 alvos. A regra MUST registrar a ambiguidade em vez de eliminar
-uma das leituras em silêncio.
+#### Scenario: Lateral de 70% depois de 7 de julho
 
-#### Scenario: Leitura cancelante continua válida
-
-- **WHEN** um cast de beam tem razão revertida `0,700` e contagens diferentes nas duas
-  sub-linhas — padrão dominante em `dlc ms`
-- **THEN** o cast SHALL permanecer validado
-- **AND** MUST NOT perder os marcadores `beamSide` por causa da contagem
-
-#### Scenario: Leitura por sub-linha continua válida
-
-- **WHEN** um cast de beam tem dois hits no mesmo mob e mesmo estado, razão `0,7857`,
-  sem hit adicional que permita outra partição — `kim` `16:12:55`
-- **THEN** o cast SHALL fechar pela leitura por sub-linha do stage 3
-- **AND** o turno MUST continuar resolvido como hoje
+- **WHEN** uma sessão salva em 08/Jul/2026 ou depois, ou sem data, tem um beam com razão
+  `0,80` e contagens iguais
+- **THEN** o beam MUST NOT validar sub-linha
 
 ### Requirement: O piso da isenção same-mob sai do mínimo sobre todos os stages
 
@@ -103,8 +95,70 @@ sessão.
 - **WHEN** `kim` S0, `dlc ms` S0 e S1, `aquatic` S0, S1 e S2 e `death echo` S0 são classificadas
 - **THEN** o stage da sessão SHALL ser 3 em todas
 
+#### Scenario: primeira testemunha de stage 2
+
+- **WHEN** a sessão `ranking sorcerer dez20` S0 é classificada
+- **THEN** o stage da sessão SHALL ser 2
+
+#### Scenario: junho é stage 3
+
+- **WHEN** `ranking sorcerer jun17`, `jun18` e `jun22` são classificadas
+- **THEN** o stage da sessão SHALL ser 3 nas três
+
 #### Scenario: sem beam validado, o stage fica desconhecido
 
-- **WHEN** uma sessão não tem nenhum beam discriminante (os sorcerers pré-cutoff do corpus)
+- **WHEN** uma sessão não tem nenhum beam discriminante (`ms boss`, `Mrowdy` e `Mrowdy 2`)
 - **THEN** o stage SHALL ficar desconhecido e a classificação SHALL ser a mesma de antes desta
   mudança
+
+### Requirement: Cada sub-linha conta os próprios alvos no bônus
+
+O bônus por alvo da Beam Mastery SHALL ser contado por sub-linha, com teto de 3 alvos em cada:
+`razão = fração × (1 + bônus × alvos do lateral) / (1 + bônus × alvos do central)`. O motor MUST NOT
+admitir a razão igual à fração do stage quando as contagens, com o teto, são diferentes.
+
+O alvo morto por charm durante o beam (hit virtual) SHALL poder contar em qualquer das duas
+sub-linhas. A soma dos virtuais contados MUST NOT passar do total do bloco.
+
+#### Scenario: Contagens diferentes fecham pela conta própria
+
+- **WHEN** `kim` `16:12:55` tem dois golpes no mesmo mob e mesmo estado, `2011` e `1580`
+- **THEN** o beam SHALL fechar com `0,70 × 1,28 / 1,14 = 0,7860`
+
+#### Scenario: Alvo morto por charm no lateral
+
+- **WHEN** `dlc ms` S1 `21:56:30` tem um central (`5001 OK`), dois laterais visíveis
+  (`5303`, `3661`) e um `walking pillar` morto por charm
+- **THEN** o beam SHALL validar com 3 alvos no lateral e 1 no central (`0,8719`)
+
+#### Scenario: Alvo morto por charm no central
+
+- **WHEN** `ms devoted` S1 `03:07:51` tem um central visível (`3726`), oito laterais e um
+  `devoted radiant templar` morto por charm
+- **THEN** o beam SHALL validar com 2 alvos no central e 3 ou mais no lateral (`0,7766`)
+
+### Requirement: Níveis quase iguais só separam com a conta exata
+
+Quando a diferença entre o nível do central e o do lateral cabe na tolerância de cluster elemental, o motor SHALL exigir a conta exata do jogo para separar as duas sub-linhas: um dano-base inteiro `B` com
+`central = FLOOR(B × (100 + g × c) / 100)` e
+`lateral = ROUND(FLOOR(B × (100 + g × n) / 100) × fração)` em todos os golpes inteiros das duas,
+onde `g` é o bônus por alvo em pontos percentuais e `c` e `n` são os alvos de cada uma. Sem essa
+conta, a distribuição MUST NOT valer. O central provado pelo leech de um overkill (M-035b) não
+depende dela.
+
+#### Scenario: Central de 1 alvo e lateral de 3 com 80%
+
+- **WHEN** a sessão de 17/Jun/2026 tem, às `20:41:17`, originais `2335`, `2327`, `2327` e `2327`
+- **THEN** o `2335` SHALL ser central e os três `2327` laterais (`B = 2049`)
+
+#### Scenario: Beam de um nível só continua sem sub-linha
+
+- **WHEN** `ms boss` S14 e `Mrowdy 2` S0 são classificadas
+- **THEN** o beam de `17:16:37` SHALL continuar sem central e lateral, com `A1 S5`
+
+#### Scenario: Central provado pelo leech de quem morreu
+
+- **WHEN** a sessão de 17/Jun/2026 tem, às `20:43:05`, um `roaming dread 2177 OK` com mana `299`,
+  e dois `roaming dread 2742` com mana `84`
+- **THEN** o `2177 OK` SHALL ser central, mesmo com os níveis quase iguais
+
