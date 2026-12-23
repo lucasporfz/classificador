@@ -229,3 +229,32 @@ O critério vale igualmente para a inferência da estância, para a escolha entr
 - **WHEN** `alumnishocks` S0 é classificada, e o Death Echo de `19:01:52` tem `dragolisk 374` e `383` no eco
 - **THEN** a conversão SHALL continuar provada pelo dano em `energy`
 
+### Requirement: Hit com Savage Blow de nível desconhecido não é evidência do elemento
+
+O teste que diz se os hits de uma spell fecham num elemento entre mobs distintos MUST NOT usar hit crítico com Savage Blow (D-008a) enquanto o nível do charm não foi medido na sessão. Com o nível medido, o hit SHALL voltar a contar como qualquer outro.
+
+O critério vale igualmente para a inferência da estância, para a escolha entre a estância e o elemento nativo e para o selo da conversão. A regra de adoção da estância MUST NOT mudar: uma única candidata com zero contradições, e as demais com pelo menos uma.
+
+#### Scenario: o Savage Blow não imita outro elemento
+
+- **WHEN** o Death Echo de `ranking sorcerer dez21` S0 (`21/Dec/2026`) às `14:30:56` acerta `omega battler 2744` com Savage Blow e `omega bulwark 2599` sem, antes de o nível do charm ser medido
+- **THEN** os golpes de `omega battler` com Savage Blow MUST NOT ser comparados com os de `omega bulwark`
+- **AND** o cast MUST NOT votar `fire`
+
+#### Scenario: ranking sorcerer dez21 é death
+
+- **WHEN** `ranking sorcerer dez21` S0 é classificada, sem cast de estância do dono no chat
+- **THEN** a estância SHALL ser `death` com fonte `inferred_from_damage` e zero contradições
+- **AND** o death pierce da arma (M-040a) SHALL ser `0,04`
+- **AND** `14:23:01` SHALL ser AA 1 + Death Echo 15
+
+#### Scenario: nível medido volta a ser evidência
+
+- **WHEN** o nível do Savage Blow da sessão já foi medido e um bloco resolvido tem hits críticos com e sem o charm em mobs distintos
+- **THEN** todos os hits elegíveis SHALL entrar no teste, cada um com o seu multiplicador
+
+#### Scenario: sessões com estância já conhecida
+
+- **WHEN** `aquatic` S0, S1 e S2 e `abzythomas` S0, S3 e S4 são classificadas
+- **THEN** a estância SHALL continuar `energy` em `aquatic` e em `abzythomas` S0, e `death` em `abzythomas` S3 e S4, com zero contradições
+
