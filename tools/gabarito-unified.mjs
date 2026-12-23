@@ -2472,6 +2472,30 @@ export const CASES = [
     C('abzythomas/23:24:57-stance-low-hp', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '23:24:57',
       spellWithAaCheck(1, 8, 'Death Echo'), '17/Dec/2026'),
   ]),
+  ...W('M-043a/M-040a: ranking sorcerer dez21 S0, estância death e +4% de death pierce da arma. O Death Echo de 14:30:56, com '
+    + 'Savage Blow de nível desconhecido, não vota fire. A segunda linha de mana marca o AA de varinha e o eco do Death Echo é metade da '
+    + 'explosão. 14:23:01: 7 golpes e 8 do eco. 14:23:14: 8 e 5. 14:24:39: 14 e 8. 14:37:32: 10 e 9, com o eco no segundo do Great Death '
+    + 'Beam. 14:40:33: 9 e 5. 14:47:04: 9 golpes e o do bulwark que o Overflux matou. 14:30:06: 5 golpes. 14:50:30: 18 golpes. 14:50:55: '
+    + 'bulwark 135 é o AA e os outros 4 são a Energy Wave.', [
+    C('ranking sorcerer dez21/14:23:01-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:23:01',
+      spellWithAaCheck(1, 15, 'Death Echo'), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:23:14-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:23:14',
+      spellNoAaCheck(13, 'Death Echo'), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:24:39-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:24:39',
+      spellWithAaCheck(1, 22, 'Death Echo'), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:30:06-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:30:06',
+      spellNoAaCheck(5, 'Energy Wave'), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:37:32-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:37:32',
+      spellWithAaCheck(1, 19, 'Death Echo'), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:40:33-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:40:33',
+      spellWithAaCheck(1, 14, 'Death Echo'), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:47:04-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:47:04',
+      spellWithAaCheck(1, 10, "Hell's Core"), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:50:30-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:50:30',
+      spellNoAaCheck(18, "Hell's Core"), '21/Dec/2026'),
+    C('ranking sorcerer dez21/14:50:55-stance-savage-blow', 'ranking sorcerer dez21 server log.txt', 'ranking sorcerer dez21 local chat.txt', '14:50:55',
+      spellWithAaCheck(1, 4, 'Energy Wave'), '21/Dec/2026'),
+  ]),
   ...W('M-039/M-040a: AbzyThomas S1 e S2, criaturas omega, +6% em alvo com pouca vida sem charm e +4% de death pierce da arma. '
     + 'O eco do Death Echo é metade da explosão. 12:54:53: 5 golpes e 4 do eco. 12:55:07: 7 e 7. 14:51:16: 10 e 7. 14:52:55: 10 e 5, com o '
     + 'battler 46 de AA. 15:14:17: 11 e 6, em dois segundos; o bastion 133 de 15:14:19 é o AA.', [
