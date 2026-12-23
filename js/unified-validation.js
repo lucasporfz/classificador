@@ -865,6 +865,11 @@
     return BEAM_MASTERY_STAGES.map(s => s.stage === 3 ? Object.assign({}, s, { sideFraction: 0.80 }) : s);
   }
 
+  function beamSessionStages(context) {
+    const sessionStage = context && context.beamMasteryStage ? +context.beamMasteryStage : null;
+    return beamMasteryStages(context).filter(s => !sessionStage || s.stage === sessionStage);
+  }
+
   function beamMasteryMultiplier(hitCount, rate) {
     return 1 + (+rate || 0) * Math.min(3, Math.max(0, +hitCount || 0));
   }
@@ -884,18 +889,35 @@
     return Array.from(hypotheses.values());
   }
 
-  function beamLevelsFitExactly(stage, targets, side, central) {
+  function beamSideLevel(stage, targets, centralLevel) {
     const percent = Math.round(stage.targetRate * 100);
     const centralPercent = 100 + percent * targets.centralTargets;
     const sidePercent = 100 + percent * targets.sideTargets;
+    const base = Math.ceil(centralLevel * 100 / centralPercent);
+    if (Math.floor(base * centralPercent / 100) !== centralLevel) return null;
+    return Math.round(Math.floor(base * sidePercent / 100) * stage.sideFraction);
+  }
+
+  function beamLevelsFitExactly(stage, targets, side, central) {
     for (const level of central[0].originals) {
       if (!central.every(x => x.originals.includes(level))) continue;
-      const base = Math.ceil(level * 100 / centralPercent);
-      if (Math.floor(base * centralPercent / 100) !== level) continue;
-      const sideLevel = Math.round(Math.floor(base * sidePercent / 100) * stage.sideFraction);
-      if (side.every(x => x.originals.includes(sideLevel))) return true;
+      const sideLevel = beamSideLevel(stage, targets, level);
+      if (sideLevel != null && side.every(x => x.originals.includes(sideLevel))) return true;
     }
     return false;
+  }
+
+  function beamLevelPairs(centralLevel, stages) {
+    const pairs = [];
+    for (const stage of stages) {
+      for (let centralTargets = 1; centralTargets <= 3; centralTargets++) {
+        for (let sideTargets = 1; sideTargets <= 3; sideTargets++) {
+          const sideLevel = beamSideLevel(stage, { centralTargets, sideTargets }, centralLevel);
+          if (sideLevel != null) pairs.push([centralLevel, sideLevel]);
+        }
+      }
+    }
+    return pairs;
   }
 
   function representativeOriginal(originals) {
@@ -1000,7 +1022,7 @@
   }
 
   function beamOverkillOriginalRange(hit, evidence, n, element, block, context, memo) {
-    const key = 'range|' + hit.seq + '|' + n + '|' + element;
+    const key = 'range|' + hit.seq + '|' + n + '|' + element + '|' + !!hit.omegaActive;
     if (memo.has(key)) return memo.get(key);
     const life = evidence.life && beamLeechRealDamageRange(hit, 'life', evidence.life.observed, n, block, context);
     const mana = evidence.mana && beamLeechRealDamageRange(hit, 'mana', evidence.mana.observed, n, block, context);
@@ -1025,7 +1047,7 @@
   }
 
   function beamOverkillFloorOriginal(hit, n, element, block, context, memo) {
-    const key = 'floor|' + hit.seq + '|' + n + '|' + element;
+    const key = 'floor|' + hit.seq + '|' + n + '|' + element + '|' + !!hit.omegaActive;
     if (memo.has(key)) return memo.get(key);
     const shown = beamOriginalsAtDamage(hit, hit.dmg, element, context);
     let floor = shown ? shown[0] : null;
@@ -1046,7 +1068,59 @@
     return floor;
   }
 
+  function beamOmegaAssignments(block, context) {
+    const visible = block.hits.filter(h => isMainHit(h) && !h.overkill && !h.zeroDamageDodge && !h.virtual);
+    const stages = beamSessionStages(context);
+    const tolerance = elementalBlockTolerance(block, context);
+    const reaches = (originals, levels) => originals.some(o => levels.some(level => Math.abs(o - level) <= tolerance));
+    const assignments = new Map([['', EMPTY_OMEGA_SET]]);
+    for (const element of beamElementPlan(block.action, context).order) {
+      const rows = [];
+      for (const hit of visible) {
+        const originalsOf = marked => {
+          const ev = withOmegaAssignment(context, new Set([hit]), marked, () => elementalOriginalCandidates(hit, element, context));
+          return ev && ev.known && ev.originals ? ev.originals : [];
+        };
+        const plain = originalsOf(EMPTY_OMEGA_SET);
+        if (plain.length) rows.push({ hit, plain, omega: originalsOf(new Set([hit])) });
+      }
+      const centralLevels = new Set();
+      for (const row of rows) {
+        for (const o of row.plain.concat(row.omega)) {
+          for (let d = -tolerance; d <= tolerance; d++) centralLevels.add(o + d);
+        }
+      }
+      for (const centralLevel of centralLevels) {
+        for (const levels of [[centralLevel]].concat(beamLevelPairs(centralLevel, stages))) {
+          const marked = rows.filter(row => !reaches(row.plain, levels));
+          if (!marked.every(row => reaches(row.omega, levels))) continue;
+          assignments.set(marked.map(row => row.hit.seq).join(','), new Set(marked.map(row => row.hit)));
+        }
+      }
+    }
+    return [...assignments.values()];
+  }
+
   function validateBeamSublineBlock(block, context) {
+    const base = validateBeamSublineBlockUnderAssignment(block, context);
+    if (!base || base.reason !== 'beam_subline_no_mastery_cluster') return base;
+    if (!hitPerkSessionActive(context) || context._omegaAssignment) return base;
+    const scope = new Set(block.hits);
+    const readings = [];
+    for (const marked of beamOmegaAssignments(block, context)) {
+      const stamps = [];
+      const result = SessionContext.withHitScopeField(context, '_hitStampCollector', stamps,
+        () => withOmegaAssignment(context, scope, marked, () => validateBeamSublineBlockUnderAssignment(block, context)));
+      if (result.ok) readings.push({ result, stamps, marks: result.omegaHits ? result.omegaHits.size : 0 });
+    }
+    const fewest = Math.min(...readings.map(r => r.marks));
+    const minimal = readings.filter(r => r.marks === fewest);
+    if (minimal.length !== 1 || !fewest) return base;
+    for (const op of minimal[0].stamps) recordHitStamp(context, op.hit, op.set, op.del);
+    return minimal[0].result;
+  }
+
+  function validateBeamSublineBlockUnderAssignment(block, context) {
     const action = block && block.action;
     if (!isBeamAction(action)) return null;
     const hits = (block.hits || []).filter(isMainHit);
@@ -1059,10 +1133,17 @@
     if (hits.length < 3 || (visible.length < 3 && !leechEvidence.size)) {
       return { ok: false, beam: true, reason: 'beam_subline_not_enough_hits' };
     }
+    const omegaAssignment = context && context._omegaAssignment;
+    const omegaReadings = new Map();
+    for (const h of omegaAssignment ? hits : []) {
+      if (!h.overkill || h.virtual) continue;
+      const reading = Object.assign({}, h, { omegaActive: true });
+      omegaReadings.set(h, reading);
+      if (leechEvidence.has(h)) leechEvidence.set(reading, leechEvidence.get(h));
+    }
     const virtualCount = (block.hits || []).filter(h => h && h.virtual && !hits.includes(h)).length;
     const plan = beamElementPlan(action, context);
-    const sessionStage = context && context.beamMasteryStage ? +context.beamMasteryStage : null;
-    const stages = beamMasteryStages(context).filter(s => !sessionStage || s.stage === sessionStage);
+    const stages = beamSessionStages(context);
     const enumerateAssignments = remaining => {
       let assignments = [{ side: [], central: [] }];
       for (const h of remaining) {
@@ -1076,6 +1157,15 @@
       return assignments;
     };
 
+    const acceptsCount = (h, count) => {
+      for (let n = count; n <= count + virtualCount; n++) {
+        if (hitAcceptsLeechNAnyOfficialRate(h, context.leechSetup, n, block, context).ok) return true;
+      }
+      return false;
+    };
+    const leechKeepsSubline = (own, other) => !omegaAssignment
+      || !own.some(h => visible.includes(h) && !acceptsCount(h, own.length) && acceptsCount(h, other.length));
+
     const results = [];
     for (const element of plan.order) {
       const perHit = [];
@@ -1087,19 +1177,24 @@
         perHit.push({ hit: h, originals: ev.originals, representative, state: beamCritStateKey(h) });
       }
       const memo = new Map();
-      const overkillFitsSubline = (h, count, cluster, anchorStates) => {
-        if (!h.overkill || h.virtual || !anchorStates.has(beamCritStateKey(h))) return true;
+      const overkillReading = (h, count, cluster, anchorStates) => {
+        if (!h.overkill || h.virtual || !anchorStates.has(beamCritStateKey(h))) return h;
         const tolerance = elementalClusterTolerance(cluster.center);
-        for (let virtualHits = 0; virtualHits <= virtualCount; virtualHits++) {
-          const floor = beamOverkillFloorOriginal(h, count + virtualHits, element, block, context, memo);
-          if (floor != null && floor > cluster.max + tolerance) continue;
-          const range = leechEvidence.has(h)
-            ? beamOverkillOriginalRange(h, leechEvidence.get(h), count + virtualHits, element, block, context, memo)
-            : null;
-          if (!range || (range[1] >= cluster.min - tolerance && range[0] <= cluster.max + tolerance)) return true;
-        }
-        return false;
+        return [h].concat(omegaReadings.get(h) || []).find(reading => {
+          for (let virtualHits = 0; virtualHits <= virtualCount; virtualHits++) {
+            const floor = beamOverkillFloorOriginal(reading, count + virtualHits, element, block, context, memo);
+            if (floor != null && floor > cluster.max + tolerance) continue;
+            const range = leechEvidence.has(reading)
+              ? beamOverkillOriginalRange(reading, leechEvidence.get(reading), count + virtualHits, element, block, context, memo)
+              : null;
+            if (!range || (range[1] >= cluster.min - tolerance && range[0] <= cluster.max + tolerance)) return true;
+          }
+          return false;
+        });
       };
+      const overkillOmegaOf = (...sublines) => new Map(sublines.flatMap(([sublineHits, cluster, anchorStates]) =>
+        sublineHits.filter(h => omegaReadings.has(h) && anchorStates.has(beamCritStateKey(h)))
+          .map(h => [h, overkillReading(h, sublineHits.length, cluster, anchorStates) !== h])));
       const elementResults = [];
       const tryStages = (sideCluster, centralCluster, sideHits, centralHits, side, central, fields) => {
         for (const stage of stages) {
@@ -1141,7 +1236,7 @@
               delta,
               tolerance,
               reason: 'beam_subline_mastery_cluster',
-            }, fields || {}));
+            }, fields));
           }
         }
       };
@@ -1165,9 +1260,11 @@
             const centralHits = central.map(x => x.hit).concat(assignment.central);
             if (!beamSublineLeechOk(sideHits, action, context)) continue;
             if (!beamSublineLeechOk(centralHits, action, context)) continue;
-            if (!sideHits.every(h => overkillFitsSubline(h, sideHits.length, sideCluster, sideStates))) continue;
-            if (!centralHits.every(h => overkillFitsSubline(h, centralHits.length, centralCluster, centralStates))) continue;
-            tryStages(sideCluster, centralCluster, sideHits, centralHits, side, central);
+            if (!leechKeepsSubline(sideHits, centralHits) || !leechKeepsSubline(centralHits, sideHits)) continue;
+            if (!sideHits.every(h => overkillReading(h, sideHits.length, sideCluster, sideStates))) continue;
+            if (!centralHits.every(h => overkillReading(h, centralHits.length, centralCluster, centralStates))) continue;
+            tryStages(sideCluster, centralCluster, sideHits, centralHits, side, central,
+              { overkillOmega: overkillOmegaOf([sideHits, sideCluster, sideStates], [centralHits, centralCluster, centralStates]) });
           }
         }
 
@@ -1195,20 +1292,30 @@
             if (!provenCandidates.length) continue;
             if (!beamSublineLeechOk(sideHits, action, context)) continue;
             if (!beamSublineLeechOk(centralHits, action, context)) continue;
-            if (!sideHits.every(h => overkillFitsSubline(h, sideHits.length, sideCluster, sideStates))) continue;
-            for (let virtualHits = 0; virtualHits <= virtualCount; virtualHits++) {
-              const ranges = provenCandidates.map(h =>
-                beamOverkillOriginalRange(h, leechEvidence.get(h), centralHits.length + virtualHits, element, block, context, memo));
-              if (ranges.some(range => !range)) continue;
-              const low = Math.max(...ranges.map(range => range[0]));
-              const high = Math.min(...ranges.map(range => range[1]));
-              if (low > high + elementalClusterTolerance((low + high) / 2)) continue;
-              const min = Math.min(low, high);
-              const max = Math.max(low, high);
-              const centralCluster = { min, max, center: (min + max) / 2, span: max - min, fromOverkill: true };
-              if (!centralHits.every(h => overkillFitsSubline(h, centralHits.length, centralCluster, sideStates))) continue;
-              tryStages(sideCluster, centralCluster, sideHits, centralHits, side, [],
-                { centralFromOverkill: true, reason: 'beam_subline_central_from_overkill_leech' });
+            if (!leechKeepsSubline(sideHits, centralHits) || !leechKeepsSubline(centralHits, sideHits)) continue;
+            if (!sideHits.every(h => overkillReading(h, sideHits.length, sideCluster, sideStates))) continue;
+            const provenReadings = omegaAssignment
+              ? enumerateAssignments(provenCandidates).map(({ side: plain, central: withOmega }) =>
+                plain.concat(withOmega.map(h => omegaReadings.get(h))))
+              : [provenCandidates];
+            for (const readings of provenReadings) {
+              for (let virtualHits = 0; virtualHits <= virtualCount; virtualHits++) {
+                const ranges = readings.map(reading =>
+                  beamOverkillOriginalRange(reading, leechEvidence.get(reading), centralHits.length + virtualHits, element, block, context, memo));
+                if (ranges.some(range => !range)) continue;
+                const low = Math.max(...ranges.map(range => range[0]));
+                const high = Math.min(...ranges.map(range => range[1]));
+                if (low > high + elementalClusterTolerance((low + high) / 2)) continue;
+                const min = Math.min(low, high);
+                const max = Math.max(low, high);
+                const centralCluster = { min, max, center: (min + max) / 2, span: max - min, fromOverkill: true };
+                if (!centralHits.every(h => overkillReading(h, centralHits.length, centralCluster, sideStates))) continue;
+                tryStages(sideCluster, centralCluster, sideHits, centralHits, side, [], {
+                  centralFromOverkill: true,
+                  reason: 'beam_subline_central_from_overkill_leech',
+                  overkillOmega: overkillOmegaOf([sideHits, sideCluster, sideStates], [centralHits, centralCluster, sideStates]),
+                });
+              }
             }
           }
         }
@@ -1231,6 +1338,11 @@
     if (!best) return { ok: false, beam: true, reason: 'beam_subline_no_mastery_cluster', candidates: results };
     const pool = spreadSearch ? ok.filter(r => r.element === best.element) : ok;
 
+    const omegaHits = new Set(omegaAssignment ? omegaAssignment.marked : []);
+    for (const h of omegaReadings.keys()) {
+      const read = pool.filter(r => r.overkillOmega.has(h));
+      if (read.length && read.every(r => r.overkillOmega.get(h))) omegaHits.add(h);
+    }
     const assignmentSignatures = Array.from(new Set(pool.map(r => r.assignmentSignature)));
     const resolvedSideHits = [];
     const resolvedCentralHits = [];
@@ -1263,6 +1375,7 @@
       beamMasteryStage: best.stage,
       beamValidStages: Array.from(new Set(pool.map(r => r.stage))),
       beamCentralFromOverkill: !!best.centralFromOverkill,
+      omegaHits: omegaHits.size ? omegaHits : null,
       beamSideCount: resolvedSideHits.length,
       beamCentralCount: resolvedCentralHits.length,
       beamAmbiguousCount: ambiguousHits.length,
@@ -1457,7 +1570,7 @@
     const retry = withOmegaAssignment(context, new Set(hits), marked,
       () => validateElementalBlockUnderAssignment(block, element, context));
     const accepted = retry.ok || ((staged || byStateLevel) && retry.evidence === 'absent');
-    return accepted ? Object.assign(retry, { omegaHits: marked }) : base;
+    return accepted ? Object.assign(retry, { omegaHits: retry.omegaHits || marked }) : base;
   }
 
   function validateElementalBlockUnderAssignment(block, element, context) {

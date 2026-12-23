@@ -61,6 +61,16 @@ const beamFinalBlockValidatedCheck = turn => {
     ? null
     : `esperado bloco final validado como beam; got ${det ? `${det.ok}/${det.reason}` : '-'}`;
 };
+const beamLinesCheck = (central, side) => turn => {
+  const hits = (turn.components || []).filter(comp => comp.comp === 'spell').flatMap(comp => comp.hits || []).filter(h => !h.virtual);
+  const token = h => `${h.dmg}${h.overkill ? ' OK' : ''}${h.omegaActive ? '+' : ''}`;
+  const line = list => list.slice().sort().join(', ');
+  const lineOf = name => line(hits.filter(h => (h.beamSide || null) === name).map(token));
+  const lines = (c, s, none) => `central [${c}] lateral [${s}] sem lado [${none}]`;
+  const want = lines(line(central), line(side), '');
+  const got = lines(lineOf('central'), lineOf('side'), lineOf(null));
+  return got === want ? null : `esperado ${want}; got ${got}`;
+};
 const spellNoAaCheck = (expectedSpellHits, labelPart) => turn => {
   const c = counts(turn);
   if (!(c.arrow === 0 && c.spell === expectedSpellHits && c.rune === 0 && c.grenade === 0)) {
@@ -2505,6 +2515,60 @@ export const CASES = [
       spellWithAaCheck(1, 17, "Hell's Core"), '20/Dec/2026'),
     C('ranking sorcerer nov24/11:56:17-eco-em-dois-segundos', 'ranking sorcerer nov24 server log.txt', 'ranking sorcerer nov24 local chat.txt', '11:56:17',
       spellWithAaCheck(1, 10, 'Death Echo'), '24/Nov/2026'),
+  ]),
+  ...W('M-039e: omega dentro do beam, cada sub-linha com o seu nível (`+` marca o golpe com omega). AbzyThomas 13:31:04, '
+    + 'dano-base 1416: central 1812 nos dois battlers 1981 e lateral 1268 no 1386; o 1469 é 1344 = 1268 × 1,06. italian 18:49:38, '
+    + 'dano-base 1320: central 1689 e lateral 1312; crypt mage 1468 e roaming dread 1595 são 1391 = 1312 × 1,06.', [
+    C('beam-omega/abzythomas-13:31:04', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '13:31:04',
+      t => spellWithAaCheck(1, 4, 'Great Death Beam')(t) || beamLinesCheck(['1981', '1981'], ['1386', '1469+'])(t), '20/Dec/2026'),
+    C('beam-omega/italian-18:49:38', 'italian Server Log.txt', 'italian Local Chat.txt', '18:49:38',
+      t => spellNoAaCheck(7, 'Great Death Beam')(t) || beamLinesCheck(['1826', '1783'], ['1419', '1419', '1504', '1468+', '1595+'])(t), '02/Oct/2026'),
+  ]),
+  ...W('M-039e: o golpe que matou também pode ter omega. 14:56:08 e 14:59:47: os bastions 127 (vida 35) e 142 (vida 39, mana 23) '
+    + 'roubam como um alvo só e são o AA; os bulwarks 466 OK e 828 OK (vida 230) e o bastion 1658 OK (vida 374, mana 140) só cabem no '
+    + 'central com omega.', [
+    C('beam-omega/abzythomas-14:56:08', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '14:56:08',
+      t => spellWithAaCheck(1, 7, 'Great Death Beam')(t)
+        || beamLinesCheck(['466 OK+', '828 OK+', '2691', '2854+'], ['1920', '1920', '2036+'])(t), '20/Dec/2026'),
+    C('beam-omega/abzythomas-14:59:47', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '14:59:47',
+      t => spellWithAaCheck(1, 7, 'Great Death Beam')(t)
+        || beamLinesCheck(['1658 OK+', '2528+'], ['1817', '1852', '1852', '1852', '1852'])(t), '20/Dec/2026'),
+  ]),
+  ...W('M-039e: o roubo do golpe que matou diz o lado dele. 13:15:09: os três centrais roubam como 3 alvos, então o 1790 OK é '
+    + 'lateral, e só cabe com omega. 15:24:03: 1557 OK roubou 256 de mana (os laterais, 99) e é central; 2017 OK roubou 105, 6% acima do '
+    + 'lateral no mesmo mob. 20:37:50: 2042 OK roubou 85 de mana, 6% acima dos 80 do lateral no mesmo mob. 20:38:17: 2300 OK roubou 393, '
+    + '6% acima dos 371 do central no mesmo mob, e 3915 OK 286, 6% acima dos 270 do lateral. zunino 07:44:40: 503 OK roubou 76 de mana e '
+    + 'é central; 1628 OK roubou 58, 6% acima dos 55 do lateral no mesmo mob.', [
+    C('beam-omega/abzythomas-13:15:09', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '13:15:09',
+      t => spellWithAaCheck(1, 8, 'Great Death Beam')(t)
+        || beamLinesCheck(['2519', '2519', '2645'], ['1790 OK+', '1850', '1850', '1886', '1886'])(t), '20/Dec/2026'),
+    C('beam-omega/abzythomas-15:24:03', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '15:24:03',
+      t => spellWithAaCheck(1, 6, 'Great Death Beam')(t)
+        || beamLinesCheck(['1557 OK+', '2515'], ['1112 OK+', '1952', '1952', '2017 OK+'])(t), '20/Dec/2026'),
+    C('beam-omega/abzythomas-20:37:50', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:37:50',
+      t => spellWithAaCheck(1, 10, 'Great Death Beam')(t)
+        || beamLinesCheck(['229 OK+', '2680', '2838', '2838'], ['1469 OK+', '1833', '1986', '1986', '1986', '2042 OK+'])(t), '20/Dec/2026'),
+    C('beam-omega/abzythomas-20:38:17', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:38:17',
+      t => spellWithAaCheck(1, 6, 'Great Death Beam')(t)
+        || beamLinesCheck(['2300 OK+', '5464', '5786'], ['3825', '3915 OK+', '4049'])(t), '20/Dec/2026'),
+    C('beam-omega/zunino-07:44:40', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:44:40',
+      t => spellWithAaCheck(1, 6, 'Great Death Beam')(t)
+        || beamLinesCheck(['503 OK+', '2266 OK+', '2365'], ['1538', '1628 OK+', '1842'])(t), '22/Dec/2026'),
+  ]),
+  ...W('M-039e: o roubo do golpe inteiro confirma o lado dele. 20:28:57: 6917, 2881 e 2949 roubam como 4 alvos, 4843, 2064 e os 2017 '
+    + 'como 5; 2702 OK roubou 406 de vida, 6% acima dos 383 do 4843, mesmo mob e mesmo crítico. 20:29:57: o crypt mage 5963 (vida 485, '
+    + 'mana 311) rouba como 4 alvos e é central; o lateral tem 3. 19:31:14: os três golpes que mataram roubam como 6 alvos e só fecham '
+    + 'no lateral com omega, cada um pelo crítico do próprio mob (3439 OK e 150 OK no 1781 do roaming dread 4013, 3829 OK no 1733 do '
+    + 'crypt mage 4437).', [
+    C('beam-omega/abzythomas-19:31:14', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:31:14',
+      t => spellWithAaCheck(1, 9, 'Great Death Beam')(t)
+        || beamLinesCheck(['5733', '5733', '6340'], ['150 OK+', '3439 OK+', '3829 OK+', '4013', '4437', '4437'])(t), '20/Dec/2026'),
+    C('beam-omega/abzythomas-20:28:57', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:28:57',
+      t => spellWithAaCheck(1, 9, 'Great Death Beam')(t)
+        || beamLinesCheck(['1057 OK+', '2881', '2949', '6917'], ['2017', '2017', '2064', '2702 OK+', '4843'])(t), '20/Dec/2026'),
+    C('beam-omega/abzythomas-20:29:57', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:29:57',
+      t => spellWithAaCheck(1, 7, 'Great Death Beam')(t)
+        || beamLinesCheck(['2492 OK+', '5392', '5392', '5963'], ['2077 OK+', '3774', '3774'])(t), '20/Dec/2026'),
   ]),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
