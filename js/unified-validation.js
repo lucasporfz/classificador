@@ -72,7 +72,7 @@
   function bountyDamageBasisUnknown(hit, context) {
     if (!hit || !hit.bountyTalisman) return false;
     const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
-    return !(damage && damage.confidence !== 'unknown' && damage.multiplier > 1);
+    return !(damage && damage.confidence !== 'unknown' && damage.multiplier > 0);
   }
 
   const BOUNTY_DAMAGE_MIN_MULTIPLIER = 1 + root.UnifiedFormulas.bountyTalismanBonusForLevel(0);
@@ -80,7 +80,8 @@
     if (!bountyDamageBasisUnknown(hit, context) || hit.overkill || !(n >= 1)) return false;
     const observed = +hit.manaLeech || 0;
     if (!(observed > 0)) return false;
-    const ceilingBasis = leechDamageBasis(hit, context, true) / BOUNTY_DAMAGE_MIN_MULTIPLIER;
+    const pending = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
+    const ceilingBasis = leechDamageBasis(hit, context, true) / BOUNTY_DAMAGE_MIN_MULTIPLIER / (pending && pending.elite ? root.UnifiedFormulas.BOUNTY_ELITE_MULTIPLIER : 1);
     if (!(ceilingBasis > 0)) return false;
     const rates = leechEffectiveRateCandidates(setup, 'mana', block, hit, context);
     if (!rates.length) return false;
@@ -3322,6 +3323,7 @@
     leechMinorBonusOptionsForHit,
     leechEffectiveRateCandidates,
     leechDeclaredN,
+    bountyUnknownManaCeilingRefutesN,
     leechDeclaresN,
     observedLeechAcceptsN,
     hitAcceptsLeechNAnyOfficialRate,

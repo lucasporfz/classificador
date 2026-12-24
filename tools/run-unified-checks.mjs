@@ -37,6 +37,12 @@ const INVARIANTS = {
   expect: 'sem violacao de invariante mecanico',
 };
 
+const RANKING = {
+  name: 'logs do ranking (sem piora turno a turno)',
+  args: ['tools/check-ranking-logs.mjs'],
+  expect: 'ranking ok',
+};
+
 function discoverTests() {
   return fs
     .readdirSync(path.join(ROOT, 'tests'))
@@ -45,7 +51,7 @@ function discoverTests() {
     .map(f => ({ name: `tests/${f}`, args: [`tests/${f}`] }));
 }
 
-const ENGINE_ROOT_ITEMS = ['app', 'css', 'docs', 'js', 'logs', 'scripts', 'tests', 'tools', 'index.html', 'package.json'];
+const ENGINE_ROOT_ITEMS = ['app', 'css', 'docs', 'js', 'logs', 'logs-ranking', 'scripts', 'tests', 'tools', 'index.html', 'package.json'];
 
 function runWithEngineDir(engineDir, forwarded) {
   const source = path.resolve(engineDir, 'js');
@@ -55,7 +61,7 @@ function runWithEngineDir(engineDir, forwarded) {
   }
   const root = path.join(ROOT, 'reports', 'engine-dir-root');
   fs.rmSync(root, { recursive: true, force: true });
-  for (const item of ENGINE_ROOT_ITEMS) fs.cpSync(path.join(ROOT, item), path.join(root, item), { recursive: true });
+  for (const item of ENGINE_ROOT_ITEMS.filter(name => fs.existsSync(path.join(ROOT, name)))) fs.cpSync(path.join(ROOT, item), path.join(root, item), { recursive: true });
   fs.cpSync(source, path.join(root, 'js'), { recursive: true });
   console.log(`Motor de ${source}, em ${root}`);
   const res = spawnSync(process.execPath, ['tools/run-unified-checks.mjs', ...forwarded], { cwd: root, stdio: 'inherit', env: { ...process.env, UNIFIED_CHECKS_ENGINE_DIR: '1' } });
@@ -87,7 +93,7 @@ if (engineFlag >= 0) {
   }
   runWithEngineDir(engineDir, args);
 }
-const validModes = new Set(['--gabarito', '--invariants', '--tests']);
+const validModes = new Set(['--gabarito', '--invariants', '--tests', '--ranking']);
 const modes = new Set();
 let match = null;
 
@@ -109,7 +115,7 @@ for (let index = 0; index < args.length; index++) {
 }
 
 if (match !== null && modes.size !== 1) {
-  console.error('Uso invalido: --match exige exatamente um modo: --gabarito, --invariants ou --tests.');
+  console.error('Uso invalido: --match exige exatamente um modo: --gabarito, --invariants, --tests ou --ranking.');
   process.exit(2);
 }
 
@@ -124,6 +130,7 @@ if (all || (modes.has('gabarito') && modes.has('invariants'))) {
 } else if (modes.has('invariants')) {
   targets.push(scoped(INVARIANTS));
 }
+if ((all && !process.env.UNIFIED_CHECKS_ENGINE_DIR) || modes.has('ranking')) targets.push(scoped(RANKING));
 if (all || modes.has('tests')) {
   targets.push(...[RULE_INDEX, ...(process.env.UNIFIED_CHECKS_ENGINE_DIR ? [] : [AUDIT_VARIANTS]), ...discoverTests()].filter(target => match === null || target.name.includes(match)));
 }

@@ -82,7 +82,7 @@ Depois de qualquer alteração no classificador, rodar:
 node tools/run-unified-checks.mjs
 ```
 
-Isso roda os três alvos (dá pra isolar com `--gabarito`, `--invariants`, `--tests`):
+Isso roda os quatro alvos (dá pra isolar com `--gabarito`, `--invariants`, `--ranking`, `--tests`):
 
 - gabarito curado (`tools/gabarito-unified.mjs`);
 - varredura exaustiva de invariantes mecânicos sobre **TODAS as sessões de TODOS os pares,
@@ -90,6 +90,7 @@ Isso roda os três alvos (dá pra isolar com `--gabarito`, `--invariants`, `--te
   T-006 e rótulos concretos, que o gabarito curado não cobre. A cobertura é normativa
   (D-017a): a única exclusão admitida é `CORPUS_EXCLUSIONS`, e é **proibido** reintroduzir
   recorte por data. Travada por `tests/unified-invariants.test.mjs`;
+- os envios de `logs-ranking/`, turno a turno, contra a referência local (`tools/check-ranking-logs.mjs`);
 - todos os `tests/*.test.mjs`, descobertos do disco.
 
 A validação é 100% Node: os wrappers Python antigos foram removidos, e `python3` no Windows

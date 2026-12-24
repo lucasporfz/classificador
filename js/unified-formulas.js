@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-3fc7b82f93f1';
+  const VERSION = 'unified-41adda801b00';
   const CUTOFF_KEY = 20260616;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
@@ -164,6 +164,11 @@
       + 0.005 * Math.min(level, 15)
       + 0.0025 * Math.max(level - 15, 0);
     return Math.round(bonus * 1e6) / 1e6;
+  }
+  const BOUNTY_ELITE_MULTIPLIER = 0.75;
+  function bountyDamageFact(level, elite) {
+    const bonus = bountyTalismanBonusForLevel(level);
+    return { level, bonus, elite: !!elite, multiplier: (elite ? BOUNTY_ELITE_MULTIPLIER : 1) * (1 + bonus) };
   }
   function applyBountyLifeLeech(rate, bountyLifeBonus) {
     return rate + (+bountyLifeBonus || 0);
@@ -589,12 +594,21 @@
     return halfToFloat(sign | ((((bits & 0x7fffff) | 0x800000) + (0x800000 >> (val - 102))) >> (126 - val)));
   }
 
+  const LAST_VISIT_TIMEZONE_MS = 86400000;
   function sessionDateKey(text) {
     const months = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Sept: 9, Oct: 10, Nov: 11, Dec: 12 };
     const m = /saved\s+\w+\s+(\w+)\s+(\d+)\s+\d{2}:\d{2}:\d{2}\s+(\d{4})/i.exec(String(text || ''));
     if (!m) return null;
-    const month = months[m[1]] || 0;
-    return (+m[3]) * 10000 + month * 100 + (+m[2]);
+    const parts = d => [+d[3], months[d[2]] || 0, +d[1]];
+    const key = ([year, month, day]) => year * 10000 + month * 100 + day;
+    const time = ([year, month, day]) => Date.UTC(year, month - 1, day);
+    const saved = [+m[3], months[m[1]] || 0, +m[2]];
+    let session = saved;
+    const [own] = String(text).slice(m.index + m[0].length).split(/^Channel .+ saved /m);
+    for (const v of own.matchAll(/Your last visit in Tibia: (\d+)\. (\w+) (\d{4})/g)) {
+      if (time(parts(v)) - time(saved) > LAST_VISIT_TIMEZONE_MS && time(parts(v)) > time(session)) session = parts(v);
+    }
+    return key(session);
   }
 
   function modPercent(q) {
@@ -791,7 +805,7 @@
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
       const combined = bountyCombinedForHit(hit, damage);
       if (combined) m *= (1 + combined.classBonus) * (1 + bountyTalismanBonusForLevel(combined.level));
-      else if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) { if (!(damage && damage.confidence === 'unknown' && context && context.bountyUnknownAsShown)) return null; }
+      else if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 0)) { if (!(damage && damage.confidence === 'unknown' && context && context.bountyUnknownAsShown)) return null; }
       else m *= damage.multiplier;
     }
     m *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
@@ -821,6 +835,7 @@
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
       const combined = bountyCombinedForHit(hit, damage);
       if (combined) { add(1 + combined.classBonus); add(1 + bountyTalismanBonusForLevel(combined.level)); }
+      else if (damage && damage.elite && damage.multiplier > 0) { add(BOUNTY_ELITE_MULTIPLIER); add(1 + damage.bonus); }
       else if (damage && damage.multiplier > 1) add(damage.multiplier);
     }
     add(gravSanMultiplierAtTs(context, hit.ts, hit));
@@ -1675,6 +1690,8 @@
     VOIDS_BONUSES,
     bountyTalismanBonusForLevel,
     bountyTalismanLevelsWithinBonus,
+    BOUNTY_ELITE_MULTIPLIER,
+    bountyDamageFact,
     applyBountyLifeLeech,
     WEAPON_LEECH_BONUS,
     MAX_WEAPON_LEECH_BONUSES,

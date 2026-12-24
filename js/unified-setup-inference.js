@@ -16,6 +16,8 @@
     PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS,
     bountyTalismanBonusForLevel,
     bountyTalismanLevelsWithinBonus,
+    bountyDamageFact,
+    BOUNTY_ELITE_MULTIPLIER,
     applyBountyLifeLeech,
     leechValueToleranceForN,
     distinctMainMobCount,
@@ -69,21 +71,23 @@
     let dmg = +(hit && hit.dmg) || 0;
     if (!(dmg > 0)) return 0;
     let divisor = 1;
+    let elite = false;
     if (hit && hit.isPrey && !leechFollowsShownDamage(context)) divisor *= 1.25;
     if (hit && hit.bountyTalisman) {
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
-      if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) {
+      if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 0)) {
         if (!preserveUnknownBounty) return 0;
       } else {
-        divisor *= damage.multiplier;
+        elite = !!damage.elite;
+        divisor *= elite ? 1 + damage.bonus : damage.multiplier;
       }
     }
     if (!leechFollowsShownDamage(context)) divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts);
     divisor *= bestiaryClassMultiplierForHit(hit, context);
     if (combatMasteryFactor > 1) divisor *= combatMasteryFactor;
-    if (!(divisor > 0) || divisor === 1) return dmg;
-    return Math.ceil(dmg / divisor - 1e-9);
+    const basis = !(divisor > 0) || divisor === 1 ? dmg : Math.ceil(dmg / divisor - 1e-9);
+    return elite ? Math.ceil(basis / BOUNTY_ELITE_MULTIPLIER - 1e-9) : basis;
   }
 
   function inferLeechSetup(input, context) {
@@ -193,7 +197,7 @@
       && context.bountyTalismanSetup.damage;
     const bountyDamageKnown = !hit.bountyTalisman
       || (bountyDamage && bountyDamage.confidence !== 'unknown'
-        && bountyDamage.multiplier > 1);
+        && bountyDamage.multiplier > 0);
     if (!bountyDamageKnown) return null;
     const damage = leechDamageBasis(hit, context, false);
     if (!(observed > 0) || !(damage > 0)) return null;
@@ -919,16 +923,30 @@
   }
 
   const BOUNTY_MANA_FALLBACK_MIN_FITS = 3;
+  function bountyEliteProvenByMana(hits, setup, context) {
+    if (leechFollowsShownDamage(context)) return false;
+    const strongest = Math.max(...VOIDS_BONUSES);
+    const proofs = hits.filter(hit => {
+      if (!isKnightStanceKnownAt(context, hit.ts)) return false;
+      const charmed = setup.voidsMob ? setup : Object.assign({}, setup, { voidsMob: hit.mob, voidsBonus: strongest });
+      return validation.bountyUnknownManaCeilingRefutesN(hit, charmed, 1, null, context);
+    });
+    return proofs.length >= BOUNTY_MANA_FALLBACK_MIN_FITS;
+  }
   function inferBountyDamageFromManaCeiling(hits, manaVote, context) {
     const manaBase = manaVote && manaVote.baseKnown !== false ? +manaVote.base || 0 : 0;
     if (!(manaBase > 0)) return unknownBountyTalismanAxis('mana_ceiling_without_mana_rate');
     const setup = { manaBase, voidsMob: manaVote.candidateMob, voidsBonus: manaVote.candidateBonus };
     const rows = [];
-    for (const hit of hits || []) {
-      if (!hit || !hit.bountyTalisman || !isMainHit(hit) || hit.virtual || hit.overkill || hit.isPrey) continue;
-      const observed = +hit.manaLeech || 0;
-      if (!(observed > 0)) continue;
-      const declared = validation.leechDeclaredN(hit, setup, null, context);
+    const marked = (hits || []).filter(hit => hit && hit.bountyTalisman && isMainHit(hit)
+      && !hit.virtual && !hit.overkill && !hit.isPrey && +hit.manaLeech > 0);
+    const elite = bountyEliteProvenByMana(marked, setup, context);
+    const unknownContext = elite
+      ? Object.assign({}, context, { bountyTalismanSetup: { damage: Object.assign(unknownBountyTalismanAxis('elite_level_pending'), { elite }) } })
+      : context;
+    for (const hit of marked) {
+      const observed = +hit.manaLeech;
+      const declared = validation.leechDeclaredN(hit, setup, null, unknownContext);
       if (!declared || !declared.ceiling || declared.n !== 1) continue;
       if (leechFollowsShownDamage(context) && gravSanMultiplierAtTs(context, hit.ts, hit) !== 1) continue;
       const rates = validation.leechEffectiveRateCandidates(setup, 'mana', null, hit, context);
@@ -937,7 +955,7 @@
       let maxLevel = null;
       const fits = [];
       for (let level = 0; ; level++) {
-        const damage = { multiplier: 1 + bountyTalismanBonusForLevel(level) };
+        const damage = bountyDamageFact(level, elite);
         const levelContext = Object.assign({}, context, { bountyTalismanSetup: { damage } });
         const [low, high] = finalBonusPreimage(+hit.dmg, finalBonusFactors(hit, levelContext));
         if (Math.ceil(high * rate) < observed) break;
@@ -948,7 +966,7 @@
       if (maxLevel == null) continue;
       rows.push({ ts: hit.ts, mob: hit.mob, dmg: hit.dmg, observed, maxLevel, fits });
     }
-    if (!rows.length) return unknownBountyTalismanAxis('mana_ceiling_without_n1_marked_hit');
+    if (!rows.length) return Object.assign(unknownBountyTalismanAxis('mana_ceiling_without_n1_marked_hit'), { elite });
     const ceilingLevel = Math.min(...rows.map(r => r.maxLevel));
     const fitsByLevel = {};
     for (let level = 0; level <= ceilingLevel; level++) {
@@ -958,15 +976,11 @@
     for (let level = 0; level <= ceilingLevel; level++) {
       if (best == null || fitsByLevel[level] >= fitsByLevel[best]) best = level;
     }
-    const evidence = { evidenceCount: rows.length, ceilingLevel, fitsByLevel };
+    const evidence = { evidenceCount: rows.length, ceilingLevel, fitsByLevel, elite };
     if (best == null || fitsByLevel[best] < BOUNTY_MANA_FALLBACK_MIN_FITS) {
       return Object.assign(unknownBountyTalismanAxis('mana_ceiling_insufficient_fits'), evidence);
     }
-    const bonus = bountyTalismanBonusForLevel(best);
-    return Object.assign({
-      level: best,
-      bonus,
-      multiplier: 1 + bonus,
+    return Object.assign(bountyDamageFact(best, elite), {
       confidence: 'weak',
       source: 'frozen_mana_leech_ceiling',
       contradictions: 0,
@@ -1081,7 +1095,7 @@
         context.bountyTalismanSetup = Object.assign({}, context.bountyTalismanSetup, { damage: fromMana });
         SessionContext.invalidateReversalCache(context);
       } else {
-        damageAxis = Object.assign({}, damageAxis, { manaCeilingFallback: fromMana });
+        damageAxis = Object.assign({}, damageAxis, { manaCeilingFallback: fromMana, elite: !!fromMana.elite });
       }
     }
     const damageKnown = damageAxis.confidence !== 'unknown';
@@ -1901,6 +1915,7 @@
     exposeWeaknessManaPerkHypotheses,
     isMobEligibleForMinorCharm,
     detectCharmCandidateMobsFromColocatedTurns,
+    inferBountyDamageFromManaCeiling,
     inferLeechSetupJointBaseAndCharm,
     inferLeechSetupFromGoldObservations,
     inferBountyDamageFromFrozenComponents,

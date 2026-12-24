@@ -2115,7 +2115,7 @@
       if (h.isPrey) dmg /= 1.25;
       if (h.bountyTalisman) {
         const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
-        if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 1)) continue;
+        if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 0)) continue;
         dmg /= damage.multiplier;
       }
       if (gravBonus > 0 && h.gravSanActive !== false && gravSanHitInWindow(context, h.ts)) dmg /= 1 + gravBonus;
