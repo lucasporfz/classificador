@@ -71,7 +71,7 @@
       label: r.label, kind: r.kind, turns: r.turns,
       hitsMean: +num(r.hitsMean).toFixed(3),
       hitsAdj: +adjustedHits(r, bonus, carpetBy.get(idOf(r))).toFixed(3),
-      maxTurnDmg: Math.max(0, ...(r.damageTimeline || [0])),
+      maxTurnDmg: Math.max(0, ...((r._clsCharmOriginal || r).damageTimeline || [0])),
     }));
     const den = ui.rows.reduce((a, r) => a + num(r.turns), 0), used = num(ui.gravSanComponentsUsed);
     const trace = (ui.turnTrace || []).filter(t => !t.partialEdge);
