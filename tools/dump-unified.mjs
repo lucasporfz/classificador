@@ -249,7 +249,11 @@ function valueAfter(argv, flag, fallback) {
   return index >= 0 ? (argv[index + 1] || fallback) : fallback;
 }
 
+const KNOWN_FLAGS = ['--pair', '--pairs', '--artifacts-dir', '--write-candidate', '--promote-candidate'];
+
 function runCli(argv) {
+  const unknown = argv.find(arg => arg.startsWith('--') && !KNOWN_FLAGS.includes(arg));
+  if (unknown) throw new Error(`Flag desconhecida: ${unknown}. Use: ${KNOWN_FLAGS.join(' ')}`);
   const artifactsDir = valueAfter(argv, '--artifacts-dir', DEFAULT_ARTIFACTS_DIR);
   if (argv.includes('--promote-candidate')) {
     if (argv.includes('--write-candidate') || argv.includes('--pair') || argv.includes('--pairs')) {

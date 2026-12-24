@@ -51,7 +51,7 @@ function discoverTests() {
     .map(f => ({ name: `tests/${f}`, args: [`tests/${f}`] }));
 }
 
-const ENGINE_ROOT_ITEMS = ['app', 'css', 'docs', 'js', 'logs', 'logs-ranking', 'scripts', 'tests', 'tools', 'index.html', 'package.json'];
+const ENGINE_ROOT_ITEMS = ['app', 'brand', 'css', 'docs', 'downloads', 'img', 'js', 'logs', 'logs-ranking', 'scripts', 'tests', 'tools', 'index.html', 'index-ranking.html', 'package.json'];
 
 function runWithEngineDir(engineDir, forwarded) {
   const source = path.resolve(engineDir, 'js');
@@ -63,6 +63,7 @@ function runWithEngineDir(engineDir, forwarded) {
   fs.rmSync(root, { recursive: true, force: true });
   for (const item of ENGINE_ROOT_ITEMS.filter(name => fs.existsSync(path.join(ROOT, name)))) fs.cpSync(path.join(ROOT, item), path.join(root, item), { recursive: true });
   fs.cpSync(source, path.join(root, 'js'), { recursive: true });
+  spawnSync(process.execPath, ['tools/engine-version.mjs', '--write'], { cwd: root, stdio: 'inherit' });
   console.log(`Motor de ${source}, em ${root}`);
   const res = spawnSync(process.execPath, ['tools/run-unified-checks.mjs', ...forwarded], { cwd: root, stdio: 'inherit', env: { ...process.env, UNIFIED_CHECKS_ENGINE_DIR: '1' } });
   process.exit(res.status ?? 3);

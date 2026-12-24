@@ -16,6 +16,7 @@ const ENGINE_FILES = [
 ];
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 const DAY = 86400000;
+const KNOWN_FLAGS = ['--only', '--one', '--engine-dir', '--dates', '--list', '--write'];
 
 export function dateConflict(text) {
   const header = /^Channel .+ saved \w+ (\w+) +(\d+) \d{2}:\d{2}:\d{2} (\d{4})/m.exec(text);
@@ -41,6 +42,26 @@ export function compareRanking(before, after) {
     if (worse.length || changed || old.unresolved.length !== now.unresolved.length) rows.push({ id, before: old.unresolved.length, now: now.unresolved.length, worse, changed });
   }
   return rows;
+}
+
+export function changedTurns(before, after) {
+  const old = new Map(before.turns);
+  const now = new Map(after.turns);
+  return [...new Set([...old.keys(), ...now.keys()])].filter(clock => old.get(clock) !== now.get(clock)).sort()
+    .map(clock => `${clock}  ${describeTurn(old.get(clock))}  →  ${describeTurn(now.get(clock))}`);
+}
+
+function describeTurn(value) {
+  if (value === undefined) return 'sem turno';
+  const [status, hits] = value.split('|');
+  if (status !== 'resolved') return 'sem classificação';
+  const counts = new Map();
+  for (const hit of hits.split(',').filter(Boolean)) {
+    const [component, label] = hit.split(':');
+    const name = component === 'arrow' ? 'AA' : label;
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return [...counts].map(([name, count]) => `${name} ${count}`).join(' + ');
 }
 
 function pairs() {
@@ -87,6 +108,8 @@ function spawnOne(root, id) {
 
 async function main() {
   const args = process.argv.slice(2);
+  const unknown = args.find(arg => arg.startsWith('--') && !KNOWN_FLAGS.includes(arg));
+  if (unknown) { console.error(`Flag desconhecida: ${unknown}. Use: ${KNOWN_FLAGS.join(' ')}`); process.exitCode = 2; return; }
   const value = flag => { const i = args.indexOf(flag); return i < 0 ? null : args[i + 1]; };
   const root = path.resolve(value('--engine-dir') || ROOT);
   if (value('--one')) return classifyOne(root, value('--one'));
@@ -111,7 +134,10 @@ async function main() {
   const before = hasBaseline ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {};
   if (!hasBaseline && !args.includes('--write')) { console.log('FAIL ranking sem referência: rode com --write no motor do commit aceito'); process.exitCode = 3; return; }
   const rows = compareRanking(before, after);
-  for (const r of rows) console.log(r.isNew ? `NOVO ${r.id}: ${r.now} sem classificação` : `MUDOU ${r.id}: ${r.before} → ${r.now} sem classificação, ${r.changed} turnos mudaram${r.worse.length ? `, PIORARAM ${r.worse.join(' ')}` : ''}`);
+  for (const r of rows) {
+    console.log(r.isNew ? `NOVO ${r.id}: ${r.now} sem classificação` : `MUDOU ${r.id}: ${r.before} → ${r.now} sem classificação, ${r.changed} turnos mudaram${r.worse.length ? `, PIORARAM ${r.worse.join(' ')}` : ''}`);
+    if (args.includes('--list') && !r.isNew) for (const line of changedTurns(before[r.id], after[r.id])) console.log(`  ${line}`);
+  }
   if (!only) for (const id of Object.keys(before)) if (!after[id]) console.log(`SUMIU ${id}: está na referência e não em logs-ranking`);
   if (args.includes('--write')) { fs.writeFileSync(BASELINE, JSON.stringify({ ...before, ...after })); console.log('baseline gravado'); return; }
   for (const r of rows) for (const clock of r.worse || []) console.log(`FAIL ranking ${r.id} ${clock}`);
