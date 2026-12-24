@@ -127,12 +127,11 @@
 
   const S = { run: 0, phase: 'idle', summary: null, texts: null, key: null, reason: null, hash: null, sessionId: null, scope: 'hunt', best: false, busy: false, standing: null, icons: null, preview: undefined, isPublic: false, owner: false, ownerErr: false };
 
-  const MONTHS = { Jan: 1, Feb: 2, Mar: 3, Apr: 4, May: 5, Jun: 6, Jul: 7, Aug: 8, Sep: 9, Sept: 9, Oct: 10, Nov: 11, Dec: 12 };
-  function headerInfo(text) {
-    const m = /^Channel .+ saved \w+ (\w+) +(\d+) \d{2}:\d{2}:\d{2} (\d{4})/m.exec(text || '');
-    if (!m) return null;
-    const mo = MONTHS[m[1]] || 0;
-    return { key: +m[3] * 10000 + mo * 100 + +m[2], iso: m[3] + '-' + String(mo).padStart(2, '0') + '-' + String(+m[2]).padStart(2, '0') };
+  function sessionDate(text) {
+    const key = UnifiedFormulas.sessionDateKey(text);
+    if (key == null) return null;
+    const k = String(key);
+    return { key, iso: k.slice(0, 4) + '-' + k.slice(4, 6) + '-' + k.slice(6) };
   }
   const headerCount = text => (String(text).match(/^Channel .+ saved /gm) || []).length;
 
@@ -179,7 +178,7 @@
   async function onClassified(id, sv, lc, res) {
     try {
       const speaker = res && res.unifiedSource && res.unifiedSource.selectedSpeaker;
-      const info = headerInfo(sv);
+      const info = sessionDate(sv);
       const summary = RS.summaryFromUiResult(res, { level: RS.levelFromLocalChat(lc, speaker), date: info ? info.iso : null, spawns: await spawns() });
       if (id !== S.run) return;
       if (summary.error) { Object.assign(S, { phase: 'ineligible', summary: null, reason: ['err_class', { e: summary.error }] }); return render(); }
