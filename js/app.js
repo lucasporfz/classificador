@@ -236,6 +236,12 @@ function clsDetailComponentLabel(hit, turn) {
   return comp || '';
 }
 
+function clsCastWithoutHitRow(cast) {
+  if (!cast) return '';
+  const cells = [clsFmtTurnTs(cast.ts), '-', t('cls_td_no_hit').replace('{action}', clsSpellNameSafe(cast.label)), '-', '-', '-', '-'];
+  return '<tr>' + cells.map((cell, i) => '<td' + (i === 1 ? ' style="text-align:right"' : '') + '>' + clsEscapeHtml(cell) + '</td>').join('') + '</tr>';
+}
+
 function clsDetailCritLabel(hit) {
   if (!hit) return '-';
   if (hit.onslaught) return (hit.realCrit || hit.lowBlow) ? t(hit.savageBlow ? 'cls_td_crit_savage_onslaught' : 'cls_td_crit_onslaught') : 'Onslaught';
@@ -361,6 +367,7 @@ function renderTurnDetail(turns, res, selectedIndex) {
               '<td>' + clsEscapeHtml(h.mob || '') + '</td>' +
             '</tr>'
           ).join('') +
+          clsCastWithoutHitRow(turn.castWithoutHit) +
         '</tbody></table>' +
       '</div>';
   }

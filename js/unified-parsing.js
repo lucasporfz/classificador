@@ -52,10 +52,22 @@
     return null;
   }
 
+  const RUNE_COOLDOWN_SECONDS = 2;
+
+  function consumedRuneUses(attempts, firstTs) {
+    return attempts.filter((use, i) => {
+      if (use.ts - firstTs < RUNE_COOLDOWN_SECONDS) return true;
+      const later = attempts.slice(i + 1).filter(other => other.name === use.name);
+      const change = later.findIndex(other => other.count !== use.count);
+      if (change < 0 || later[change].count > use.count) return true;
+      return !later.slice(0, change).some(other => other.ts - use.ts >= RUNE_COOLDOWN_SECONDS);
+    });
+  }
+
   function parseServerFacts(serverText) {
     const events = [];
     const hits = [];
-    const runeUses = [];
+    const runeAttempts = [];
     const xpLines = [];
     const leechLines = [];
     const selfHealLines = [];
@@ -64,7 +76,7 @@
     const tsPattern = /^(\d{2}):(\d{2}):(\d{2})\s+(.*)$/;
     const attackPattern = /(?:(?:A|An|The)\s+)?([A-Za-z][A-Za-z\s'\-]+?)\s+loses\s+(\d+)\s+hitpoints\s+due to your\s+(critical attack|attack)\b\.?\s*(\([^)]*\))?/i;
     const hazardDodgePattern = /(?:(?:A|An|The)\s+)?([A-Za-z][A-Za-z\s'\-]+?)\s+dodged your attack\.\s*(\([^)]*\))?/i;
-    const runeUsePattern = /Using one of\s+\d+\s+(.+?)\s+runes?\b/i;
+    const runeUsePattern = /Using one of\s+(\d+)\s+(.+?)\s+runes?\b/i;
     const xpPattern = /You gained\s+(\d+)\s+experience(?:\s+points?)?/i;
     const transcendencePattern = /^Transcendence was triggered\.?/i;
     const lifeLeechPattern = /^You were healed for\s+(\d+)\s+hitpoints\./i;
@@ -74,6 +86,7 @@
     const potionUsePattern = /^Using one of\s+\d+\s+.+?\s+potions?\b/i;
     const resourceLossPattern = /^You lose\s+\d+\s+(hitpoints|mana)\b/i;
     let pendingLeechHit = null;
+    let aaLineHit = null;
     let lastPotionTs = null;
     let hasFieldRuneUse = false;
     let seq = 0;
@@ -89,6 +102,7 @@
       const lineOrdinal = rawLineOrdinal++;
       const ts = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
       const body = m[4];
+      if (aaLineHit && !(manaLeechPattern.test(body) || xpPattern.test(body) || resourceLossPattern.test(body))) aaLineHit = null;
       if (potionUsePattern.test(body)) {
         lastPotionTs = ts;
         barrierEpoch++;
@@ -193,10 +207,9 @@
       const ml = manaLeechPattern.exec(body);
       if (ml) {
         const line = { kind: 'manaLeech', seq: seq++, ts, clock: tsToClock(ts), value: +ml[1], rawLine };
-        const previous = events[events.length - 1];
         events.push(line); leechLines.push(line);
-        if (pendingLeechHit && pendingLeechHit.ts === ts && !(pendingLeechHit.manaLeech > 0)) { pendingLeechHit.manaLeech = +ml[1]; line.leechHit = pendingLeechHit; }
-        else if (previous && previous.kind === 'manaLeech' && previous.leechHit && previous.ts === ts && !(previous.leechHit.aaManaLine > 0)) previous.leechHit.aaManaLine = +ml[1];
+        if (pendingLeechHit && pendingLeechHit.ts === ts && !(pendingLeechHit.manaLeech > 0)) { pendingLeechHit.manaLeech = +ml[1]; aaLineHit = pendingLeechHit; }
+        else if (aaLineHit && aaLineHit.ts === ts && !(aaLineHit.aaManaLine > 0)) { aaLineHit.aaManaLine = +ml[1]; aaLineHit = null; }
         pendingLeechHit = null;
         continue;
       }
@@ -219,11 +232,11 @@
 
       const ru = runeUsePattern.exec(body);
       if (ru) {
-        const name = normalizeRuneName(ru[1]);
+        const name = normalizeRuneName(ru[2]);
         const profile = runeProfile(name);
-        const ev = { kind: 'runeUse', seq: seq++, ts, clock: tsToClock(ts), name, profile, ignored: !profile, rawLine };
+        const ev = { kind: 'runeUse', seq: seq++, ts, clock: tsToClock(ts), name, count: +ru[1], profile, ignored: !profile, rawLine };
         if (IGNORED_RUNE_RE.test(name)) hasFieldRuneUse = true;
-        events.push(ev); if (profile) runeUses.push(ev);
+        events.push(ev); if (profile) runeAttempts.push(ev);
         continue;
       }
       if (transcendencePattern.test(body)) {
@@ -246,6 +259,7 @@
       }
     }
 
+    const runeUses = consumedRuneUses(runeAttempts, events.length ? events[0].ts : 0);
     const fieldLevels = fieldDamageLevels(hits, { hasFieldRuneUse });
     if (fieldLevels.size) {
       const remaining = [];
@@ -452,9 +466,9 @@
       hitsByTs.get(h.ts).push(h);
     }
     const aaManaCounts = new Map();
-    for (const h of sorted) if (h.aaManaLine > 0) aaManaCounts.set(h.aaManaLine, (aaManaCounts.get(h.aaManaLine) || 0) + 1);
+    for (const h of sorted) if (h.aaManaLine > 0 && !h.overkill) aaManaCounts.set(h.aaManaLine, (aaManaCounts.get(h.aaManaLine) || 0) + 1);
     const aaManaValue = aaManaCounts.size ? Array.from(aaManaCounts).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : null;
-    for (const h of sorted) h.aaManaMarked = aaManaValue != null && h.aaManaLine === aaManaValue && !h.overkill;
+    for (const h of sorted) h.aaManaMarked = aaManaValue != null && h.aaManaLine === aaManaValue;
     for (const cast of casts) {
       const profile = cast.profile;
       const stages = profile.multiStage;

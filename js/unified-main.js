@@ -374,6 +374,22 @@
     return { inWindow, active };
   }
 
+  function castWithoutHitFinder(unified) {
+    const facts = unified.facts || {};
+    const claimed = new Set();
+    for (const turn of unified.turns || []) for (const c of turn.components || []) if (c.action) claimed.add(c.action);
+    const actions = ((facts.local && facts.local.spellCasts) || []).filter(c => c.type === 'attack').map(c => ({ comp: 'spell', action: c }))
+      .concat(((facts.server && facts.server.runeUses) || []).map(r => ({ comp: 'rune', action: r })))
+      .filter(a => !claimed.has(a.action));
+    return (turn, turnTs) => {
+      if (turn.status !== 'resolved' || (turn.components || []).some(c => c.comp !== 'arrow')) return null;
+      const found = actions.find(a => a.action.ts >= turnTs && a.action.ts <= turnTs + 1);
+      return found
+        ? { comp: found.comp, ts: found.action.ts, label: (found.action.profile && found.action.profile.label) || found.action.text || found.action.name }
+        : null;
+    };
+  }
+
   function adaptUnifiedForClassifierUi(unified) {
     if (!unified || unified.error) {
       return { error: unified && unified.error || 'unified_empty_result', unifiedSource: unified };
@@ -384,6 +400,7 @@
     const hitPerkIsAlpha = root.UnifiedFormulas.hitPerkIsAlpha(context);
     const grenadeCastTimestamps = ((unified.facts && unified.facts.local && unified.facts.local.grenadeCasts) || [])
       .map(c => +c.ts).filter(Number.isFinite);
+    const findCastWithoutHit = castWithoutHitFinder(unified);
     const rawTurns = unified.turns || [];
     const turns = rawTurns.filter(turn => !(turn && turn.partialEdgeMissingEvidence));
     const turnTrace = turns.map((turn, index) => {
@@ -471,6 +488,7 @@
         rune,
         gren,
         grenadeCastInTurn,
+        castWithoutHit: findCastWithoutHit(turn, turnTs),
         stanceConversion: turn.stanceConversion || null,
         unifiedStatus: turn.status,
         unifiedReason: turn.reason || null,
@@ -522,7 +540,7 @@
     const aaExpected = visibleTurns.length;
     const aaHit = visibleTurns.filter(t => t.counts && t.counts.arrow > 0).length;
     const srExpected = visibleTurns.length;
-    const srHit = visibleTurns.filter(t => t.counts && (t.counts.spell > 0 || t.counts.rune > 0 || t.counts.grenade > 0 || t.grenadeCastInTurn)).length;
+    const srHit = visibleTurns.filter(t => t.counts && (t.counts.spell > 0 || t.counts.rune > 0 || t.counts.grenade > 0 || t.grenadeCastInTurn || t.castWithoutHit)).length;
 
     return {
       player: unified.selectedSpeaker || 'Unified',

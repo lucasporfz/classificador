@@ -307,6 +307,27 @@ export const CASES = [
     spellWithAaCheck(1, 2, 'Strong Ice Wave'), '08/Dec/2026'),
   C('kim/16:14:26-aa-marcado-sem-runa', 'kim server log.txt', 'kim local chat.txt', '16:14:26',
     sharedCountCheck({ arrow: 1, spell: 0, rune: 0, grenade: 0 }), '14/Jul/2026')]),
+  ...W('V-018b: a marca de mana do AA vale tambem no golpe que mata (24/Dez/2026). dez20 21:16:39: omega bastion '
+    + '118, 23 de mana, experiencia e 10 de mana. uhax 4 00:28:04: templar 135 com a marca antes da experiencia. '
+    + 'abzythomas 19:03:03: o roaming dread 49 estava no eco do Death Echo anterior. nov23 a 22:47:28: o AA mata o '
+    + 'unico alvo e o Great Energy Beam falado nao acerta ninguem.', [
+    C('ranking sorcerer dez20/21:16:39-aa-que-mata', 'ranking sorcerer dez20 server log.txt', 'ranking sorcerer dez20 local chat.txt', '21:16:39',
+      spellWithAaCheck(1, 5, 'Great Death Beam'), '20/Dec/2026'),
+    C('uhax 4 ed/00:28:04-aa-que-mata', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:28:04',
+      spellWithAaCheck(1, 12, 'Eternal Winter'), '08/Dec/2026'),
+    C('abzythomas/19:03:03-aa-que-mata', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '19:03:03',
+      spellWithAaCheck(1, 5, 'Energy Wave'), '20/Dec/2026'),
+    C('ranking sorcerer nov23 a/22:47:28-aa-que-mata', 'ranking sorcerer nov23 a server log.txt', 'ranking sorcerer nov23 a local chat.txt', '22:47:28',
+      sharedCountCheck({ arrow: 1, spell: 0, rune: 0, grenade: 0 }), '23/Nov/2026')]),
+  ...W('M-017a: runa cuja contagem nao baixou e so tentativa (24/Dez/2026). 16:12:36 e 16:13:20 mostram 62 sudden '
+    + 'death: a de 16:12:36 nao saiu, e o golpe 106 com a marca de mana e AA. 16:26:03 mostra 57 tres vezes e o uso '
+    + 'seguinte ainda mostra 57: o golpe esquivado e AA. 16:31:09 mostra 56, o golpe 1238 e 55: a runa saiu.', [
+    C('kim/16:12:36-tentativa-de-runa', 'kim server log.txt', 'kim local chat.txt', '16:12:36',
+      sharedCountCheck({ arrow: 1, spell: 0, rune: 0, grenade: 0 }), '14/Jul/2026'),
+    C('kim/16:26:03-tentativa-de-runa', 'kim server log.txt', 'kim local chat.txt', '16:26:03',
+      sharedCountCheck({ arrow: 1, spell: 0, rune: 0, grenade: 0 }), '14/Jul/2026'),
+    C('kim/16:31:09-runa-usada', 'kim server log.txt', 'kim local chat.txt', '16:31:09',
+      sharedCountCheck({ arrow: 1, spell: 0, rune: 1, grenade: 0 }), '14/Jul/2026')]),
   ...W('ranking rp dez02 a S0 (02/Dez/2026): regime novo do tapete sem charm nenhum (D-030a). O tier '
     + 'sai do voto de resolucao da janela: 10% resolve 48 dos 48 turnos da janela, contra 34 com 0%. Com 0%, a '
     + 'mesma flecha de fogo da um original diferente em ripper spectre e arachnophobica (ex.: 10:28:59, 420 e '
