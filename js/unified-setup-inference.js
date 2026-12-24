@@ -28,6 +28,7 @@
     finalBonusPreimage,
     leechFollowsShownDamage,
     bestiaryClassMultiplierForHit,
+    SINISTER_EMBRACE_MULTIPLIER,
     knightStanceMultiplierAtTs,
     isKnightStanceKnownAt,
     normalizeName,
@@ -85,6 +86,7 @@
     if (!leechFollowsShownDamage(context)) divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts);
     divisor *= bestiaryClassMultiplierForHit(hit, context);
+    if (hit && hit.sinisterEmbrace) divisor *= SINISTER_EMBRACE_MULTIPLIER;
     if (combatMasteryFactor > 1) divisor *= combatMasteryFactor;
     const basis = !(divisor > 0) || divisor === 1 ? dmg : Math.ceil(dmg / divisor - 1e-9);
     return elite ? Math.ceil(basis / BOUNTY_ELITE_MULTIPLIER - 1e-9) : basis;

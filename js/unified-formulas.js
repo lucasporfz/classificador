@@ -1,7 +1,8 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-cb7724c5ba89';
+  const VERSION = 'unified-03ba0b2b274f';
   const CUTOFF_KEY = 20260616;
+  const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
   const PRE_CUTOFF_EXPOSE_WEAKNESS_MANA_LEECH_BONUS = 0.02;
   const ELEMENT_KEYS = {
@@ -811,6 +812,7 @@
     m *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     m *= knightStanceMultiplierAtTs(context, hit && hit.ts);
     m *= bestiaryClassMultiplierForHit(hit, context);
+    if (hit && hit.sinisterEmbrace) m *= SINISTER_EMBRACE_MULTIPLIER;
     return m;
   }
 
@@ -840,6 +842,7 @@
     }
     add(gravSanMultiplierAtTs(context, hit.ts, hit));
     add(knightStanceMultiplierAtTs(context, hit.ts));
+    if (hit.sinisterEmbrace) add(SINISTER_EMBRACE_MULTIPLIER);
     return factors;
   }
 
@@ -1704,6 +1707,7 @@
     NATURAL_BESTIARY_CLASS_BONUS,
     bestiaryClassBonusCandidates,
     bestiaryClassMultiplierForHit,
+    SINISTER_EMBRACE_MULTIPLIER,
     OMEGA_MULTIPLIER,
     NATURAL_OMEGA_BONUS,
     OMEGA_BONUS_CANDIDATES,

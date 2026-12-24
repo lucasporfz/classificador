@@ -39,6 +39,7 @@
     BESTIARY_CLASS_DAMAGE_BONUS_CANDIDATES,
     bestiaryClassBonusCandidates,
     bestiaryClassMultiplierForHit,
+    SINISTER_EMBRACE_MULTIPLIER,
     OMEGA_MULTIPLIER,
     NATURAL_OMEGA_BONUS,
     OMEGA_BONUS_CANDIDATES,
@@ -2196,6 +2197,26 @@
     return out;
   }
 
+  const SINISTER_PAIR_MIN_SECONDS = 3;
+
+  function markSinisterEmbraceHits(serverFacts, vocation) {
+    if (vocation !== 'sorcerer' && vocation !== 'druid') return;
+    const groups = new Map();
+    for (const h of (serverFacts.hits || []).filter(isMainHit)) {
+      if (h.zeroDamageDodge || !(h.dmg >= OMEGA_PAIR_MIN_DAMAGE)) continue;
+      const key = h.ts + '|' + elementalStateKey(h);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(h);
+    }
+    const marked = [];
+    for (const hits of groups.values()) {
+      marked.push(...hits.filter(h => hits.some(base => !base.overkill && base.manaLeech > 0
+        && base.manaLeech === h.manaLeech && finalBonusStep(base.dmg, SINISTER_EMBRACE_MULTIPLIER) === h.dmg)));
+    }
+    if (new Set(marked.map(h => h.ts)).size < SINISTER_PAIR_MIN_SECONDS) return;
+    for (const h of marked) h.sinisterEmbrace = true;
+  }
+
   function buildContext(serverFacts, localFacts, options) {
     const context = SessionContext.create(Object.assign({}, options || {}));
     context.options = options || {};
@@ -2211,6 +2232,7 @@
     context.serverEvents = serverFacts.events || [];
     context.serverFacts = serverFacts;
     context.localFacts = localFacts;
+    markSinisterEmbraceHits(serverFacts, inferVocation(context, { local: localFacts }));
     const explicitBountyTalismanSetup = (options && options.bountyTalismanSetup)
       || (options && options.leechSetup && options.leechSetup.bountyTalismanSetup)
       || null;
