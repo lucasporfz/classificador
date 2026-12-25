@@ -74,7 +74,7 @@
     let divisor = 1;
     let elite = false;
     if (hit && hit.isPrey && !leechFollowsShownDamage(context)) divisor *= 1.25;
-    if (hit && hit.bountyTalisman) {
+    if (hit && hit.bountyTalisman && !leechFollowsShownDamage(context)) {
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
       if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 0)) {
         if (!preserveUnknownBounty) return 0;
@@ -198,6 +198,7 @@
     const bountyDamage = context && context.bountyTalismanSetup
       && context.bountyTalismanSetup.damage;
     const bountyDamageKnown = !hit.bountyTalisman
+      || leechFollowsShownDamage(context)
       || (bountyDamage && bountyDamage.confidence !== 'unknown'
         && bountyDamage.multiplier > 0);
     if (!bountyDamageKnown) return null;
@@ -926,7 +927,6 @@
 
   const BOUNTY_MANA_FALLBACK_MIN_FITS = 3;
   function bountyEliteProvenByMana(hits, setup, context) {
-    if (leechFollowsShownDamage(context)) return false;
     const strongest = Math.max(...VOIDS_BONUSES);
     const proofs = hits.filter(hit => {
       if (!isKnightStanceKnownAt(context, hit.ts)) return false;
@@ -950,7 +950,6 @@
       const observed = +hit.manaLeech;
       const declared = validation.leechDeclaredN(hit, setup, null, unknownContext);
       if (!declared || !declared.ceiling || declared.n !== 1) continue;
-      if (leechFollowsShownDamage(context) && gravSanMultiplierAtTs(context, hit.ts, hit) !== 1) continue;
       const rates = validation.leechEffectiveRateCandidates(setup, 'mana', null, hit, context);
       if (rates.length !== 1) continue;
       const rate = rates[0].rate;
@@ -1085,7 +1084,7 @@
     let damageAxis = context && context.bountyTalismanSetup
       && context.bountyTalismanSetup.damage
       || unknownBountyTalismanAxis('bounty_damage_axis_not_inferred_before_leech');
-    if (damageAxis.confidence === 'unknown' && context) {
+    if (damageAxis.confidence === 'unknown' && context && !leechFollowsShownDamage(context)) {
       const unmarkedMana = rankGoldChannelCandidates(
         observations.filter(o => !o.bountyTalisman), manaCfg, charmCandidates, { context },
       );
@@ -1100,7 +1099,7 @@
         damageAxis = Object.assign({}, damageAxis, { manaCeilingFallback: fromMana, elite: !!fromMana.elite });
       }
     }
-    const damageKnown = damageAxis.confidence !== 'unknown';
+    const damageKnown = damageAxis.confidence !== 'unknown' || leechFollowsShownDamage(context);
     const mana = rankGoldChannelCandidates(
       damageKnown ? observations : observations.filter(o => !o.bountyTalisman),
       manaCfg,

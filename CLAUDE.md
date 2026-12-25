@@ -1,5 +1,20 @@
 # CLAUDE.md
 
+## Linha de chegada (todo pedido)
+
+Antes do primeiro código, escreva para o usuário a **linha de chegada**: cada coisa que ele pediu, com as
+palavras dele, os turnos de **log real** (ou o resultado visível na tela) que ela muda e a conferência que
+a encerra. Só o usuário move essa linha.
+
+- **Cruzou, entregue.** Com os turnos reais verdes restam uma validação completa até o fim, a lista de
+  turnos alterados e a pergunta de aprovação. Ideia que surgir depois vai nessa mensagem, como opção.
+- **Só log real.** Toda conferência, teste e número entregue vem de log como o jogo o gravou. Vocação,
+  valor ou combinação que nenhum log mostra entra no código pela conta já provada e vai na entrega como
+  "sem log real que confira". Golpe, leech ou log simulado não se cria para nada (usuário, 25/Dez/2026).
+- **Cada etapa aponta para um item da linha.** Antes de começar uma etapa, nomeie o item pedido que ela
+  avança. Etapa sem item não começa: vira opção na entrega. Trabalho longo é bem-vindo enquanto avança o
+  pedido; o que o usuário recusa é trabalho em outra coisa.
+
 ## Motor único: Unified (NUNCA analisar pelo legado)
 
 Este projeto trabalha **só com o motor Unified** (`js/unified-classification-engine.js`
@@ -220,3 +235,9 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+# Compact instructions
+
+O resumo abre com a última mensagem do usuário, a linha de chegada e o que já a cruzou.
+Pendência é só o que o usuário pediu, na ordem da linha de chegada. Teste extra e ajuste
+do motor que ele não pediu vão em "limites declarados".

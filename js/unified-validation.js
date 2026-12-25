@@ -70,7 +70,7 @@
   }
 
   function bountyDamageBasisUnknown(hit, context) {
-    if (!hit || !hit.bountyTalisman) return false;
+    if (!hit || !hit.bountyTalisman || leechFollowsShownDamage(context)) return false;
     const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
     return !(damage && damage.confidence !== 'unknown' && damage.multiplier > 0);
   }
