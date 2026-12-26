@@ -99,7 +99,15 @@ node tools/engine-version.mjs --write
 node tools/run-unified-checks.mjs
 ```
 
-Isso roda os quatro alvos (dá pra isolar com `--gabarito`, `--invariants`, `--ranking`, `--tests`):
+**Uma validação por motor.** O runner roda só os itens que a mudança alcança (`docs/adr/0028`) e guarda o
+resultado em `reports/validation/`: protótipo validado com `--engine-dir` e aplicado igual em `js/` não
+roda de novo. Com `--vocation knight` (ou `paladin`, `sorcerer`, `druid`, `monk`) os logs da vocação
+respondem primeiro. A primeira linha diz quantos itens vão rodar: poucos fecham em ~5 min, quase todos em
+~15 min; avise o usuário do tempo quando forem quase todos. `Turnos alterados em logs/` já compara com o
+último dump aceito. `--from-scratch` ignora o registro.
+
+Isso roda os quatro alvos (dá pra isolar com `--gabarito`, `--invariants`, `--ranking`, `--tests`; com modo,
+o registro não é usado):
 
 - gabarito curado (`tools/gabarito-unified.mjs`);
 - varredura exaustiva de invariantes mecânicos sobre **TODAS as sessões de TODOS os pares,

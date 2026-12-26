@@ -193,6 +193,16 @@ const CLASSIFICATION_PROFILES = Object.freeze({
   }),
 });
 
+function classificationOptionsKey(profile, trace) {
+  const profileOptions = CLASSIFICATION_PROFILES[profile] || CLASSIFICATION_PROFILES.dump;
+  return JSON.stringify({
+    strictLeech: profileOptions.strictLeech ?? true,
+    maxOriginal: profileOptions.maxOriginal ?? 6000,
+    useFloat16Mitigation: profileOptions.useFloat16Mitigation ?? true,
+    trace,
+  });
+}
+
 function compactHit(hit) {
   const { rawLine: _rawLine, ...compact } = hit || {};
   return compact;
@@ -354,6 +364,10 @@ export class UnifiedCorpus {
     return this.sessionClockCache.get(session).has(clock);
   }
 
+  cacheKeyFor(pair, { profile = 'dump', trace = false } = {}) {
+    return this.persistentClassificationKey(pair, classificationOptionsKey(profile, trace));
+  }
+
   classify(serverName, localName, pair, {
     profile = 'dump',
     trace = false,
@@ -362,12 +376,7 @@ export class UnifiedCorpus {
   } = {}) {
     this.stats.requests++;
     const profileOptions = CLASSIFICATION_PROFILES[profile] || CLASSIFICATION_PROFILES.dump;
-    const optionsKey = JSON.stringify({
-      strictLeech: profileOptions.strictLeech ?? true,
-      maxOriginal: profileOptions.maxOriginal ?? 6000,
-      useFloat16Mitigation: profileOptions.useFloat16Mitigation ?? true,
-      trace,
-    });
+    const optionsKey = classificationOptionsKey(profile, trace);
     const key = `${serverName}\n${localName}\n${cacheKey}\n${optionsKey}`;
     if (this.cacheEnabled && this.classificationCache.has(key)) {
       this.stats.hits++;

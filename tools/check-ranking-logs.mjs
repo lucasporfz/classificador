@@ -16,7 +16,7 @@ const ENGINE_FILES = [
 ];
 const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
 const DAY = 86400000;
-const KNOWN_FLAGS = ['--only', '--one', '--engine-dir', '--dates', '--list', '--write'];
+const KNOWN_FLAGS = ['--only', '--one', '--engine-dir', '--dates', '--list', '--write', '--results'];
 
 export function dateConflict(text) {
   const header = /^Channel .+ saved \w+ (\w+) +(\d+) \d{2}:\d{2}:\d{2} (\d{4})/m.exec(text);
@@ -123,8 +123,8 @@ async function main() {
   }
   if (args.includes('--dates')) return;
   const jobs = Math.max(1, Math.min(4, Math.floor(os.freemem() / 4e9)));
-  const queue = [...list].sort((a, b) => fs.statSync(path.join(LOG_DIR, b.server)).size - fs.statSync(path.join(LOG_DIR, a.server)).size);
-  const after = {};
+  const after = value('--results') ? JSON.parse(fs.readFileSync(value('--results'), 'utf8')) : {};
+  const queue = list.filter(p => !after[p.id]).sort((a, b) => fs.statSync(path.join(LOG_DIR, b.server)).size - fs.statSync(path.join(LOG_DIR, a.server)).size);
   await Promise.all(Array.from({ length: jobs }, async () => {
     for (let p = queue.shift(); p; p = queue.shift()) after[p.id] = await spawnOne(root, p.id);
   }));

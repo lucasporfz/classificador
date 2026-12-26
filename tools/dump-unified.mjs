@@ -34,7 +34,7 @@ function turnProjection(turn) {
   return { counts, damage, labels };
 }
 
-function turnLine(serverName, sessionIndex, turn) {
+export function turnLine(serverName, sessionIndex, turn) {
   const { counts, damage, labels } = turnProjection(turn);
   return `${serverName} S${sessionIndex} ts=${turn.ts} st=${turn.status} a=${counts.arrow} s=${counts.spell} r=${counts.rune} g=${counts.grenade} dmg=${damage} ${labels.join('|') || '-'}`;
 }
