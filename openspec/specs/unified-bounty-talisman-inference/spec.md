@@ -327,3 +327,16 @@ When neither the charm witness nor the deterministic-component fallback resolves
 - **THEN** `119 → 121 → 133` makes level 17 admissible for that hit, since `CEIL(119 × 0.16) = 20`
 - **AND** Bounty Damage is level 17 (`+10.5%`) with ceiling 17
 
+### Requirement: Leech com Bounty segue o dano mostrado de 30/Nov a 14/Dez/2026
+
+Em sessão de 30/Nov/2026 a 14/Dez/2026 (D-030a), a base de leech de golpe marcado por Bounty SHALL ser o dano mostrado, sem dividir pelo bônus do talisman, em qualquer vocação e em todo uso da base. No período, esta regra prevalece sobre os requisitos que fazem o leech esperar o nível de dano: com esse nível `unknown`, a vida e a mana do golpe marcado SHALL validar `N_leech`, o golpe marcado SHALL votar na taxa e no gate de mana, e o Bounty Life SHALL ser inferido. O teto de mana e o ramo de Mana Leech do fallback MUST NOT rodar. A reversão do dano ao original continua dependendo do nível de dano.
+
+#### Scenario: Auto ataque com Bounty de nível desconhecido
+- **WHEN** `ranking knight dez11` S0 (11/Dez/2026) é classificado
+- **THEN** o setup SHALL ser vida 50%, mana 16% e Bounty Life nível 4, com o Bounty Damage `unknown`
+- **AND** `09:45:04` SHALL ser auto ataque `992` e Fierce Berserk com 6 golpes
+
+#### Scenario: Fora do período nada muda
+- **WHEN** são classificados os logs reais com Bounty de até 25/Nov/2026 e de 17/Dez/2026 em diante
+- **THEN** nenhum turno SHALL mudar com esta regra
+
