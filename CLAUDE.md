@@ -91,9 +91,11 @@ Se uma implementação contradiz `docs/CLASSIFICATION_RULES.md`, a implementaç�
 
 ## Comandos obrigatórios após mudanças
 
-Depois de qualquer alteração no classificador, rodar:
+Depois de qualquer alteração no classificador, rodar, nesta ordem (o segundo comando recusa motor com a
+versão velha):
 
 ```bash
+node tools/engine-version.mjs --write
 node tools/run-unified-checks.mjs
 ```
 

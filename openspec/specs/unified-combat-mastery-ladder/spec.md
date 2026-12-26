@@ -9,9 +9,7 @@ escada faz com as três leituras que consomem esse canal (`M-036` bônus de clas
 `M-039` perk omega, `C-012a` pierce de Battle Momentum). A escada é **declarada e não
 revertida**: o motor não observa a vida da criatura, então não escolhe o degrau de um hit.
 Regra normativa: `M-042` em `docs/CLASSIFICATION_RULES.md`.
-
 ## Requirements
-
 ### Requirement: A escada de Combat Mastery é detectada por sessão no canal de charm
 
 O motor SHALL avaliar, por sessão, cada linha-testemunha de dano de charm — agrupada por
@@ -20,15 +18,18 @@ janela de `utevo grav san` e com postura conhecida — em busca de uma escada de
 
 Uma linha é escada quando **todas** as condições valem:
 
-1. ela exibe **3 ou mais níveis distintos** de dano, cada um com no mínimo `3` procs (o mesmo
-   piso de `M-036`/`C-012a`/`M-039`);
+1. ela tem no mínimo `3` procs e exibe **3 ou mais níveis distintos** de dano, lidos primeiro nos
+   níveis com no mínimo `3` procs cada (o mesmo piso de `M-036`/`C-012a`/`M-039`); quando
+   nenhuma linha da sessão é escada nessa leitura, em todos os danos distintos de procs que **não mataram** o alvo, com
+   qualquer número de repetições;
 2. existe um degrau `s` entre os candidatos declarados `{0,01; 0,02}` para o qual **ao menos 3**
    níveis caem sobre a grade `menorNível × (1 + s·n)`, com `n` inteiro em `[0, 9]` e dentro do
    teto de `s`, com folga de `1` ponto de dano.
 
 Nível que não cai na grade **não conta** e **não desqualifica** a linha (ver o requisito de
 contaminação abaixo) — a condição é sobre os níveis **na grade**, nunca sobre o span bruto da
-linha. Entre os dois degraus SHALL vencer o que explica **mais** níveis; empate fica com o menor.
+linha. Entre os dois degraus SHALL vencer o que explica **mais** níveis; empate fica com o **maior**,
+porque os degraus de `2%` são sempre degraus pares de `1%`.
 Quando linhas diferentes da mesma sessão elegem degraus diferentes, a sessão SHALL adotar o
 **maior**: o degrau é fato do personagem, logo único, e o maior produz o maior teto — a escolha
 conservadora.
@@ -85,6 +86,21 @@ sofre o ajuste do perk, logo o espaçamento dos seus níveis identifica a escada
 - **THEN** a linha NÃO é escada, porque `1098 / 665 = 1,6511` não cai sobre a grade de nenhum
   dos degraus candidatos nem cabe em nenhum dos tetos
 - **AND** o veredito de omega da sessão permanece o de `M-039`
+
+#### Scenario: Escada em danos que não se repetem três vezes
+- **WHEN** a linha `omega moonbreaker | curse charm` de `6e2bb091` S0 (24/Dez/2026) exibe, entre os
+  procs que não mataram, os danos `1804`, `1840`, `1912` e `1948`
+- **THEN** a linha é reconhecida como escada com degrau `s = 0,02` (`n = 0, 1, 3, 4`)
+- **AND** o turno de `23:37:08` é AA `710` + Fierce Berserk 6
+
+#### Scenario: Empate entre os dois passos
+- **WHEN** os mesmos danos cabem nos degraus `0, 2, 6, 8` de `1%` e `0, 1, 3, 4` de `2%`
+- **THEN** o passo é `0,02`
+- **AND** o auto ataque de `79` às `23:37:25` continua fora da magia
+
+#### Scenario: Danos distintos fora dos degraus não viram escada
+- **WHEN** a linha `wardragon | freeze charm` de um druid em Nimmersatt exibe `369`, `421` e `720`
+- **THEN** a linha NÃO é escada
 
 ### Requirement: Sob escada, multiplicador uniforme da sessão é testado como teto
 
@@ -194,3 +210,4 @@ Chained Penance) e do `+25%` de Blood Rage em `M-041`.
 #### Scenario: Fronteira de componente não muda por causa da escada
 - **WHEN** dois hits do mesmo mob e mesmo estado numa sessão com escada divergem por um degrau
 - **THEN** o gate de exatidão same-mob (`S-004a`) age exatamente como antes desta capacidade
+

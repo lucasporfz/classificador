@@ -1658,7 +1658,7 @@
         return value >= Math.floor(base * (1 + step * n) + 1e-9) && value < (base + 1) * (1 + step * n);
       });
       if (onGrid.length < COMBAT_MASTERY_MIN_LEVELS) continue;
-      if (!best || onGrid.length > best.onGrid.length) best = { step, ceiling, base, onGrid };
+      if (!best || onGrid.length >= best.onGrid.length) best = { step, ceiling, base, onGrid };
     }
     return best;
   }
@@ -1677,16 +1677,18 @@
       const amp = !!ev.elementalAmplification;
       const stance = knightStanceAtTs(context, ev.ts);
       const key = mob + '|' + sig + '|' + element + '|' + (ew ? 1 : 0) + '|' + (amp ? 1 : 0) + '|' + stance;
-      if (!byKey.has(key)) byKey.set(key, { mob, charm: sig, element, ew, amp, stance, values: [] });
+      if (!byKey.has(key)) byKey.set(key, { mob, charm: sig, element, ew, amp, stance, values: [], wholeProcs: [] });
       byKey.get(key).values.push(ev.dmg);
+      if (!ev.killedTarget) byKey.get(key).wholeProcs.push(ev.dmg);
     }
 
+    const witnessRows = [...byKey.values()].filter(r => r.values.length >= CHARM_WITNESS_MIN_PROCS);
+    const repeatedLadder = witnessRows.some(r => combatMasteryLadderForLevels(charmWitnessLevels(r.values)));
     const rows = [];
-    for (const r of byKey.values()) {
-      if (r.values.length < CHARM_WITNESS_MIN_PROCS) continue;
+    for (const r of witnessRows) {
       const levels = charmWitnessLevels(r.values);
-      if (!levels.length) continue;
-      const ladder = combatMasteryLadderForLevels(levels);
+      const ladder = combatMasteryLadderForLevels(repeatedLadder ? levels : [...new Set(r.wholeProcs)].sort((a, b) => a - b));
+      if (!levels.length && !ladder) continue;
       rows.push({
         mob: r.mob, charm: r.charm, element: r.element, ew: r.ew, amp: r.amp, stance: r.stance,
         n: r.values.length, levels, ladder: !!ladder,

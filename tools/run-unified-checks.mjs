@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compareFailures, failureSignatures, loadKnownFailures } from './known-failures.mjs';
+import { currentVersion, expectedVersion } from './engine-version.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HEAP = `--max-old-space-size=${process.env.UNIFIED_CHECKS_HEAP_MB || 14336}`;
@@ -117,6 +118,11 @@ for (let index = 0; index < args.length; index++) {
 
 if (match !== null && modes.size !== 1) {
   console.error('Uso invalido: --match exige exatamente um modo: --gabarito, --invariants, --tests ou --ranking.');
+  process.exit(2);
+}
+
+if (currentVersion() !== expectedVersion()) {
+  console.error('Versao do motor desatualizada, nada foi rodado. Rode: node tools/engine-version.mjs --write');
   process.exit(2);
 }
 
