@@ -1,9 +1,16 @@
 #!/usr/bin/env node
 
+import fs from 'node:fs';
 import process from 'node:process';
 import { pathToFileURL } from 'node:url';
+import vm from 'node:vm';
 
 import { UnifiedCorpus } from './unified-corpus.mjs';
+
+const mobTableScope = {};
+mobTableScope.globalThis = mobTableScope;
+vm.runInNewContext(fs.readFileSync(new URL('../js/mob-element-mods-post-2026-06-16.js', import.meta.url), 'utf8'), mobTableScope);
+const MOB_TABLE = mobTableScope.MOB_ELEMENT_MODS_POST_2026_06_16;
 
 const COMPONENTS = Object.freeze(['arrow', 'spell', 'rune', 'grenade']);
 const ALLOWED_SHAPES = new Set([
@@ -215,7 +222,8 @@ function turnInvariantViolations(turn, result) {
 
   const observedHits = (turn.hits || []).filter(isMainObservedHit);
   const mobs = new Set(observedHits.map(hit => hit.mob));
-  const uniqueBossTarget = mobs.size === 1 && observedHits.length > 0 && observedHits.every(hit => hit.articleless);
+  const uniqueBossTarget = mobs.size === 1 && observedHits.length > 0 && observedHits.every(hit => hit.articleless)
+    && !MOB_TABLE[normalizeName([...mobs][0])]?.bestiaryClass;
   for (const component of turn.components || []) {
     const kind = component.comp || component.kind;
     const hits = component.hits || [];

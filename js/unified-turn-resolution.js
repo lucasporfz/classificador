@@ -524,7 +524,7 @@
       if (mainHits.length <= 1) return false;
       const mobs = new Set(mainHits.map(hit => normalizeName(hit.mob || '')));
       if (mobs.size !== 1) return false;
-      return mainHits.every(hit => hit.articleless === true);
+      return !!context.bossMobs && context.bossMobs.has([...mobs][0]);
     }
 
     function buildValidatedDefs(candidateDefs, candidateReason) {

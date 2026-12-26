@@ -331,7 +331,7 @@
     return best ? best[0] : null;
   }
 
-  function bossNameSet(hits) {
+  function bossNameSet(hits, context) {
     const seen = new Map();
     for (const h of (hits || []).filter(isMainHit)) {
       const name = normalizeName(h.mob);
@@ -342,7 +342,7 @@
     }
     const bosses = new Set();
     for (const [name, e] of seen) {
-      if (e.total > 0 && e.articleless === e.total) bosses.add(name);
+      if (e.total > 0 && e.articleless === e.total && !(getMobMods(name, context) || {}).bestiaryClass) bosses.add(name);
     }
     return bosses;
   }
@@ -2260,7 +2260,7 @@
     context.critSetup = { byComponent: {}, fallback: coarse, source: critOverride != null ? 'option_critMultiplier' : 'bootstrap_coarse_global', evidence: {} };
     context.leechSetup = (options && options.leechSetup) ||
       ((options && options.deferLeechSetupInference) ? unknownLeechSetup('first_pass_without_leech') : inferLeechSetup(serverFacts, context));
-    context.bossMobs = bossNameSet(serverFacts.hits);
+    context.bossMobs = bossNameSet(serverFacts.hits, context);
     context.isRp = false;
     const facts = { server: serverFacts, local: localFacts };
     context.vocation = inferVocation(context, facts);
