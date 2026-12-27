@@ -235,12 +235,42 @@
     return null;
   }
 
+  function sameHitDifferentMana(main) {
+    const groups = new Map();
+    for (const hit of main) {
+      const key = elementalStateKey(hit) + '|' + !!hit.bountyTalisman + '|' + hit.dmg;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(hit);
+    }
+    for (const hits of groups.values()) {
+      const counts = new Map();
+      for (const hit of hits) if (+hit.manaLeech > 0) counts.set(+hit.manaLeech, (counts.get(+hit.manaLeech) || 0) + 1);
+      const values = Array.from(counts.keys()).sort((a, b) => a - b);
+      if (values.length > 1 && counts.get(values[0]) > 1) return true;
+      if (values.length > 2) return true;
+    }
+    return false;
+  }
+
+  function decidedCarpetMode(comp) {
+    const viable = (comp.gravSanModeCandidates || []).filter(mode => mode.active != null && mode.deterministic && mode.deterministic.ok);
+    return viable.length === 1 ? viable[0].active : null;
+  }
+
+  function carpetStateUndecided(comp, main, context) {
+    if (leechFollowsShownDamage(context)) return false;
+    if (!main.some(hit => gravSanMultiplierAtTs(context, hit.ts, hit) > 1)) return false;
+    return (comp.gravSanModeCandidates || []).filter(mode => mode.active != null && mode.deterministic && mode.deterministic.ok).length > 1;
+  }
+
   function componentGoldN(comp, turn, context) {
     if (!comp || comp.comp === 'unresolved') return null;
     const main = (comp.hits || []).filter(h => isMainHit(h) && !h.virtual);
     const n = main.length;
     if (!(n > 0)) return null;
     if (main.some(h => h.overkill)) return null;
+    if (carpetStateUndecided(comp, main, context)) return null;
+    if (sameHitDifferentMana(main)) return null;
     if (comp.leech && comp.leech.usable && comp.leech.ok === false) return null;
     const action = comp.action || null;
     const profile = action && action.profile || {};
@@ -304,8 +334,9 @@
             if (stance) stance.goldObservationsSkipped = (stance.goldObservationsSkipped || 0) + 1;
             continue;
           }
-          const life = cloneHitForGoldObservation(h, 'life', +h.lifeLeech || 0, gold.n, gold.source, context);
-          const mana = cloneHitForGoldObservation(h, 'mana', +h.manaLeech || 0, gold.n, gold.source, context);
+          const observe = (channel, leech) => validation.withGravSanBlockMode(context, comp, decidedCarpetMode(comp), () => cloneHitForGoldObservation(h, channel, leech, gold.n, gold.source, context));
+          const life = observe('life', +h.lifeLeech || 0);
+          const mana = observe('mana', +h.manaLeech || 0);
           if (life) { life.turnKey = turn.clock || turn.ts; observations.push(life); }
           if (mana) { mana.turnKey = turn.clock || turn.ts; observations.push(mana); }
         }
@@ -771,6 +802,14 @@
     return voting;
   }
 
+  function loneControlAtBoundary(turn, comp, control) {
+    if (control.length !== 1) return false;
+    const main = (comp.hits || []).filter(hit => isMainHit(hit) && !hit.virtual);
+    const index = turn.components.indexOf(comp);
+    return (index > 0 && main[0] === control[0])
+      || (index < turn.components.length - 1 && main[main.length - 1] === control[0]);
+  }
+
   function inferBountyDamageFromFrozenComponents(turns, context) {
     const components = [];
     let maxObservedMultiplier = 0;
@@ -791,7 +830,7 @@
         if (!deterministic.ok) continue;
         const control = main.filter(hit => !hit.bountyTalisman);
         const marked = bountyFallbackVotingMarked(main.filter(hit => hit.bountyTalisman));
-        if (!marked || !marked.length || !control.length) continue;
+        if (!marked || !marked.length || !control.length || loneControlAtBoundary(turn, comp, control)) continue;
         const reverseControls = () => control.map(hit =>
           elementalOriginalCandidates(hit, element, context)
         );

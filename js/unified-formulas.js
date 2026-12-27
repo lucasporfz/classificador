@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-b83845450d22';
+  const VERSION = 'unified-4f4dea0d4bab';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';

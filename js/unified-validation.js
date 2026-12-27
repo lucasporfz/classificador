@@ -3082,10 +3082,20 @@
     return okCount >= 1 && contradictions === 0;
   }
 
+  function killingHitFromAnotherAttack(hit, block) {
+    if (!hit || !hit.overkill) return false;
+    const key = elementalStateKey(hit);
+    const siblings = (block.hits || []).filter(h => isMainHit(h) && !h.virtual && !h.overkill && !h.zeroDamageDodge
+      && h.ts === hit.ts && elementalStateKey(h) === key);
+    return siblings.length > 0 && ['lifeLeech', 'manaLeech'].every(channel => +hit[channel] > 0
+      && siblings.every(h => +h[channel] > 0 && +h[channel] < +hit[channel]));
+  }
+
   function shouldOverrideSparseLeechForConcreteDeterministicSpell(block, det, leech) {
     return !!(block && block.comp === 'spell' && block.action &&
       det && det.ok && leech && leech.usable && !leech.ok &&
-      hasSparseLeechConfirmationWithoutContradiction(leech));
+      hasSparseLeechConfirmationWithoutContradiction(leech) &&
+      leech.fits.some(x => x.fit.usable && x.fit.ok && !killingHitFromAnotherAttack(x.hit, block)));
   }
 
   function leechConsensusVerdictFromFits(fits, k) {
