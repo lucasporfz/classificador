@@ -342,7 +342,14 @@
         && executionerSameMobIncompatiblePairs(hits.slice(1), context, execA).length === 0;
     }
 
-    if (runeUsingBoundaryConfirmed) {
+    const secondStrikeAssigned = !!actionProfile.secondStrike && hits.some(h => h.multiStageStage === 'echo');
+    const firstStrikeSize = secondStrikeAssigned ? hits.filter(h => h.multiStageStage !== 'echo').length : hits.length;
+    const firstHitIsWholeFirstStrike = secondStrikeAssigned && firstStrikeSize === 1;
+
+    if (firstHitIsWholeFirstStrike) {
+      chosen = allSpell;
+      reason = 'second_strike_proves_first_hit_is_spell';
+    } else if (runeUsingBoundaryConfirmed) {
       chosen = runeUsingBoundaryCandidate;
       reason = 'single_target_aa_rune_using_boundary';
     } else if (targetCeilingSplit) {
@@ -432,7 +439,7 @@
         const verdict = observedLeechAcceptsN(aaCandidate, setup, n, channel, block, context);
         return !!(verdict && verdict.usable && verdict.ok);
       });
-      const mergedProven = acceptsExactly(allSpell[0], hits.length);
+      const mergedProven = acceptsExactly(allSpell[0], firstStrikeSize);
       const aaProven = acceptsExactly({ comp: 'arrow', hits: [aaCandidate] }, 1);
       if (mergedProven && !aaProven) {
         chosen = allSpell;
@@ -458,6 +465,7 @@
       && actionBlock
       && concreteAreaActionCanExplainTurn
       && !actionProfile.multiStage
+      && !secondStrikeAssigned
       && !isBeamAction(action)) {
       const areaBlock = { comp: actionComp, hits: actionBlock.hits, action };
       const visibleMain = actionBlock.hits.filter(hit => isMainHit(hit) && !hit.virtual);

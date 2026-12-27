@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-4f4dea0d4bab';
+  const VERSION = 'unified-660d6b502138';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
@@ -127,7 +127,10 @@
     'exori nia': { label: 'Greater Tiger Clash', type: 'attack', element: 'physical', topology: 'single', vocation: 'monk' },
     'exori infir nia': { label: 'Tiger Clash', type: 'attack', element: 'physical', topology: 'single', vocation: 'monk' },
     'exori gran nia': { label: 'Devastating Knockout', type: 'attack', element: 'physical', topology: 'single', vocation: 'monk' },
-    'exori mas nia': { label: 'Sweeping Takedown', type: 'attack', element: 'physical', topology: 'area', vocation: 'monk' },
+    'exori mas nia': {
+      label: 'Sweeping Takedown', type: 'attack', element: 'physical', topology: 'area', vocation: 'monk',
+      secondStrike: { numerator: 3, denominator: 4 },
+    },
     'exori gran mas nia': {
       label: 'Spiritual Outburst', type: 'attack', element: 'holy', topology: 'area', vocation: 'monk',
       multiStage: {

@@ -551,6 +551,14 @@ export const CASES = [
     t => { const c = counts(t); return (c.arrow === 1 && c.spell === 10 && c.rune === 0 && c.grenade === 0) ? null : `esperado A1 S10; got A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`; }),
   C('monk2/07:19:56', 'monk 2 server log.txt', 'monk 2 local chat.txt', '07:19:56',
     t => { const c = counts(t); return (c.arrow === 1 && c.spell === 11 && c.rune === 0 && c.grenade === 0) ? null : `esperado A1 S11; got A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`; })]),
+  W('M-016f: Sweeping Takedown bate duas vezes, a segunda com 3/4 do dano. O raubritter marksman 485 nao e '
+    + 'golpe dela: a mesma criatura leva 1610 na primeira batida e 1198 na segunda.',
+  C('monk2/07:20:11-aa-sweeping-takedown', 'monk 2 server log.txt', 'monk 2 local chat.txt', '07:20:11',
+    spellWithAaCheck(1, 9, 'Sweeping Takedown'))),
+  W('D-030a: de 30/Nov a 14/Dez/2026 o bonus de classe fica na base do leech. Com 25% e 16,25%, os quatro golpes da '
+    + 'Strong Ice Wave fecham em 4 alvos (2756 da 146 de mana), e a criatura morta pelo charm logo antes e do AA.',
+  C('uhax 4 ed/00:41:04-aa-morto-por-charm', 'uhax 4 server log ed.txt', 'uhax 4 local chat ed.txt', '00:41:04',
+    spellWithAaCheck(1, 4, 'Strong Ice Wave'), '08/Dec/2026')),
   W('darklight e vemiath 04/Jun (pré-cutoff): sem os mods do regime, o AA físico que varia '
     + '(911/883/869) colapsava no Divine Caldera determinístico (815), violando H-001. Com os mods '
     + 'PRE expostos, a borda fica correta: AA 5 + Caldera 9. O cast `exevo mas san` vem em :27; os '

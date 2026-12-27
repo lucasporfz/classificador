@@ -3188,8 +3188,12 @@
     const setup = context && context.leechSetup;
     if (!setup || (!(setup.lifeBase > 0) && !(setup.manaBase > 0))) return { force: false, reason: 'setup_unknown' };
     const first = main[0];
-    const suffix = main.slice(1);
-    const kAll = main.length;
+    const strikeHits = action && action.profile && action.profile.secondStrike && main.some(h => h.multiStageStage === 'echo')
+      ? main.filter(h => h.multiStageStage !== 'echo')
+      : main;
+    if (strikeHits.length < 2) return { force: false, reason: 'first_hit_is_whole_first_strike' };
+    const suffix = strikeHits.slice(1);
+    const kAll = strikeHits.length;
     const kSuffix = suffix.length;
     const firstN1 = hitAcceptsLeechNAnyOfficialRate(first, setup, 1, null, context);
     const firstAll = hitAcceptsLeechNAnyOfficialRate(first, setup, kAll, null, context);

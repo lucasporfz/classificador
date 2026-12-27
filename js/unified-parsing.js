@@ -824,7 +824,79 @@
     return clusters;
   }
 
+  function sharesStrikeLevel(a, b, fraction) {
+    const midpoint = Math.sqrt(fraction);
+    const ratio = Math.min(a.dmg, b.dmg) / Math.max(a.dmg, b.dmg);
+    return ratio > midpoint;
+  }
+
+  function isSecondStrikeOf(first, second, fraction) {
+    const midpoint = Math.sqrt(fraction);
+    const ratio = second.dmg / first.dmg;
+    return ratio <= midpoint && ratio > fraction * midpoint;
+  }
+
+  function secondStrikeStart(hits, fraction) {
+    const visible = h => !h.overkill && +h.dmg > 0;
+    const pairs = (i, j) => visible(hits[i]) && visible(hits[j]) && elementalStateKey(hits[i]) === elementalStateKey(hits[j]);
+    let best = null;
+    for (let j = 1; j < hits.length; j++) {
+      let proven = 0;
+      let broken = 0;
+      for (let a = 0; a < hits.length; a++) {
+        for (let b = a + 1; b < hits.length; b++) {
+          if (!pairs(a, b)) continue;
+          const crosses = a < j && b >= j;
+          const fits = crosses
+            ? isSecondStrikeOf(hits[a], hits[b], fraction)
+            : sharesStrikeLevel(hits[a], hits[b], fraction);
+          if (fits) { if (crosses) proven++; } else if (a > 0) broken++;
+        }
+      }
+      if (!proven || broken) continue;
+      const boundary = visible(hits[j]) && visible(hits[j - 1]) ? hits[j].dmg / hits[j - 1].dmg : 1;
+      if (!best || proven > best.proven || (proven === best.proven && boundary < best.boundary)) best = { start: j, proven, boundary };
+    }
+    if (best) return best.start;
+    const shown = hits.filter(visible);
+    const sameMobPair = shown.some((h, i) => shown.slice(i + 1).some(o => elementalStateKey(h) === elementalStateKey(o)));
+    const stateWithoutMob = h => elementalStateKey(Object.assign({}, h, { mob: '' }));
+    const soloFirst = hits.length > 1 && !sameMobPair && visible(hits[0]) && shown.length > 1
+      && shown.slice(1).every(h => stateWithoutMob(h) === stateWithoutMob(hits[0]) && isSecondStrikeOf(hits[0], h, fraction));
+    return soloFirst ? 1 : null;
+  }
+
+  function assignSecondStrikes(turns, spellCasts) {
+    for (const cast of spellCasts || []) {
+      const secondStrike = cast && cast.profile && cast.profile.secondStrike;
+      if (!secondStrike) continue;
+      const turn = turns.find(t => t.hits.some(h => h.ts === cast.ts || h.ts === cast.ts - 1));
+      if (!turn) continue;
+      const hits = turn.hits.filter(h => isMainHit(h) && !h.zeroDamageDodge && !h.multiStageStage);
+      const start = secondStrikeStart(hits, secondStrike.numerator / secondStrike.denominator);
+      if (start == null) continue;
+      hits.forEach((h, i) => {
+        h.multiStageStage = i < start ? 'primary' : 'echo';
+        h.multiStageCastTs = cast.ts;
+      });
+    }
+  }
+
+  function delayedStageByDamage(block, primaryWindow, tiers, secondHits) {
+    for (const tier of tiers) {
+      const members = block.filter(h => primaryWindow.some(p => elementalStateKey(p) === elementalStateKey(h)
+        && multiStageFractionCloses([p.dmg], [h.dmg], tier)));
+      if (members.length < 2) continue;
+      const seqs = members.map(h => h.seq);
+      const from = Math.min(...seqs);
+      const to = Math.max(...seqs);
+      return { cluster: { members: secondHits.filter(h => h.seq >= from && h.seq <= to) }, tier };
+    }
+    return null;
+  }
+
   function reconsolidateMultiStageWithLeech(turns, spellCasts, context) {
+    assignSecondStrikes(turns, spellCasts);
     const setup = context && context.leechSetup;
     if (!setup || (!(setup.lifeBase > 0) && !(setup.manaBase > 0))) return;
     const casts = (spellCasts || []).filter(c => c && c.profile && c.profile.multiStage).slice().sort((a, b) => a.ts - b.ts);
@@ -861,7 +933,6 @@
       if (echoTs == null) continue;
       if (block.length < 2) continue;
       const clusters = clusterHitsByLeechRatio(block).filter(c => c.members.length >= 2);
-      if (!clusters.length) continue;
       let best = null;
       for (const cluster of clusters) {
         const clusterAvg = cluster.members.reduce((s, h) => s + (+h.dmg || 0), 0) / cluster.members.length;
@@ -877,6 +948,7 @@
           best = { cluster, tier: nearestTier };
         }
       }
+      if (!best) best = delayedStageByDamage(block, primaryWindow, tiers, targetTurn.hits.filter(h => h.ts === echoTs && isMainHit(h) && !h.multiStageStage));
       if (!best) continue;
       for (const h of best.cluster.members) {
         h.multiStageStage = delayed.id;
