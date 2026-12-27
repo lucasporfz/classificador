@@ -257,3 +257,15 @@ crítico de partida) rodam antes dela e NÃO SHALL ver a desmarcação.
 - **WHEN** um hit do blast marcado overkill tem a XP antes do eco e o eco do mesmo mob não está
   na metade exata do dano mostrado (ex.: `alumnishocks 2` `18:21:52`, `wardragon 68`)
 - **THEN** o hit SHALL continuar marcado overkill
+
+### Requirement: Golpe que mata SHALL não ser a única confirmação de uma magia que não é a dele
+
+Uma magia concreta com conferência de dano aprovada e leech reprovado SHALL ser aceita somente quando ao menos um golpe confirma o número de alvos e nenhum contradiz. Um golpe que mata SHALL NOT contar como confirmação quando, no mesmo componente e no mesmo segundo, existem golpes que não matam, do mesmo mob e do mesmo estado, e ele dá mais vida e mais mana que todos eles. Essa recusa SHALL NOT virar contradição dentro do teste de número de alvos.
+
+#### Scenario: barrage 18:59:45 mantém o corte 9/9/8
+
+- **GIVEN** `cyclursus 784` que morre, com vida 80 e mana 24, e três `cyclursus 947` da Divine Caldera com vida 73 e mana 22
+- **WHEN** o corte com Caldera de 10 golpes é conferido
+- **THEN** o golpe que mata não confirma os 10 alvos, e o corte é recusado
+- **AND** o turno resolve como AA 9 + Divine Caldera 9 + Divine Grenade 8
+

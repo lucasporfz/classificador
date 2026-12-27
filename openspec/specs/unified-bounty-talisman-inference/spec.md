@@ -340,3 +340,19 @@ Em sessão de 30/Nov/2026 a 14/Dez/2026 (D-030a), a base de leech de golpe marca
 - **WHEN** são classificados os logs reais com Bounty de até 25/Nov/2026 e de 17/Dez/2026 em diante
 - **THEN** nenhum turno SHALL mudar com esta regra
 
+### Requirement: Controle sozinho na divisa SHALL não votar no nível de dano
+
+No fallback por componentes congelados, um componente cujo único golpe sem marca é o primeiro golpe principal, havendo outro componente antes no turno, ou o último, havendo outro componente depois, SHALL ficar fora do voto do nível de dano do Bounty. Um controle sozinho em outra posição, ou dois ou mais controles, SHALL continuar votando.
+
+#### Scenario: Auto ataque colado na Caldera não contradiz o nível
+
+- **GIVEN** o envio `41ef46db` (23/Jun/2026) `18:58:55`, com `quara looter 713` sem marca na ponta de uma Divine Caldera de quatro `quara raider 661` marcados
+- **WHEN** o fallback reúne os votos
+- **THEN** esse componente não vota
+- **AND** a sessão infere dano nível 15, com zero contradições, e vida nível 0
+
+#### Scenario: Os encaixes do drone ingol não caem
+
+- **WHEN** o fallback roda em `drone ingol` S0 (18/Sep/2026)
+- **THEN** o nível 25 mantém 45 encaixes e zero contradições
+
