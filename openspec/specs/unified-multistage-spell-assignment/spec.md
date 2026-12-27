@@ -435,3 +435,26 @@ A continuação MUST NOT rodar quando o primeiro segundo do eco já contém hits
 - **WHEN** o Death Echo de `abzythomas` S1 13:12:06 tem uma metade crítica às 13:12:07 e cinco às 13:12:08
 - **THEN** o turno SHALL ser AA 1 + Death Echo 16
 
+### Requirement: Dano na mesma criatura SHALL provar o estágio atrasado quando o leech não basta
+
+Para spell com confirmação por cluster de leech, quando essa prova não encontra o estágio atrasado, o motor SHALL aceitar pelo menos 2 golpes que não matam, no segundo avaliado, cada um com a mesma fração declarada do dano de um golpe da primeira explosão na mesma criatura e estado, com tolerância de `±1`. Os golpes principais entre o primeiro e o último provados, em ordem de log, SHALL acompanhar o estágio, inclusive os que matam. A prova por leech SHALL continuar rodando primeiro.
+
+#### Scenario: Vida cheia esconde o leech da segunda explosão
+
+- **GIVEN** `56d2bb5f` (08/Dez/2026) `19:55:52`, com `crypt fiend` 2543 na primeira explosão e 1273 um segundo depois
+- **WHEN** a sessão é classificada
+- **THEN** `19:55:52` resolve como AA 432 + Spiritual Outburst de 16 golpes
+- **AND** `19:55:54` resolve como AA 715 + Greater Flurry of Blows de 3 golpes
+
+#### Scenario: Golpe que mata acompanha a explosão
+
+- **GIVEN** `56d2bb5f` `19:38:19`, com três golpes de 2166 provados, e entre eles 1428, que mata, e 2116
+- **WHEN** a sessão é classificada
+- **THEN** o Spiritual Outburst fica com 13 golpes
+- **AND** `19:38:21` resolve como Greater Flurry of Blows de 5 golpes, sem AA
+
+#### Scenario: Prova por leech preservada
+
+- **WHEN** `monk 2` S0 `07:19:35` e `07:19:56` são classificados
+- **THEN** as contagens continuam AA 1 + 10 golpes e AA 1 + 11 golpes
+
