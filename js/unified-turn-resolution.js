@@ -18,6 +18,8 @@
     leechValueToleranceForN,
     isExecutionerThrowAction,
     getMobMods,
+    RUNE_PROFILES,
+    ELEMENTAL_AREA_RUNES,
     mitigationMultiplier,
     effectiveMod,
     pierceForElement,
@@ -1084,6 +1086,61 @@
     return resolved.filter((r, idx) => turns[idx].hits.length);
   }
 
+  function attackCastsReachingTurn(turn, facts) {
+    const firstTs = Math.min(...turn.hits.map(h => h.ts));
+    const lastTs = Math.max(...turn.hits.map(h => h.ts));
+    const direct = facts.local.spellCasts.some(c => c.ts >= firstTs - 1 && c.ts <= lastTs + 1);
+    const delayedElements = facts.local.spellCasts
+      .filter(c => c.profile && c.profile.multiStage && c.profile.multiStage.delayed.delays.some(d => c.ts + d >= firstTs && c.ts + d <= lastTs))
+      .map(c => c.profile.element);
+    return { direct, delayedElements };
+  }
+
+  function componentProvesUnloggedRune(result, rune, delayedElements, context) {
+    if (!result || result.status !== 'resolved') return false;
+    const component = result.components.find(c => c.action === rune);
+    if (!component || !component.leech || !component.leech.usable || !component.leech.ok) return false;
+    const visible = component.hits.filter(h => !h.virtual);
+    const uncritical = visible.filter(h => h.type !== 'crit');
+    const block = { comp: 'rune', action: rune, hits: uncritical.length ? uncritical : visible };
+    const closesIn = element => {
+      const verdict = validateElementalBlock(block, element, context);
+      return verdict.ok && verdict.known > 0;
+    };
+    return closesIn(rune.profile.element) && !delayedElements.some(closesIn);
+  }
+
+  function resolveUnloggedAreaRunes(turns, resolved, facts, context) {
+    if (facts.server.itemUseLogged) return resolved;
+    const live = turns.filter(t => t.hits.length);
+    const pending = [];
+    resolved.forEach((result, i) => {
+      const turn = live[i];
+      if (result.status === 'resolved' || turn.partialEdge) return;
+      const casts = attackCastsReachingTurn(turn, facts);
+      if (casts.direct) return;
+      const first = turn.hits[0];
+      const candidates = ELEMENTAL_AREA_RUNES.map(name => ({
+        kind: 'runeUse', seq: first.seq - 0.5, ts: first.ts, clock: first.clock, name, profile: RUNE_PROFILES[name], ignored: false, unlogged: true,
+      }));
+      const resolveWith = rune => {
+        for (const other of candidates) context.consolidatedRuneUses.delete(other);
+        return resolveTurn(turn, Object.assign({}, facts, {
+          server: Object.assign({}, facts.server, { runeUses: rune ? [rune] : [] }),
+        }), context);
+      };
+      const proven = candidates.filter(rune => componentProvesUnloggedRune(resolveWith(rune), rune, casts.delayedElements, context));
+      resolveWith(null);
+      if (proven.length) pending.push({ i, proven, resolveWith });
+    });
+    const sessionRunes = new Set(pending.filter(p => p.proven.length === 1).map(p => p.proven[0].name));
+    for (const { i, proven, resolveWith } of pending) {
+      const known = proven.filter(rune => sessionRunes.has(rune.name));
+      if (known.length === 1) resolved[i] = resolveWith(known[0]);
+    }
+    return resolved;
+  }
+
   function sameMobLeechBracketWinner(turn, best, second) {
     if (!best || !second) return null;
     const shapeA = best.candidate.shape, shapeB = second.candidate.shape;
@@ -1300,6 +1357,7 @@
     turnHasEligibleGrenadeCast,
     buildGrenadeCastAssignments,
     resolveSpellRollovers,
+    resolveUnloggedAreaRunes,
     sameMobLeechBracketWinner,
     finalizeTurn,
     unresolvedTurn,

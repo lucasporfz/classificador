@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-660d6b502138';
+  const VERSION = 'unified-b347aba7033b';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
@@ -37,6 +37,8 @@
     'avalanche': { element: 'ice', topology: 'area', label: 'Avalanche' },
     'explosion': { element: 'physical', topology: 'area', label: 'Explosion' },
   };
+
+  const ELEMENTAL_AREA_RUNES = ['avalanche', 'great fireball', 'stone shower', 'thunderstorm'];
 
   const SPELL_PROFILES = {
     'exori san': { label: 'Divine Missile', type: 'attack', element: 'holy', topology: 'single', vocation: 'paladin' },
@@ -1681,6 +1683,7 @@
     IGNORED_SPELL_RE,
     SINGLE_TARGET_AA_VOCATIONS,
     RUNE_PROFILES,
+    ELEMENTAL_AREA_RUNES,
     SPELL_PROFILES,
     SUPPORT_OR_HEAL_RE,
     MAGIC_PREFIX_RE,

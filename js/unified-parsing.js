@@ -84,11 +84,13 @@
     const selfHealPattern = /^You healed yourself for\s+(\d+)\s+hitpoints\./i;
     const externalHealPattern = /^You were healed by\s+(.+?)\s+for\s+(\d+)\s+hitpoints\./i;
     const potionUsePattern = /^Using one of\s+\d+\s+.+?\s+potions?\b/i;
+    const itemUsePattern = /^Using (?:one of|the last)\b/i;
     const resourceLossPattern = /^You lose\s+\d+\s+(hitpoints|mana)\b/i;
     let pendingLeechHit = null;
     let aaLineHit = null;
     let lastPotionTs = null;
     let hasFieldRuneUse = false;
+    let itemUseLogged = false;
     let seq = 0;
     const rawOrderByEvent = new Map();
     let rawLineOrdinal = 0;
@@ -103,6 +105,7 @@
       const ts = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
       const body = m[4];
       if (aaLineHit && !(manaLeechPattern.test(body) || xpPattern.test(body) || resourceLossPattern.test(body))) aaLineHit = null;
+      if (itemUsePattern.test(body)) itemUseLogged = true;
       if (potionUsePattern.test(body)) {
         lastPotionTs = ts;
         barrierEpoch++;
@@ -303,7 +306,7 @@
       h.overkill = !!(next && next.kind === 'xp' && next.ts - h.ts <= 1 && causallyContinuous) || killsCreatureWithoutXp(h);
     }
 
-    return { events, hits, runeUses, xpLines, leechLines, selfHealLines, externalHealLines, transcendenceTriggers, sessionDateKey: sessionDateKey(serverText), distinctMobs: distinctMainMobCount(hits) };
+    return { events, hits, runeUses, itemUseLogged, xpLines, leechLines, selfHealLines, externalHealLines, transcendenceTriggers, sessionDateKey: sessionDateKey(serverText), distinctMobs: distinctMainMobCount(hits) };
   }
 
   function killsCreatureWithoutXp(hit) {

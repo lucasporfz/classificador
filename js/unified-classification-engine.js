@@ -280,6 +280,7 @@
     turnHasEligibleGrenadeCast,
     buildGrenadeCastAssignments,
     resolveSpellRollovers,
+    resolveUnloggedAreaRunes,
     sameMobLeechBracketWinner,
     finalizeTurn,
     unresolvedTurn,
@@ -2656,6 +2657,7 @@
       }
     }
     resolvedTurns = resolveSpellRollovers(turns, resolvedTurns, facts, context);
+    resolvedTurns = resolveUnloggedAreaRunes(turns, resolvedTurns, facts, context);
     annotateCombatMasterySteps(resolvedTurns, context);
     annotateInvisibleTargets(resolvedTurns, context);
     const result = {
