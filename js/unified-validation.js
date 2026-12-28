@@ -2460,13 +2460,25 @@
     const A = a.score, B = b.score;
     const boundaryLeech = compareTimestampLeechBoundary(a, b);
     if (boundaryLeech) return boundaryLeech;
-    const demoted = A.timingDemoted || B.timingDemoted;
+    const demoted = A.timingDemoted || B.timingDemoted || sameSecondArrowBoundaryOnly(a.candidate, b.candidate);
     for (const [key, dir] of validatedScoreOrder(demoted)) {
       if (dir !== 0 && A[key] !== B[key]) return dir * (A[key] - B[key]);
     }
     if (A.shapeKey !== B.shapeKey) return A.shapeKey < B.shapeKey ? -1 : 1;
     if (A.cutKey !== B.cutKey) return A.cutKey < B.cutKey ? -1 : 1;
     return 0;
+  }
+
+  function sameSecondArrowBoundaryOnly(ca, cb) {
+    if (!ca || !cb || !ca.cuts || !cb.cuts) return false;
+    if ((ca.shape || []).join('>') !== 'arrow>spell>grenade' || (cb.shape || []).join('>') !== 'arrow>spell>grenade') return false;
+    if (ca.cuts[0] === cb.cuts[0] || ca.cuts[1] !== cb.cuts[1]) return false;
+    const [arrow, spell, grenade] = ca.components;
+    const [, otherSpell, otherGrenade] = cb.components;
+    if (!spell.action || spell.action !== otherSpell.action || grenade.action !== otherGrenade.action) return false;
+    const profile = spell.action.profile || {};
+    if (profile.topology !== 'area' || !profile.element || profile.element === 'unknown' || profile.element === 'physical') return false;
+    return arrow.hits.concat(spell.hits).every(h => h.ts === spell.action.ts);
   }
 
   function compareTimestampLeechBoundary(a, b) {

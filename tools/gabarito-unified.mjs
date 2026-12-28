@@ -770,6 +770,18 @@ export const CASES = [
     + 'turno é parcial, fora da rotação e do uptime (A-009).',
   C('italian-chat-end/18:56:12', 'italian Server Log.txt', 'italian Local Chat.txt', '18:56:12',
     t => { const c = counts(t); return (t.partialEdge === true && t.status === 'resolved' && c.arrow === 1 && c.spell + c.rune + c.grenade === 0) ? null : `esperado A1 parcial; status=${t.status} partialEdge=${t.partialEdge} A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`; })),
+  W('D-021a: Void\'s Call +1,6% no converter, com 627 golpes exatos contra 537 de +1,2%. A mana fecha exata '
+    + 'com 8 no auto ataque (1830 -> 69) e 8 na Divine Caldera (400 -> 16).',
+  C('dez07-exact-charm-level/19:17:03', 'ranking rp dez07 server log.txt', 'ranking rp dez07 local chat.txt', '19:17:03',
+    spellWithAaCheck(8, 8, 'Divine Caldera (exevo mas san)'))),
+  W('Escolha da partição, granada em bloco próprio: a vida fecha exata com 12, 15 e 12 (darklight matter 719 -> 64, '
+    + '706 -> 58, 1672 -> 149) e o darklight matter 99 que morreu tem vida 61, do auto ataque.',
+  C('highwin2-aa-boundary-with-grenade/08:25:35', 'highwin 2 Server Log.txt', 'highwin 2 Local Chat.txt', '08:25:35',
+    t => { const c = counts(t); return (c.arrow === 12 && c.spell === 15 && c.rune === 0 && c.grenade === 12) ? null : `esperado A12 S15 G12; got A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`; })),
+  W('M-024: a granada lançada às 09:22:26 caiu às 09:22:29 (1599 -> vida 320, mana 103, exato com 3); os dois '
+    + 'golpes de 09:22:30 são auto ataque.',
+  C('jaded-grenade-already-landed/09:22:30', 'jaded Server Log.txt', 'jaded Local Chat.txt', '09:22:30',
+    t => { const c = counts(t); return (c.arrow === 2 && c.spell + c.rune + c.grenade === 0) ? null : `esperado A2; got A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`; }, '09/Jun/2026')),
   W('R-001/R-003/M-017: início de sessão interna colada no mega-log; sem cast ofensivo e sem '
     + 'linha Using preservados. O motor continua unresolved e não inventa a runa que o conhecimento '
     + 'externo diz ter sido usada; só o relatório aceita esta chave.',

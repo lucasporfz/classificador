@@ -630,13 +630,13 @@
               fixedHigh: Math.max(0, baseScore.high - score.high),
               exact: score.exact,
             };
-            const tiedOnFixesAndFits = bestPick && candidate.fixedHigh === bestPick.fixedHigh
-              && candidate.improvement === bestPick.improvement;
+            const tiedOnFixesAndExact = bestPick && candidate.fixedHigh === bestPick.fixedHigh
+              && candidate.exact === bestPick.exact;
             if (!bestPick
               || candidate.fixedHigh > bestPick.fixedHigh
-              || (candidate.fixedHigh === bestPick.fixedHigh && candidate.improvement > bestPick.improvement)
-              || (tiedOnFixesAndFits && candidate.exact > bestPick.exact)
-              || (tiedOnFixesAndFits && candidate.exact === bestPick.exact && candidate.mob === bestPick.mob && bonus > bestPick.bonus)) {
+              || (candidate.fixedHigh === bestPick.fixedHigh && candidate.exact > bestPick.exact)
+              || (tiedOnFixesAndExact && candidate.improvement > bestPick.improvement)
+              || (tiedOnFixesAndExact && candidate.improvement === bestPick.improvement && candidate.mob === bestPick.mob && bonus > bestPick.bonus)) {
               bestPick = candidate;
             }
           }
@@ -651,8 +651,10 @@
     rows.sort((a, b) => compareGoldBaseScores(a, b)
       || (Number(!!a.exposeWeaknessManaPerk) - Number(!!b.exposeWeaknessManaPerk)));
     if (rows.length) {
-      const provisionalHighTurns = rows[0].highTurns;
-      rows.sort((a, b) => (Number(a.highTurns > provisionalHighTurns) - Number(b.highTurns > provisionalHighTurns)) || (b.exact - a.exact));
+      const provisional = rows[0];
+      const contradicted = row => row.highTurns > provisional.highTurns
+        && row.high - provisional.high >= row.exact - provisional.exact;
+      rows.sort((a, b) => (Number(contradicted(a)) - Number(contradicted(b))) || (b.exact - a.exact));
     }
     const best = rows[0] || null;
     if (!best || best.ok < GOLD_CHANNEL_MIN_OK) {
