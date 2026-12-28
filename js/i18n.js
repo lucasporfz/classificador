@@ -3,6 +3,8 @@ const I18N = {
     title: 'Classificador — Tibia',
     btn_lang_pt: 'PT',
     btn_lang_en: 'EN',
+    wrapped_sub: '71185 turnos e 655228 hits classificados. Veja os números gerais e os da sua vocação.',
+    wrapped_cta: 'abrir o wrapped',
     cls_title: 'Classificador — hits e dano por componente, detalhado por spell',
     cls_desc: 'Cole o <strong>server log</strong> e o <strong>local chat</strong> da mesma hunt. O local chat informa qual spell foi lançada em cada turno, permitindo separar o componente "spell" por incantação (ex.: Divine Caldera). É só leitura dos dois logs — não há simulação.',
     cls_log_tip: '<strong>Sugestão:</strong> para utilizar melhor o classificador, adicione este <a href="downloads/config.ini" download>config.ini</a> na pasta <code>%LOCALAPPDATA%\\Tibia\\packages\\Tibia\\conf</code>. Reabra o Tibia e o log salvo passa de 1000 para 10000 linhas.',
@@ -243,6 +245,8 @@ const I18N = {
     title: 'Classifier — Tibia',
     btn_lang_pt: 'PT',
     btn_lang_en: 'EN',
+    wrapped_sub: '71185 turns and 655228 hits classified. See the overall numbers and the ones for your vocation.',
+    wrapped_cta: 'open the wrapped',
     cls_title: 'Classifier — hits and damage per component, broken down by spell',
     cls_desc: 'Paste the <strong>server log</strong> and the <strong>local chat</strong> from the same hunt. The local chat tells which spell was cast each turn, so the "spell" component can be split per incantation (e.g. Divine Caldera). It only reads both logs — there is no simulation.',
     cls_log_tip: '<strong>Tip:</strong> to get the most out of the classifier, add this <a href="downloads/config.ini" download>config.ini</a> to the folder <code>%LOCALAPPDATA%\\Tibia\\packages\\Tibia\\conf</code>. Restart Tibia and saved logs go from 1000 to 10000 lines.',
@@ -496,5 +500,7 @@ function applyI18n() {
   const pt = document.getElementById('langPt'), en = document.getElementById('langEn');
   if (pt) pt.classList.toggle('active', LANG === 'pt');
   if (en) en.classList.toggle('active', LANG === 'en');
+  const wrapped = document.getElementById('wrappedBanner');
+  if (wrapped) wrapped.href = 'wrapped/?lang=' + LANG;
   if (typeof onLangChange === 'function') onLangChange();
 }
