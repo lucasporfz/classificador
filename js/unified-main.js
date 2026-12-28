@@ -32,6 +32,7 @@
     if (hit.isPrey) dmg /= 1.25;
     if (gravSanActive !== false && gravSanInWindow(gravSanSetup, hit.ts)) dmg /= (1 + gravSanSetup.bonus);
     if (hit.combatMasteryStep && hit.combatMasteryStep.factor > 1) dmg /= hit.combatMasteryStep.factor;
+    if (hit.justiceBonus > 1) dmg /= hit.justiceBonus;
     return dmg;
   }
 

@@ -25,6 +25,7 @@
     median,
     gravSanMultiplierAtTs,
     finalBonusFactors,
+    justiceMultiplierForHit,
     finalBonusPreimage,
     leechFollowsShownDamage,
     bestiaryClassMultiplierForHit,
@@ -85,7 +86,7 @@
     }
     if (!leechFollowsShownDamage(context)) divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts);
-    if (!leechFollowsShownDamage(context)) divisor *= bestiaryClassMultiplierForHit(hit, context);
+    if (!leechFollowsShownDamage(context)) divisor *= bestiaryClassMultiplierForHit(hit, context) * justiceMultiplierForHit(hit);
     if (hit && hit.sinisterEmbrace) divisor *= SINISTER_EMBRACE_MULTIPLIER;
     if (combatMasteryFactor > 1) divisor *= combatMasteryFactor;
     const basis = !(divisor > 0) || divisor === 1 ? dmg : Math.ceil(dmg / divisor - 1e-9);

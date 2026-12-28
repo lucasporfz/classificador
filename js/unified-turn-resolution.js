@@ -1358,6 +1358,7 @@
     buildGrenadeCastAssignments,
     resolveSpellRollovers,
     resolveUnloggedAreaRunes,
+    CONSUMED_ACTION_KEYS,
     sameMobLeechBracketWinner,
     finalizeTurn,
     unresolvedTurn,

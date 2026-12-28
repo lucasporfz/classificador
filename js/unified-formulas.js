@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-b347aba7033b';
+  const VERSION = 'unified-1ce9e3b34e98';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
@@ -804,8 +804,14 @@
     return damage.combinedByMob[normalizeName(hit && hit.mob)] || null;
   }
 
+  const VIRTUE_OF_JUSTICE_MULTIPLIERS = Object.freeze([1.06, 1.08]);
+
+  function justiceMultiplierForHit(hit) {
+    return hit && hit.justiceBonus > 1 ? hit.justiceBonus : 1;
+  }
+
   function postMultiplier(hit, context) {
-    let m = 1;
+    let m = justiceMultiplierForHit(hit);
     if (hit && hit.isPrey) m *= 1.25;
     if (hit && hit.bountyTalisman) {
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;
@@ -855,11 +861,15 @@
     return Math.floor(value * (Math.round(factor * 1e6) / 1e6));
   }
 
-  function inverseFinalBonusStep(lo, hi, factor) {
+  function justiceStep(value, factor) {
+    return Math.round(value * factor);
+  }
+
+  function inverseFinalBonusStep(lo, hi, factor, step = finalBonusStep) {
     let a = Math.max(0, Math.floor(lo / factor) - 2);
     let b = Math.ceil((hi + 1) / factor) + 2;
-    while (finalBonusStep(a, factor) < lo) a++;
-    while (b >= 0 && finalBonusStep(b, factor) > hi) b--;
+    while (step(a, factor) < lo) a++;
+    while (b >= 0 && step(b, factor) > hi) b--;
     return [a, b];
   }
 
@@ -874,6 +884,11 @@
     let lo = displayDamage - bonus;
     let hi = lo;
     if (hi < 1) return [];
+    const justice = justiceMultiplierForHit(hit);
+    if (justice > 1) {
+      [lo, hi] = inverseFinalBonusStep(lo, hi, justice, justiceStep);
+      if (lo > hi) return [];
+    }
     const factors = finalBonusFactors(hit, context);
     for (let i = factors.length - 1; i >= 0; i--) {
       let [a, b] = inverseFinalBonusStep(lo, hi, factors[i]);
@@ -1092,7 +1107,8 @@
     const g = gravSanActiveBitForHit(hit, context);
     const o = omegaActiveForHit(hit, context) ? 1 : 0;
     const u = context.bountyUnknownAsShown && hit.bountyTalisman ? 1 : 0;
-    return (((((fp * REVERSAL_TERRA_LIMIT + tb) * REVERSAL_CRIT_KEY_LIMIT + ck) * 2 + o) * 2 + g) * 2 + u) * 8 + kindId;
+    const j = VIRTUE_OF_JUSTICE_MULTIPLIERS.indexOf(hit.justiceBonus) + 1;
+    return ((((((fp * REVERSAL_TERRA_LIMIT + tb) * REVERSAL_CRIT_KEY_LIMIT + ck) * 2 + o) * 2 + g) * 2 + u) * 3 + j) * 8 + kindId;
   }
 
   let sessionContextApiRef = null;
@@ -1787,6 +1803,8 @@
     postMultiplier,
     inverseFinalBonusIntervals,
     finalBonusFactors,
+    VIRTUE_OF_JUSTICE_MULTIPLIERS,
+    justiceMultiplierForHit,
     finalBonusStep,
     finalBonusPreimage,
     inversePostMultiplierIntervals,

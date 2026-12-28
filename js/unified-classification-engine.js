@@ -110,6 +110,8 @@
     getMobMods,
     inverseFinalBonusIntervals,
     finalBonusStep,
+    multiStageFractionCloses,
+    VIRTUE_OF_JUSTICE_MULTIPLIERS,
     elementalOriginalCandidates,
     physicalOriginalInterval,
     isMainHit,
@@ -281,6 +283,7 @@
     buildGrenadeCastAssignments,
     resolveSpellRollovers,
     resolveUnloggedAreaRunes,
+    CONSUMED_ACTION_KEYS,
     sameMobLeechBracketWinner,
     finalizeTurn,
     unresolvedTurn,
@@ -1418,6 +1421,138 @@
     return false;
   }
 
+  const JUSTICE_MIN_SECONDS = 3;
+
+  function anotherMonkInChat(local) {
+    return (local.casts || []).some(c => c.profile.vocation === 'monk' && normalizeName(c.speaker) !== local.selectedSpeaker);
+  }
+
+  function inferJusticeBonusBySecond(server, local, context) {
+    if (context.vocation !== 'sorcerer') return { source: 'vocation_not_sorcerer' };
+    if (!anotherMonkInChat(local)) return { source: 'no_other_monk_in_chat' };
+    const byTs = new Map();
+    for (const h of server.hits.filter(h => isMainHit(h) && !h.overkill && !creatureDiesWithoutXp(h.mob) && h.dmg > 0 && !h.aaManaLine)) {
+      if (!byTs.has(h.ts)) byTs.set(h.ts, []);
+      byTs.get(h.ts).push(h);
+    }
+    const hitsAt = ts => byTs.get(ts) || [];
+    const originalsWith = (h, element, multiplier) => elementalOriginalCandidates(Object.assign({}, h, { justiceBonus: multiplier }), element, context);
+    const casts = context.sorcererStanceSetup.casts.filter(c => c.effectiveElement);
+    const actionTs = new Set(local.spellCasts.concat(server.runeUses).map(a => a.ts));
+    const seconds = casts.map(c => ({ ts: c.ts, element: c.effectiveElement, beam: isBeamAction({ text: c.incantation }) }))
+      .concat(server.runeUses.filter(r => r.profile.topology === 'area' && ELEMENT_KEYS[r.profile.element]).map(r => ({ ts: r.ts, element: r.profile.element })));
+    const echoes = [];
+    for (const cast of local.spellCasts) {
+      const stages = cast.profile && cast.profile.multiStage;
+      const effective = casts.find(c => c.id === cast.id);
+      if (!stages || !effective) continue;
+      for (const delay of stages.delayed.delays) {
+        const ts = cast.ts + delay;
+        if (actionTs.has(ts) || !hitsAt(ts).length) continue;
+        seconds.push({ ts, element: effective.effectiveElement });
+        echoes.push({ blast: cast.ts, echo: ts, element: effective.effectiveElement, tier: stages.delayed.tiers[0] });
+      }
+    }
+    const closesAcrossMobs = (hits, element, multiplier) => {
+      const sets = hits.map(h => originalsWith(h, element, multiplier)).filter(r => r.known).map(r => r.originals);
+      return sets.length > 1 && sets.reduce((a, b) => a.filter(o => b.includes(o))).length > 0;
+    };
+    const judge = (pierce, multiplier) => {
+      context.weaponDeathPierce = pierce;
+      SessionContext.invalidateReversalCache(context);
+      const states = new Map();
+      let boosted = 0, open = 0;
+      for (const { ts, element, beam } of seconds) {
+        const hits = hitsAt(ts).filter(h => h.type === 'normal');
+        if (beam || new Set(hits.map(h => h.mob)).size < 2) continue;
+        const plain = closesAcrossMobs(hits, element, 1);
+        const withBonus = closesAcrossMobs(hits, element, multiplier);
+        if (!plain && !withBonus) open++;
+        if (plain === withBonus) continue;
+        states.set(ts, plain ? 1 : multiplier);
+        if (withBonus) boosted++;
+      }
+      return { pierce, multiplier, states, boosted, open };
+    };
+    const pierceBefore = context.weaponDeathPierce;
+    let best = null;
+    for (const pierce of WEAPON_DEATH_PIERCE_TIERS) {
+      for (const multiplier of VIRTUE_OF_JUSTICE_MULTIPLIERS) {
+        const judged = judge(pierce, multiplier);
+        if (!best || judged.open < best.open) best = judged;
+      }
+    }
+    const { multiplier, states } = best;
+    const summary = { multiplier, boosted: best.boosted, plain: states.size - best.boosted, open: best.open, pierce: best.pierce };
+    const found = best.boosted >= JUSTICE_MIN_SECONDS && best.open < best.boosted;
+    context.weaponDeathPierce = best.pierce;
+    SessionContext.invalidateReversalCache(context);
+    if (found) {
+      const statesOf = ts => (states.has(ts) ? [states.get(ts)] : [1, multiplier]);
+      const links = [];
+      for (const { blast, echo, element, tier } of echoes) {
+        const pairs = hitsAt(blast).flatMap(p => hitsAt(echo).filter(e => elementalStateKey(p) === elementalStateKey(e)).map(e => [p, e]));
+        if (!pairs.length) continue;
+        const fitting = [1, multiplier].flatMap(a => [1, multiplier].map(b => [a, b])).filter(([a, b]) => pairs.every(([p, e]) =>
+          multiStageFractionCloses(originalsWith(p, element, a).originals, originalsWith(e, element, b).originals, tier)));
+        if (fitting.length) links.push({ stages: [blast, echo], fitting });
+      }
+      const propagate = () => {
+        for (const { stages, fitting } of links) {
+          const open = fitting.filter(f => stages.every((ts, i) => statesOf(ts).includes(f[i])));
+          stages.forEach((ts, i) => { if (open.length && open.every(f => f[i] === open[0][i])) states.set(ts, open[0][i]); });
+        }
+      };
+      propagate();
+      for (const { ts, element } of seconds) {
+        const hits = hitsAt(ts).filter(h => h.type === 'normal');
+        if (states.has(ts) || !hits.length) continue;
+        const reachable = [1, multiplier].filter(m => hits.every(h => {
+          const r = originalsWith(h, element, m);
+          return !r.known || (r.originals.length > 0 && !r.intermediateToleranceUsed);
+        }));
+        if (reachable.length === 1) states.set(ts, reachable[0]);
+      }
+      propagate();
+      const decided = [...states.keys()].sort((a, b) => a - b);
+      const nearestState = ts => states.get(decided.reduce((a, b) => (Math.abs(b - ts) < Math.abs(a - ts) ? b : a)));
+      for (const { stages } of links) {
+        if (!states.has(stages[0])) states.set(stages[0], nearestState(stages[0]));
+        propagate();
+      }
+      for (const h of server.hits) {
+        if (!h.aaManaLine) h.justiceBonus = states.has(h.ts) ? states.get(h.ts) : nearestState(h.ts);
+      }
+    }
+    context.weaponDeathPierce = pierceBefore;
+    SessionContext.invalidateReversalCache(context);
+    return Object.assign(summary, { decided: states.size, source: found ? 'inferred_by_second' : 'no_evidence' });
+  }
+
+  function resolvePaladinAaWithJustice(turns, resolved, facts, context) {
+    if (context.vocation !== 'paladin' || !anotherMonkInChat(facts.local)) return resolved;
+    const live = turns.filter(t => t.hits.length);
+    return resolved.map((result, i) => {
+      const turn = live[i];
+      if (result.status === 'resolved' || turn.partialEdge) return result;
+      const consumed = CONSUMED_ACTION_KEYS.map(key => [key, context[key]]);
+      const restoreConsumed = () => { for (const [key, set] of consumed) context[key] = set && new Set(set); };
+      for (const multiplier of VIRTUE_OF_JUSTICE_MULTIPLIERS) {
+        for (let count = turn.hits.length; count >= JUSTICE_MIN_SECONDS; count--) {
+          turn.hits.forEach((h, n) => { h.justiceBonus = n < count ? multiplier : 1; });
+          restoreConsumed();
+          const retry = resolveTurn(turn, facts, context);
+          const arrow = retry.status === 'resolved' && retry.components.find(c => c.comp === 'arrow');
+          if (arrow && arrow.leech && arrow.leech.usable && arrow.leech.ok
+            && arrow.hits.filter(h => !h.virtual).length === count && arrow.hits.every(h => h.virtual || h.justiceBonus === multiplier)) return retry;
+        }
+      }
+      for (const h of turn.hits) h.justiceBonus = 1;
+      restoreConsumed();
+      return resolveTurn(turn, facts, context);
+    });
+  }
+
   function inferWeaponDeathPierce(serverFacts, context) {
     const result = (pierce, source, tiers, witnesses) => ({ pierce, active: pierce > 0, source, candidates: WEAPON_DEATH_PIERCE_TIERS, tiers: tiers || null, witnesses: witnesses || 0 });
     const stance = context && context.sorcererStanceSetup;
@@ -2475,6 +2610,7 @@
     const shouldGoldInferLeech = !(options && options.leechSetup) && !(options && options.disableGoldLeechPipeline);
     const context = buildContext(server, local, Object.assign({}, options || {}, shouldGoldInferLeech ? { deferLeechSetupInference: true } : {}));
     context.sorcererStanceSetup = inferSorcererStanceSetup(server, local, context);
+    const justiceBonusSetup = inferJusticeBonusBySecond(server, local, context);
     const weaponDeathPierceDetection = inferWeaponDeathPierce(server, context);
     context.weaponDeathPierce = weaponDeathPierceDetection.pierce;
     const weaponElementPierceDetection = inferWeaponElementPierce(server, local, context);
@@ -2658,6 +2794,10 @@
     }
     resolvedTurns = resolveSpellRollovers(turns, resolvedTurns, facts, context);
     resolvedTurns = resolveUnloggedAreaRunes(turns, resolvedTurns, facts, context);
+    resolvedTurns = resolvePaladinAaWithJustice(turns, resolvedTurns, facts, context);
+    if (context.vocation === 'sorcerer') {
+      for (const h of resolvedTurns.flatMap(t => t.components.filter(c => c.comp === 'arrow')).flatMap(c => c.hits)) h.justiceBonus = 1;
+    }
     annotateCombatMasterySteps(resolvedTurns, context);
     annotateInvisibleTargets(resolvedTurns, context);
     const result = {
@@ -2692,6 +2832,7 @@
       weaponPhysicalPierceDetection: weaponPhysicalPierceDetection || { pierce: 0, active: false, source: 'not_run', tiers: WEAPON_PHYSICAL_PIERCE_TIERS, corroboration: null },
       weaponDeathPierce: context.weaponDeathPierce || 0,
       weaponDeathPierceDetection,
+      justiceBonusSetup,
       weaponElementPierce: context.weaponElementPierce || {},
       weaponElementPierceDetection,
       bestiaryClassDamageBonus: context.bestiaryClassBonus,

@@ -9,312 +9,313 @@ aparece uma vez. Linha = linha da definição neste arquivo. `M-031` tem duas de
 
 | ID | Tema | Seção | Linha |
 |---|---|---|---|
-| R-001 | Dados observados | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 322 |
-| R-002 | Fontes | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 323 |
-| R-003 | Fatos e inferências | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 324 |
-| R-004 | Regra normativa | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 325 |
-| R-005 | Vocabulário | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 326 |
-| M-001 | Duração | [Ciclo de ataque](#ciclo-de-ataque) | 332 |
-| M-002 | Um AA por ciclo | [Ciclo de ataque](#ciclo-de-ataque) | 333 |
-| M-003 | Cooldown | [Ciclo de ataque](#ciclo-de-ataque) | 334 |
-| M-004 | Ordem | [Ciclo de ataque](#ciclo-de-ataque) | 335 |
-| M-005 | Timestamp | [Ciclo de ataque](#ciclo-de-ataque) | 336 |
-| M-006 | Single-target | [Topologia das ações](#topologia-das-ações) | 340 |
-| M-007 | Área | [Topologia das ações](#topologia-das-ações) | 341 |
-| M-008 | Área unitária | [Topologia das ações](#topologia-das-ações) | 342 |
-| M-009 | Boss único | [Topologia das ações](#topologia-das-ações) | 343 |
-| M-009a | Detecção de boss por-mob via ausência de artigo | [Topologia das ações](#topologia-das-ações) | 344 |
-| M-010 | Cardinalidade | [Topologia das ações](#topologia-das-ações) | 369 |
-| M-011 | Cast concreto | [Spells](#spells) | 373 |
-| M-012 | Momento do impacto | [Spells](#spells) | 374 |
-| M-013 | Janela | [Spells](#spells) | 375 |
-| M-013a | A ação é escolhida sobre os hits DO COMPONENTE | [Spells](#spells) | 376 |
-| M-013b | Desempate entre partições quando a ação é posterior a TODOS os seus hits | [Spells](#spells) | 377 |
-| M-013c | Falsificado: a folga de +1 s NÃO pode restringir a escolha da ação. | [Spells](#spells) | 378 |
-| M-014 | Empate | [Spells](#spells) | 379 |
-| M-015 | Um cast, um componente | [Spells](#spells) | 380 |
-| M-016 | Cura e suporte | [Spells](#spells) | 381 |
-| M-016a | Shared Conservation e dono do log | [Spells](#spells) | 382 |
-| M-016b | Cura de poção não é evidência de cast | [Spells](#spells) | 383 |
-| M-016b-1 | Dono do log pela proporção de acerto | [Spells](#spells) | 384 |
-| M-016c | Incantações `adori` ignoradas | [Spells](#spells) | 385 |
-| M-016d | Spells multiestágio (mecanismo geral) | [Spells](#spells) | 386 |
-| M-016d-1 | Death Echo | [Spells](#spells) | 388 |
-| M-016d-1a | Contradição × evidência ausente na confirmação do estágio | [Spells](#spells) | 408 |
-| M-016d-1b | A via elemental pertence a quem declara confirmação elemental | [Spells](#spells) | 606 |
-| M-016d-1c | Segundo candidato só de overkill | [Spells](#spells) | 406 |
-| M-016e | Spiritual Outburst multiestágio | [Spells](#spells) | 608 |
-| M-016e-gate | Isenção do veto same-mob para estágio ainda não atribuído | [Spells](#spells) | 631 |
-| M-016f | Sweeping Takedown bate duas vezes | [Spells](#spells) | 650 |
-| M-017 | Sinal de execução | [Runas](#runas) | 2359 |
-| M-017a | Runa cuja contagem não baixou é só tentativa | [Runas](#runas) | 2360 |
-| M-017b | Runa de área em log sem linha de uso | [Runas](#runas) | 2361 |
-| M-018 | Dano confirmado | [Runas](#runas) | 2362 |
-| M-018a | Precedência do `Using` | [Runas](#runas) | 2363 |
-| M-019 | Conflito com spell | [Runas](#runas) | 2364 |
-| M-020 | Tentativa sem dano | [Runas](#runas) | 2365 |
-| M-021 | Runas ignoradas | [Runas](#runas) | 2366 |
-| M-022 | Runa desconhecida | [Runas](#runas) | 2375 |
-| M-023 | Janela de explosão | [Divine Grenade](#divine-grenade) | 2390 |
-| M-024 | Um impacto | [Divine Grenade](#divine-grenade) | 2391 |
-| M-025 | Uma atribuição | [Divine Grenade](#divine-grenade) | 2392 |
-| M-026 | Boss | [Divine Grenade](#divine-grenade) | 2393 |
-| M-027 | Cast sem dano | [Divine Grenade](#divine-grenade) | 2394 |
-| M-028 | Chat prioritário | [Divine Grenade](#divine-grenade) | 2395 |
-| M-029 | Turno do cast | [Divine Grenade](#divine-grenade) | 2396 |
-| M-030 | Bloco contíguo | [Divine Grenade](#divine-grenade) | 2397 |
-| M-031 | Granada distinta do spell (mesmo original = mesmo componente) / Topologia do AA por vocação | [Divine Grenade](#divine-grenade) / [Cardinalidade por vocação e por turno](#cardinalidade-por-vocação-e-por-turno) | 2399, 2406 |
-| M-032 | Cardinalidade de AA por turno | [Cardinalidade por vocação e por turno](#cardinalidade-por-vocação-e-por-turno) | 2407 |
-| M-033 | Runa single-target por turno | [Cardinalidade por vocação e por turno](#cardinalidade-por-vocação-e-por-turno) | 2408 |
-| M-034 | Tiers de bônus do Executioner's Throw | [Spells](#spells) | 677 |
-| M-034a | O tier de mastery do Executioner's Throw é cravado pelo TETO DE ALVOS do cast | [Spells](#spells) | 685 |
-| M-034b | Tier pelo leech, teto de alvos como veto e o turno todo overkill (21/Set/2026, decisão … | [Spells](#spells) | 705 |
-| M-034c |  | [Spells](#spells) | 725 |
-| M-035 | Sub-linhas central/side de beams de sorcerer | [Spells](#spells) | 755 |
-| M-035a | A isenção de beam vale só dentro da fração declarada | [Spells](#spells) | 777 |
-| M-035b | O dano real de overkill provado pelo leech põe o overkill no nível da sua sub-linha | [Spells](#spells) | 783 |
-| M-036 | Bônus de dano do player contra classe de bestiário | [Spells](#spells) | 891 |
-| M-036a | O bônus de classe infla o dano exibido, não o leech | [Spells](#spells) | 999 |
-| M-036b | Bônus de classe pelos hits com prey | [Spells](#spells) | 1043 |
-| M-036c | Os candidatos do bônus de classe vêm das armas e do reshape | [Spells](#spells) | 1091 |
-| M-037 | Decay de cadeia de Chained Penance (mecânica declarada, não reconstruída) | [Spells](#spells) | 1136 |
-| M-037a | Lightning é magia em cadeia | [Spells](#spells) | 1166 |
-| M-038 | Dano de field/DoT não é hit principal | [Runas](#runas) | 2367 |
-| M-038a | Leech maior que o próprio dano não é evidência de hit real | [Runas](#runas) | 2374 |
-| M-039 | Perk omega (bônus de dano por vida baixa do alvo) | [Spells](#spells) | 1182 |
-| M-039a |  | [Spells](#spells) | 1343 |
-| M-039b |  | [Spells](#spells) | 1378 |
-| M-039c |  | [Spells](#spells) | 1416 |
-| M-039d | O valor do omega é da arma e do reshape, cravado por sessão | [Spells](#spells) | 1454 |
-| M-039e | Omega dentro do beam: cada sub-linha tem o seu nível | [Spells](#spells) | 1492 |
-| M-040 | Perk de pierce físico da arma (invisível ao dano de charm) | [Spells](#spells) | 1541 |
-| M-040-nota | O eixo holy fica fora, e por quê. | [Spells](#spells) | 1631 |
-| M-040a | Perk de death pierce da arma (invisível ao dano de charm) | [Spells](#spells) | 1642 |
-| M-040b | Pierce elemental de wand e rod pelos valores das armas | [Spells](#spells) | 1697 |
-| M-041 | Postura de knight: três estados de dano, dirigidos por cast | [Spells](#spells) | 1748 |
-| M-041-nota | Pendências declaradas. | [Spells](#spells) | 1847 |
-| M-042 | Combat Mastery: escada de dano por vida faltante do alvo (declarada, não revertida) | [Spells](#spells) | 1861 |
-| M-042a |  | [Spells](#spells) | 1963 |
-| M-042b | Sob escada, o perk omega só é provável acima do TETO SUPERIOR. | [Spells](#spells) | 2005 |
-| M-042c | Combat Mastery fica fora da base do leech; o leech diz o degrau de cada hit. | [Spells](#spells) | 2036 |
-| M-043 | Estância elemental de sorcerer e conversão do próximo cast | [Spells](#spells) | 2076 |
-| M-043a | Estância inferida pelo dano, sem herança | [Spells](#spells) | 2157 |
-| M-044 | Bônus do Terra/Ice Burst: nível por sessão | [Spells](#spells) | 2220 |
-| M-045 | Perk alpha: mais dano contra alvo com vida alta, detectado por sessão | [Spells](#spells) | 2242 |
-| M-046 | Teto de alvos das magias de área do EK | [Spells](#spells) | 2329 |
-| M-046a | Forked Glacier | [Spells](#spells) | 2351 |
-| M-047 | Perk de +3% contra Sinister Embraced, detectado por sessão | [Spells](#spells) | 2305 |
-| D-001 | Dano efetivo | [Glossário de leech](#glossário-de-leech) | 2420 |
-| D-002 | Dano original | [Glossário de leech](#glossário-de-leech) | 2421 |
-| D-003 | Elemental | [Glossário de leech](#glossário-de-leech) | 2422 |
-| D-004 | Físico | [Glossário de leech](#glossário-de-leech) | 2423 |
-| D-005 | Comparabilidade | [Glossário de leech](#glossário-de-leech) | 2424 |
-| D-006 | Evidência ausente | [Glossário de leech](#glossário-de-leech) | 2425 |
-| D-007 | Crit-state | [Glossário de leech](#glossário-de-leech) | 2426 |
-| D-008 | Low Blow | [Glossário de leech](#glossário-de-leech) | 2427 |
-| D-008a | Savage Blow | [Glossário de leech](#glossário-de-leech) | 2428 |
-| D-008b | Bônus do Savage Blow no crítico | [Glossário de leech](#glossário-de-leech) | 2429 |
-| D-009 | Onslaught | [Glossário de leech](#glossário-de-leech) | 2434 |
-| D-009a | Reversão de Onslaught | [Glossário de leech](#glossário-de-leech) | 2435 |
-| D-010 | Modificadores | [Glossário de leech](#glossário-de-leech) | 2436 |
-| D-010a | Pipeline discreto de dano elemental | [Glossário de leech](#glossário-de-leech) | 2438 |
-| D-010b | Pipeline discreto de dano físico | [Glossário de leech](#glossário-de-leech) | 2497 |
-| D-010c | Modificador efetivo por pierce/Expose Weakness | [Glossário de leech](#glossário-de-leech) | 2539 |
-| D-010c-nota | Limitação conhecida e aceita: `active elemental amplification` bugada no jogo (pierce 0%). | [Glossário de leech](#glossário-de-leech) | 2560 |
-| D-010d | Originais pós-crítico e dano base normalizado | [Glossário de leech](#glossário-de-leech) | 2562 |
-| D-010e | Proibição de média física para hit individual | [Glossário de leech](#glossário-de-leech) | 2564 |
-| D-010f | Reversão de Perfect Shot (vale nos DOIS eixos) | [Glossário de leech](#glossário-de-leech) | 2566 |
-| D-010g | Bounty Talisman: fato, grade e bônus de dano pós-mitigation | [Glossário de leech](#glossário-de-leech) | 2574 |
-| D-010g-1 | Teto de mana e ramo de Mana Leech do fallback (emenda de 21/Set/2026, change … | [Glossário de leech](#glossário-de-leech) | 2737 |
-| D-010g-2 | Conferência pelo dano mostrado com Bounty de nível desconhecido | [Glossário de leech](#glossário-de-leech) | 2765 |
-| D-010g-3 | Bounty elite: −25% de dano no mob da bounty | [Glossário de leech](#glossário-de-leech) | 2797 |
-| D-010h | Crítico de AA single-target é rolagem alta, não multiplicador (21/Set/2026, fato de … | [Glossário de leech](#glossário-de-leech) | 2827 |
-| D-010i | Multiplicadores finais em sequência | [Glossário de leech](#glossário-de-leech) | 2835 |
-| D-010j | Passo do crítico no eixo elemental: CEIL com multiplicador por componente | [Glossário de leech](#glossário-de-leech) | 2863 |
-| D-011 | Overkill | [Glossário de leech](#glossário-de-leech) | 2919 |
-| D-011a | Atribuição de XP exige continuidade causal | [Glossário de leech](#glossário-de-leech) | 2920 |
-| D-011b | Charm que mata fica com a XP (emenda de D-011a, 21/Set/2026, decisão do usuário) | [Glossário de leech](#glossário-de-leech) | 2995 |
-| D-011c |  | [Glossário de leech](#glossário-de-leech) | 3008 |
-| D-011d | Morte de criatura que não dá XP | [Glossário de leech](#glossário-de-leech) | 3052 |
-| D-011e | Morte escondida como último recurso do turno | [Glossário de leech](#glossário-de-leech) | 3078 |
-| D-012 | Herança de overkill | [Glossário de leech](#glossário-de-leech) | 3094 |
-| D-012a | Turno 100% overkill não admite fronteira sem evidência independente | [Glossário de leech](#glossário-de-leech) | 3095 |
-| D-012b | Nota de implementação: por que a invalidação NÃO vai no teste de leech. | [Glossário de leech](#glossário-de-leech) | 3105 |
-| D-013 | Leech | [Glossário de leech](#glossário-de-leech) | 3121 |
-| D-014 | Leech secundário | [Glossário de leech](#glossário-de-leech) | 3122 |
-| D-015 | Associação | [Glossário de leech](#glossário-de-leech) | 3123 |
-| D-016 | Regime temporal de modificadores | [Glossário de leech](#glossário-de-leech) | 3124 |
-| D-016a | A última visita ao jogo corrige o cabeçalho | [Glossário de leech](#glossário-de-leech) | 3125 |
-| D-017 | Escopo transitório de revisão (CONDIÇÃO EXPIRADA em 09/Ago/2026) | [Glossário de leech](#glossário-de-leech) | 3127 |
-| D-017a | D-017 nunca foi gate de invariante mecânico | [Glossário de leech](#glossário-de-leech) | 3131 |
-| D-017b | D-016 é auditada nos dois sentidos | [Glossário de leech](#glossário-de-leech) | 3135 |
-| D-018 | Desempate entre AA single-target e spell | [Glossário de leech](#glossário-de-leech) | 3136 |
-| D-019 | Leech absoluto sob overkill | [Glossário de leech](#glossário-de-leech) | 3137 |
-| D-020 | Fontes conhecidas de leech do personagem | [Glossário de leech](#glossário-de-leech) | 3139 |
-| D-020a | Grade de imbuement restrita a Powerful (premissa de personagem, não regra de jogo) | [Glossário de leech](#glossário-de-leech) | 3145 |
-| D-021 | Minor charms de leech por mob | [Glossário de leech](#glossário-de-leech) | 3147 |
-| D-021a | Detecção de mob candidato a minor charm por evidência turn-local | [Glossário de leech](#glossário-de-leech) | 3149 |
-| D-022 | Leech efetivo por hit | [Glossário de leech](#glossário-de-leech) | 3214 |
-| D-022a | Perk pré-cutoff de Mana Leech em hits com Expose Weakness | [Glossário de leech](#glossário-de-leech) | 3227 |
-| D-022b | Bounty Talisman: bônus aditivo de Life Leech por hit | [Glossário de leech](#glossário-de-leech) | 3295 |
-| D-023 | Fórmula de diluição do leech por quantidade de hits | [Glossário de leech](#glossário-de-leech) | 3377 |
-| D-024 | Candidato de cardinalidade por leech | [Glossário de leech](#glossário-de-leech) | 3416 |
-| D-024a | Proibição de N por mob distinto | [Glossário de leech](#glossário-de-leech) | 3432 |
-| D-024b | Alvo invisível | [Glossário de leech](#glossário-de-leech) | 3434 |
-| D-025 | Reconstrução de dano real por leech | [Glossário de leech](#glossário-de-leech) | 3438 |
-| D-026 | Proibição de razão sob overkill | [Glossário de leech](#glossário-de-leech) | 3474 |
-| D-027 | Associação de leech ao hit ofensivo | [Glossário de leech](#glossário-de-leech) | 3476 |
-| D-028 | Independência entre leech e mitigação física | [Glossário de leech](#glossário-de-leech) | 3478 |
-| D-029 | Leech por cardinalidade é independente do tipo de componente | [Glossário de leech](#glossário-de-leech) | 3480 |
-| D-030 | Fallback global de `utevo grav san` por dano/leech | [Glossário de leech](#glossário-de-leech) | 3482 |
-| D-030a | `utevo grav san` de 30/Nov a 14/Dez/2026 | [Glossário de leech](#glossário-de-leech) | 3540 |
-| D-030b | Prova de charm no regime antigo do tapete | [Glossário de leech](#glossário-de-leech) | 3635 |
-| T-001 | Ordem | [4. Formação dos turnos](#4-formação-dos-turnos) | 3655 |
-| T-001a |  | [4. Formação dos turnos](#4-formação-dos-turnos) | 3656 |
-| T-002 | Janela mecânica | [4. Formação dos turnos](#4-formação-dos-turnos) | 3679 |
-| T-002a | Rollover de spell/runa como último recurso | [4. Formação dos turnos](#4-formação-dos-turnos) | 3680 |
-| T-003 | Preservar linhas | [4. Formação dos turnos](#4-formação-dos-turnos) | 3691 |
-| T-004 | Um componente por hit | [4. Formação dos turnos](#4-formação-dos-turnos) | 3692 |
-| T-005 | Combinações permitidas | [4. Formação dos turnos](#4-formação-dos-turnos) | 3693 |
-| T-006 | Combinação proibida | [4. Formação dos turnos](#4-formação-dos-turnos) | 3704 |
-| T-007 | Turno parcial | [4. Formação dos turnos](#4-formação-dos-turnos) | 3705 |
-| S-001 | Objetivo | [Fase 1 — Segmentar](#fase-1--segmentar) | 3711 |
-| S-002 | Independência | [Fase 1 — Segmentar](#fase-1--segmentar) | 3712 |
-| S-003 | Todos os cortes | [Fase 1 — Segmentar](#fase-1--segmentar) | 3713 |
-| S-004 | Interseção | [Fase 1 — Segmentar](#fase-1--segmentar) | 3714 |
-| S-004a | Exatidão same-mob/same-estado | [Fase 1 — Segmentar](#fase-1--segmentar) | 3715 |
-| S-004b | Classes de diagnóstico determinístico (contradição × evidência ausente) | [Fase 1 — Segmentar](#fase-1--segmentar) | 3716 |
-| S-004c | Omega é estado do hit no gate de exatidão same-mob, e a folga é último recurso | [Fase 1 — Segmentar](#fase-1--segmentar) | 3717 |
-| S-004c-nota | Limitação conhecida e aceita: o modelo de omega não é exato. | [Fase 1 — Segmentar](#fase-1--segmentar) | 3718 |
-| S-005 | Fronteira obrigatória | [Fase 1 — Segmentar](#fase-1--segmentar) | 3719 |
-| S-006 | Blocos unitários | [Fase 1 — Segmentar](#fase-1--segmentar) | 3720 |
-| S-007 | Físico | [Fase 1 — Segmentar](#fase-1--segmentar) | 3721 |
-| S-007a | Tolerância cross-hit na interseção física | [Fase 1 — Segmentar](#fase-1--segmentar) | 3745 |
-| S-007b | Eixo do bloco de AA é inferido por sessão (munição de área elemental) | [Fase 1 — Segmentar](#fase-1--segmentar) | 3723 |
-| S-007c | AA de sorcerer e druid não é conferido como físico | [Fase 1 — Segmentar](#fase-1--segmentar) | 3738 |
-| S-008 | Crit-state misto | [Fase 1 — Segmentar](#fase-1--segmentar) | 3779 |
-| S-009 | Cardinalidade | [Fase 1 — Segmentar](#fase-1--segmentar) | 3780 |
-| S-010 | Cooldown | [Fase 1 — Segmentar](#fase-1--segmentar) | 3781 |
-| S-011 | Resultado | [Fase 1 — Segmentar](#fase-1--segmentar) | 3782 |
-| S-012 | Sem pontuação somada | [Escolha da partição](#escolha-da-partição) | 3829 |
-| S-013 | Sem fallback legado | [Escolha da partição](#escolha-da-partição) | 3830 |
-| S-014 | Cardinalidade por leech | [Escolha da partição](#escolha-da-partição) | 3831 |
-| S-014a | Proibição de N por mob distinto na segmentação | [Escolha da partição](#escolha-da-partição) | 3843 |
-| S-014b | Topologia não redefine N_leech | [Escolha da partição](#escolha-da-partição) | 3845 |
-| S-014c | Cardinalidade por leech não tem gate de tamanho mínimo | [Escolha da partição](#escolha-da-partição) | 3847 |
-| S-014d | Anomalia de leech deve ser demonstrada mecanicamente | [Escolha da partição](#escolha-da-partição) | 3856 |
-| S-014e | N_leech é o maior N sem contradição; virtual-zero só até lá e só com kill real | [Escolha da partição](#escolha-da-partição) | 3858 |
-| S-014f | Em turno integralmente de boss, a cardinalidade por leech é evidência … | [Escolha da partição](#escolha-da-partição) | 3949 |
-| S-014g | Golpe que mata não é a única confirmação de uma magia que não é a dele | [Escolha da partição](#escolha-da-partição) | 3969 |
-| S-015 | Dano parecido com cardinalidade distinta | [Escolha da partição](#escolha-da-partição) | 3988 |
-| S-016 | Limite do leech | [Escolha da partição](#escolha-da-partição) | 3990 |
-| S-017 | Cardinalidade por leech quando originais físicos estão indisponíveis | [Escolha da partição](#escolha-da-partição) | 3996 |
-| S-018 | Fronteira geral por leech em todos os resolvedores | [Escolha da partição](#escolha-da-partição) | 4008 |
-| S-019 | Ausência de originais não desativa leech | [Escolha da partição](#escolha-da-partição) | 4022 |
-| S-020 | Bracketing same-mob por leech absoluto, último desempate antes de declarar ambíguo | [Escolha da partição](#escolha-da-partição) | 4024 |
-| S-020a | Fallback por núcleo estável de leech absoluto quando falta âncora same-mob | [Escolha da partição](#escolha-da-partição) | 4039 |
-| S-020b | Só canal discriminante vota; canal sem poder de resolução se abstém | [Escolha da partição](#escolha-da-partição) | 4060 |
-| H-001 | Homogeneidade determinística de componentes elementais não-overkill | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4091 |
-| H-002 | Cast concreto não vence contra contradição mecânica | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4093 |
-| H-003 | Invariante de bloco único grande | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4095 |
-| H-004 | Homogeneidade e leech são globais | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4097 |
-| H-005 | A ordem AA→spell desempata, não cria AA fantasma (converso de H-001/H-002) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4115 |
-| H-005-nota |  | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4146 |
-| H-005a | alínea de H-005: separação de timing | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4115 |
-| H-005b | alínea de H-005: crit-state distinto | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4115 |
-| H-005c | alínea de H-005: dano original distinto | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4115 |
-| H-005d | alínea de H-005: salto de razão de leech | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4115 |
-| H-005e | O leech observado declara em quantos alvos o hit bateu (inversão de D-023) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4158 |
-| H-005e-nota | Canal que não fala não anula o hit (21/Set/2026) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4254 |
-| H-005f |  | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4261 |
-| H-005g | Low Blow misto no MESMO mob é fronteira de componente (último recurso) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4353 |
-| N-001 | Segmentação imutável | [Fase 2 — Nomear](#fase-2--nomear) | 4444 |
-| N-002 | AA | [Fase 2 — Nomear](#fase-2--nomear) | 4445 |
-| N-003 | Spell | [Fase 2 — Nomear](#fase-2--nomear) | 4446 |
-| N-004 | Granada | [Fase 2 — Nomear](#fase-2--nomear) | 4447 |
-| N-005 | Runa | [Fase 2 — Nomear](#fase-2--nomear) | 4448 |
-| N-006 | Não resolvido | [Fase 2 — Nomear](#fase-2--nomear) | 4449 |
-| N-007 | Uma ação por componente | [Fase 2 — Nomear](#fase-2--nomear) | 4450 |
-| N-008 | Um componente por ação | [Fase 2 — Nomear](#fase-2--nomear) | 4451 |
-| N-008a | A exclusividade é cross-turno e vale para as três naturezas de ação | [Fase 2 — Nomear](#fase-2--nomear) | 4452 |
-| N-009 | Nome concreto | [Fase 2 — Nomear](#fase-2--nomear) | 4453 |
-| N-010 | Token genérico | [Fase 2 — Nomear](#fase-2--nomear) | 4454 |
-| N-011 | Exclusividade | [Fase 2 — Nomear](#fase-2--nomear) | 4455 |
-| V-001 | usar originais físicos para AA e Ethereal Barrage e originais holy/elementais para … | [RP em pack](#rp-em-pack) | 4464 |
-| V-002 | variação física de AA entre mobs não cria novos componentes quando os intervalos ainda … | [RP em pack](#rp-em-pack) | 4465 |
-| V-003 | spell ou runa podem coexistir com granada no mesmo turno, mas runa e spell não podem … | [RP em pack](#rp-em-pack) | 4466 |
-| V-004 | all-arrow com cast próximo não vira automaticamente all-spell. | [RP em pack](#rp-em-pack) | 4467 |
-| V-005 | prefixo fisicamente coerente permanece AA mesmo quando o sufixo é spell. | [RP em pack](#rp-em-pack) | 4468 |
-| V-006 | cada ação concreta produz no máximo um hit no boss. | [Boss e alvo único](#boss-e-alvo-único) | 4472 |
-| V-007 | dois hits no mesmo timestamp podem ser AA → spell, nunca dois hits da mesma ação … | [Boss e alvo único](#boss-e-alvo-único) | 4473 |
-| V-008 | um terceiro hit compatível com granada pode formar AA → spell → granada. | [Boss e alvo único](#boss-e-alvo-único) | 4474 |
-| V-009 | cooldown pode produzir turnos sem AA, como granada → spell. | [Boss e alvo único](#boss-e-alvo-único) | 4475 |
-| V-010 | hit posterior não pode virar segundo AA por falta de outra ação conhecida. | [Boss e alvo único](#boss-e-alvo-único) | 4476 |
-| V-011 | posição do primeiro hit é evidência primária de AA. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4498 |
-| V-012 | fronteira de crit-state é confirmação forte. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4499 |
-| V-013 | leech é confirmação ou contradição secundária. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4500 |
-| V-014 | overkill nunca cria contradição de leech. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4501 |
-| V-015 | evidência inconclusiva gera diagnóstico; não apaga silenciosamente o AA posicional. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4502 |
-| V-015a | Cardinalidade de leech como fronteira sob overkill | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4503 |
-| V-015b | O bloco de spell não é validado por origem física/elemental comum | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4504 |
-| V-015c | `exori mas amp pug` (Monk) | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4505 |
-| V-015d | O bloco de runa também não é validado por origem física/elemental comum (extensão de … | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4506 |
-| V-016 | AA de varinha pode ser intermitente e single-target. | [Mage/druid](#magedruid) | 4510 |
-| V-016a | Teto de dano do AA de mage | [Mage/druid](#magedruid) | 4511 |
-| V-017 | magnitude baixa isolada só indica AA quando também for física e temporalmente coerente. | [Mage/druid](#magedruid) | 4525 |
-| V-018 | não é obrigatório haver AA em todo turno de área. | [Mage/druid](#magedruid) | 4526 |
-| V-018a | AA mage/druid exige evidência positiva quando há ação concreta de área | [Mage/druid](#magedruid) | 4527 |
-| V-018b | Marca de mana do AA de mage/druid | [Mage/druid](#magedruid) | 4541 |
-| V-019 | AA e Ethereal Barrage são componentes físicos distintos. | [Ethereal Barrage](#ethereal-barrage) | 4575 |
-| V-020 | separar os blocos por timestamp, crit-state, intervalos físicos e leech, nessa ordem. | [Ethereal Barrage](#ethereal-barrage) | 4576 |
-| V-021 | intervalos físicos disjuntos criam fronteira mesmo quando as médias são próximas. | [Ethereal Barrage](#ethereal-barrage) | 4577 |
-| V-022 | leech só desempata quando os intervalos se sobrepõem. | [Ethereal Barrage](#ethereal-barrage) | 4578 |
-| V-023 | falso candidato a granada não pode quebrar um bloco físico coerente. | [Ethereal Barrage](#ethereal-barrage) | 4579 |
-| V-024 | o sinal de alinhamento cast↔turno (proximidade entre o timestamp do | [Ethereal Barrage](#ethereal-barrage) | 4580 |
-| V-025 |  | [Ethereal Barrage](#ethereal-barrage) | 4599 |
-| A-001 | Resolvidos | [7. Agregação e métricas](#7-agregação-e-métricas) | 4646 |
-| A-002 | Não resolvidos | [7. Agregação e métricas](#7-agregação-e-métricas) | 4647 |
-| A-003 | Turno misto | [7. Agregação e métricas](#7-agregação-e-métricas) | 4648 |
-| A-004 | Execução sem dano | [7. Agregação e métricas](#7-agregação-e-métricas) | 4649 |
-| A-005 | Dano observado | [7. Agregação e métricas](#7-agregação-e-métricas) | 4650 |
-| A-006 | Dano base | [7. Agregação e métricas](#7-agregação-e-métricas) | 4651 |
-| A-007 | Dano efetivo | [7. Agregação e métricas](#7-agregação-e-métricas) | 4652 |
-| A-008 | Overkill | [7. Agregação e métricas](#7-agregação-e-métricas) | 4653 |
-| A-009 | Turno parcial | [7. Agregação e métricas](#7-agregação-e-métricas) | 4654 |
-| A-010 | Linha por ação | [7. Agregação e métricas](#7-agregação-e-métricas) | 4655 |
-| U-001 | Rotação | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4659 |
-| U-002 | Rótulos | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4660 |
-| U-003 | Sem rótulo cru | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4661 |
-| U-004 | Spells por turno | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4662 |
-| U-005 | Não resolvido | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4663 |
-| U-006 | Diagnóstico | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4664 |
-| U-007 | Gráficos | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4665 |
-| U-008 | Componentes ausentes | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4666 |
-| U-009 | Drill-down | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4667 |
-| U-010 | Histograma | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4668 |
-| U-011 | Low Blow | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4669 |
-| U-011a | Savage Blow | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4670 |
-| U-012 | Onslaught puro | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4671 |
-| U-013 | Combinação | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4672 |
-| U-014 | Overkill | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4673 |
-| U-015 | Diagnóstico obrigatório | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4674 |
-| C-001 | Documentos auxiliares não são fonte paralela | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4886 |
-| C-002 | Comparação não substitui regra | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4887 |
-| C-003 | Parser não classifica | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4888 |
-| C-004 | Spell ofensiva por tabela | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4889 |
-| C-005 | Bônus de ação não é ajuste livre | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4890 |
-| C-006 | Inferência global antes de turno local | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4891 |
-| C-006a | Setup de leech por fase da sessão | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4951 |
-| C-006b | Abstenção de canal de leech não é taxa zero | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5091 |
-| C-007 | Ausência de evidência não é contradição | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5154 |
-| C-008 | Procs não são hits principais | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5162 |
-| C-008-nota | Overpower como testemunha (21/Set/2026, decisão do usuário) | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5155 |
-| C-009 | Runa confirmada preserva fronteira, não turno novo | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5163 |
-| C-010 | Cluster genérico é fallback | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5164 |
-| C-011 | UI e comparação usam Unified auditável | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5165 |
-| C-012 | Inferência de BM usa evidência cross-mob holy E física, combinada | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5166 |
-| C-012a | Testemunha de charm decide o BM sem classificar (caminho primário quando existe) | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5168 |
-| C-012b | Sem testemunha de charm, o BM é decidido primeiro pelos blocos holy exatos | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5178 |
+| R-001 | Dados observados | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 323 |
+| R-002 | Fontes | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 324 |
+| R-003 | Fatos e inferências | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 325 |
+| R-004 | Regra normativa | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 326 |
+| R-005 | Vocabulário | [1. Finalidade do classificador](#1-finalidade-do-classificador) | 327 |
+| M-001 | Duração | [Ciclo de ataque](#ciclo-de-ataque) | 333 |
+| M-002 | Um AA por ciclo | [Ciclo de ataque](#ciclo-de-ataque) | 334 |
+| M-003 | Cooldown | [Ciclo de ataque](#ciclo-de-ataque) | 335 |
+| M-004 | Ordem | [Ciclo de ataque](#ciclo-de-ataque) | 336 |
+| M-005 | Timestamp | [Ciclo de ataque](#ciclo-de-ataque) | 337 |
+| M-006 | Single-target | [Topologia das ações](#topologia-das-ações) | 341 |
+| M-007 | Área | [Topologia das ações](#topologia-das-ações) | 342 |
+| M-008 | Área unitária | [Topologia das ações](#topologia-das-ações) | 343 |
+| M-009 | Boss único | [Topologia das ações](#topologia-das-ações) | 344 |
+| M-009a | Detecção de boss por-mob via ausência de artigo | [Topologia das ações](#topologia-das-ações) | 345 |
+| M-010 | Cardinalidade | [Topologia das ações](#topologia-das-ações) | 370 |
+| M-011 | Cast concreto | [Spells](#spells) | 374 |
+| M-012 | Momento do impacto | [Spells](#spells) | 375 |
+| M-013 | Janela | [Spells](#spells) | 376 |
+| M-013a | A ação é escolhida sobre os hits DO COMPONENTE | [Spells](#spells) | 377 |
+| M-013b | Desempate entre partições quando a ação é posterior a TODOS os seus hits | [Spells](#spells) | 378 |
+| M-013c | Falsificado: a folga de +1 s NÃO pode restringir a escolha da ação. | [Spells](#spells) | 379 |
+| M-014 | Empate | [Spells](#spells) | 380 |
+| M-015 | Um cast, um componente | [Spells](#spells) | 381 |
+| M-016 | Cura e suporte | [Spells](#spells) | 382 |
+| M-016a | Shared Conservation e dono do log | [Spells](#spells) | 383 |
+| M-016b | Cura de poção não é evidência de cast | [Spells](#spells) | 384 |
+| M-016b-1 | Dono do log pela proporção de acerto | [Spells](#spells) | 385 |
+| M-016c | Incantações `adori` ignoradas | [Spells](#spells) | 386 |
+| M-016d | Spells multiestágio (mecanismo geral) | [Spells](#spells) | 387 |
+| M-016d-1 | Death Echo | [Spells](#spells) | 389 |
+| M-016d-1a | Contradição × evidência ausente na confirmação do estágio | [Spells](#spells) | 409 |
+| M-016d-1b | A via elemental pertence a quem declara confirmação elemental | [Spells](#spells) | 607 |
+| M-016d-1c | Segundo candidato só de overkill | [Spells](#spells) | 407 |
+| M-016e | Spiritual Outburst multiestágio | [Spells](#spells) | 609 |
+| M-016e-gate | Isenção do veto same-mob para estágio ainda não atribuído | [Spells](#spells) | 632 |
+| M-016f | Sweeping Takedown bate duas vezes | [Spells](#spells) | 651 |
+| M-017 | Sinal de execução | [Runas](#runas) | 2370 |
+| M-017a | Runa cuja contagem não baixou é só tentativa | [Runas](#runas) | 2371 |
+| M-017b | Runa de área em log sem linha de uso | [Runas](#runas) | 2372 |
+| M-018 | Dano confirmado | [Runas](#runas) | 2373 |
+| M-018a | Precedência do `Using` | [Runas](#runas) | 2374 |
+| M-019 | Conflito com spell | [Runas](#runas) | 2375 |
+| M-020 | Tentativa sem dano | [Runas](#runas) | 2376 |
+| M-021 | Runas ignoradas | [Runas](#runas) | 2377 |
+| M-022 | Runa desconhecida | [Runas](#runas) | 2386 |
+| M-023 | Janela de explosão | [Divine Grenade](#divine-grenade) | 2401 |
+| M-024 | Um impacto | [Divine Grenade](#divine-grenade) | 2402 |
+| M-025 | Uma atribuição | [Divine Grenade](#divine-grenade) | 2403 |
+| M-026 | Boss | [Divine Grenade](#divine-grenade) | 2404 |
+| M-027 | Cast sem dano | [Divine Grenade](#divine-grenade) | 2405 |
+| M-028 | Chat prioritário | [Divine Grenade](#divine-grenade) | 2406 |
+| M-029 | Turno do cast | [Divine Grenade](#divine-grenade) | 2407 |
+| M-030 | Bloco contíguo | [Divine Grenade](#divine-grenade) | 2408 |
+| M-031 | Granada distinta do spell (mesmo original = mesmo componente) / Topologia do AA por vocação | [Divine Grenade](#divine-grenade) / [Cardinalidade por vocação e por turno](#cardinalidade-por-vocação-e-por-turno) | 2410, 2417 |
+| M-032 | Cardinalidade de AA por turno | [Cardinalidade por vocação e por turno](#cardinalidade-por-vocação-e-por-turno) | 2418 |
+| M-033 | Runa single-target por turno | [Cardinalidade por vocação e por turno](#cardinalidade-por-vocação-e-por-turno) | 2419 |
+| M-034 | Tiers de bônus do Executioner's Throw | [Spells](#spells) | 678 |
+| M-034a | O tier de mastery do Executioner's Throw é cravado pelo TETO DE ALVOS do cast | [Spells](#spells) | 686 |
+| M-034b | Tier pelo leech, teto de alvos como veto e o turno todo overkill (21/Set/2026, decisão … | [Spells](#spells) | 706 |
+| M-034c |  | [Spells](#spells) | 726 |
+| M-035 | Sub-linhas central/side de beams de sorcerer | [Spells](#spells) | 756 |
+| M-035a | A isenção de beam vale só dentro da fração declarada | [Spells](#spells) | 778 |
+| M-035b | O dano real de overkill provado pelo leech põe o overkill no nível da sua sub-linha | [Spells](#spells) | 784 |
+| M-036 | Bônus de dano do player contra classe de bestiário | [Spells](#spells) | 892 |
+| M-036a | O bônus de classe infla o dano exibido, não o leech | [Spells](#spells) | 1000 |
+| M-036b | Bônus de classe pelos hits com prey | [Spells](#spells) | 1044 |
+| M-036c | Os candidatos do bônus de classe vêm das armas e do reshape | [Spells](#spells) | 1092 |
+| M-037 | Decay de cadeia de Chained Penance (mecânica declarada, não reconstruída) | [Spells](#spells) | 1137 |
+| M-037a | Lightning é magia em cadeia | [Spells](#spells) | 1167 |
+| M-038 | Dano de field/DoT não é hit principal | [Runas](#runas) | 2378 |
+| M-038a | Leech maior que o próprio dano não é evidência de hit real | [Runas](#runas) | 2385 |
+| M-039 | Perk omega (bônus de dano por vida baixa do alvo) | [Spells](#spells) | 1183 |
+| M-039a |  | [Spells](#spells) | 1344 |
+| M-039b |  | [Spells](#spells) | 1379 |
+| M-039c |  | [Spells](#spells) | 1417 |
+| M-039d | O valor do omega é da arma e do reshape, cravado por sessão | [Spells](#spells) | 1455 |
+| M-039e | Omega dentro do beam: cada sub-linha tem o seu nível | [Spells](#spells) | 1493 |
+| M-040 | Perk de pierce físico da arma (invisível ao dano de charm) | [Spells](#spells) | 1542 |
+| M-040-nota | O eixo holy fica fora, e por quê. | [Spells](#spells) | 1632 |
+| M-040a | Perk de death pierce da arma (invisível ao dano de charm) | [Spells](#spells) | 1643 |
+| M-040b | Pierce elemental de wand e rod pelos valores das armas | [Spells](#spells) | 1698 |
+| M-041 | Postura de knight: três estados de dano, dirigidos por cast | [Spells](#spells) | 1749 |
+| M-041-nota | Pendências declaradas. | [Spells](#spells) | 1848 |
+| M-042 | Combat Mastery: escada de dano por vida faltante do alvo (declarada, não revertida) | [Spells](#spells) | 1862 |
+| M-042a |  | [Spells](#spells) | 1964 |
+| M-042b | Sob escada, o perk omega só é provável acima do TETO SUPERIOR. | [Spells](#spells) | 2006 |
+| M-042c | Combat Mastery fica fora da base do leech; o leech diz o degrau de cada hit. | [Spells](#spells) | 2037 |
+| M-043 | Estância elemental de sorcerer e conversão do próximo cast | [Spells](#spells) | 2077 |
+| M-043a | Estância inferida pelo dano, sem herança | [Spells](#spells) | 2158 |
+| M-044 | Bônus do Terra/Ice Burst: nível por sessão | [Spells](#spells) | 2221 |
+| M-045 | Perk alpha: mais dano contra alvo com vida alta, detectado por sessão | [Spells](#spells) | 2243 |
+| M-046 | Teto de alvos das magias de área do EK | [Spells](#spells) | 2340 |
+| M-046a | Forked Glacier | [Spells](#spells) | 2362 |
+| M-047 | Perk de +3% contra Sinister Embraced, detectado por sessão | [Spells](#spells) | 2316 |
+| M-048 | Bônus do monk na party, Virtue of Justice | [Spells](#spells) | 2306 |
+| D-001 | Dano efetivo | [Glossário de leech](#glossário-de-leech) | 2431 |
+| D-002 | Dano original | [Glossário de leech](#glossário-de-leech) | 2432 |
+| D-003 | Elemental | [Glossário de leech](#glossário-de-leech) | 2433 |
+| D-004 | Físico | [Glossário de leech](#glossário-de-leech) | 2434 |
+| D-005 | Comparabilidade | [Glossário de leech](#glossário-de-leech) | 2435 |
+| D-006 | Evidência ausente | [Glossário de leech](#glossário-de-leech) | 2436 |
+| D-007 | Crit-state | [Glossário de leech](#glossário-de-leech) | 2437 |
+| D-008 | Low Blow | [Glossário de leech](#glossário-de-leech) | 2438 |
+| D-008a | Savage Blow | [Glossário de leech](#glossário-de-leech) | 2439 |
+| D-008b | Bônus do Savage Blow no crítico | [Glossário de leech](#glossário-de-leech) | 2440 |
+| D-009 | Onslaught | [Glossário de leech](#glossário-de-leech) | 2445 |
+| D-009a | Reversão de Onslaught | [Glossário de leech](#glossário-de-leech) | 2446 |
+| D-010 | Modificadores | [Glossário de leech](#glossário-de-leech) | 2447 |
+| D-010a | Pipeline discreto de dano elemental | [Glossário de leech](#glossário-de-leech) | 2449 |
+| D-010b | Pipeline discreto de dano físico | [Glossário de leech](#glossário-de-leech) | 2508 |
+| D-010c | Modificador efetivo por pierce/Expose Weakness | [Glossário de leech](#glossário-de-leech) | 2550 |
+| D-010c-nota | Limitação conhecida e aceita: `active elemental amplification` bugada no jogo (pierce 0%). | [Glossário de leech](#glossário-de-leech) | 2571 |
+| D-010d | Originais pós-crítico e dano base normalizado | [Glossário de leech](#glossário-de-leech) | 2573 |
+| D-010e | Proibição de média física para hit individual | [Glossário de leech](#glossário-de-leech) | 2575 |
+| D-010f | Reversão de Perfect Shot (vale nos DOIS eixos) | [Glossário de leech](#glossário-de-leech) | 2577 |
+| D-010g | Bounty Talisman: fato, grade e bônus de dano pós-mitigation | [Glossário de leech](#glossário-de-leech) | 2585 |
+| D-010g-1 | Teto de mana e ramo de Mana Leech do fallback (emenda de 21/Set/2026, change … | [Glossário de leech](#glossário-de-leech) | 2748 |
+| D-010g-2 | Conferência pelo dano mostrado com Bounty de nível desconhecido | [Glossário de leech](#glossário-de-leech) | 2776 |
+| D-010g-3 | Bounty elite: −25% de dano no mob da bounty | [Glossário de leech](#glossário-de-leech) | 2808 |
+| D-010h | Crítico de AA single-target é rolagem alta, não multiplicador (21/Set/2026, fato de … | [Glossário de leech](#glossário-de-leech) | 2838 |
+| D-010i | Multiplicadores finais em sequência | [Glossário de leech](#glossário-de-leech) | 2846 |
+| D-010j | Passo do crítico no eixo elemental: CEIL com multiplicador por componente | [Glossário de leech](#glossário-de-leech) | 2875 |
+| D-011 | Overkill | [Glossário de leech](#glossário-de-leech) | 2931 |
+| D-011a | Atribuição de XP exige continuidade causal | [Glossário de leech](#glossário-de-leech) | 2932 |
+| D-011b | Charm que mata fica com a XP (emenda de D-011a, 21/Set/2026, decisão do usuário) | [Glossário de leech](#glossário-de-leech) | 3007 |
+| D-011c |  | [Glossário de leech](#glossário-de-leech) | 3020 |
+| D-011d | Morte de criatura que não dá XP | [Glossário de leech](#glossário-de-leech) | 3064 |
+| D-011e | Morte escondida como último recurso do turno | [Glossário de leech](#glossário-de-leech) | 3090 |
+| D-012 | Herança de overkill | [Glossário de leech](#glossário-de-leech) | 3106 |
+| D-012a | Turno 100% overkill não admite fronteira sem evidência independente | [Glossário de leech](#glossário-de-leech) | 3107 |
+| D-012b | Nota de implementação: por que a invalidação NÃO vai no teste de leech. | [Glossário de leech](#glossário-de-leech) | 3117 |
+| D-013 | Leech | [Glossário de leech](#glossário-de-leech) | 3133 |
+| D-014 | Leech secundário | [Glossário de leech](#glossário-de-leech) | 3134 |
+| D-015 | Associação | [Glossário de leech](#glossário-de-leech) | 3135 |
+| D-016 | Regime temporal de modificadores | [Glossário de leech](#glossário-de-leech) | 3136 |
+| D-016a | A última visita ao jogo corrige o cabeçalho | [Glossário de leech](#glossário-de-leech) | 3137 |
+| D-017 | Escopo transitório de revisão (CONDIÇÃO EXPIRADA em 09/Ago/2026) | [Glossário de leech](#glossário-de-leech) | 3139 |
+| D-017a | D-017 nunca foi gate de invariante mecânico | [Glossário de leech](#glossário-de-leech) | 3143 |
+| D-017b | D-016 é auditada nos dois sentidos | [Glossário de leech](#glossário-de-leech) | 3147 |
+| D-018 | Desempate entre AA single-target e spell | [Glossário de leech](#glossário-de-leech) | 3148 |
+| D-019 | Leech absoluto sob overkill | [Glossário de leech](#glossário-de-leech) | 3149 |
+| D-020 | Fontes conhecidas de leech do personagem | [Glossário de leech](#glossário-de-leech) | 3151 |
+| D-020a | Grade de imbuement restrita a Powerful (premissa de personagem, não regra de jogo) | [Glossário de leech](#glossário-de-leech) | 3157 |
+| D-021 | Minor charms de leech por mob | [Glossário de leech](#glossário-de-leech) | 3159 |
+| D-021a | Detecção de mob candidato a minor charm por evidência turn-local | [Glossário de leech](#glossário-de-leech) | 3161 |
+| D-022 | Leech efetivo por hit | [Glossário de leech](#glossário-de-leech) | 3226 |
+| D-022a | Perk pré-cutoff de Mana Leech em hits com Expose Weakness | [Glossário de leech](#glossário-de-leech) | 3239 |
+| D-022b | Bounty Talisman: bônus aditivo de Life Leech por hit | [Glossário de leech](#glossário-de-leech) | 3307 |
+| D-023 | Fórmula de diluição do leech por quantidade de hits | [Glossário de leech](#glossário-de-leech) | 3389 |
+| D-024 | Candidato de cardinalidade por leech | [Glossário de leech](#glossário-de-leech) | 3428 |
+| D-024a | Proibição de N por mob distinto | [Glossário de leech](#glossário-de-leech) | 3444 |
+| D-024b | Alvo invisível | [Glossário de leech](#glossário-de-leech) | 3446 |
+| D-025 | Reconstrução de dano real por leech | [Glossário de leech](#glossário-de-leech) | 3450 |
+| D-026 | Proibição de razão sob overkill | [Glossário de leech](#glossário-de-leech) | 3486 |
+| D-027 | Associação de leech ao hit ofensivo | [Glossário de leech](#glossário-de-leech) | 3488 |
+| D-028 | Independência entre leech e mitigação física | [Glossário de leech](#glossário-de-leech) | 3490 |
+| D-029 | Leech por cardinalidade é independente do tipo de componente | [Glossário de leech](#glossário-de-leech) | 3492 |
+| D-030 | Fallback global de `utevo grav san` por dano/leech | [Glossário de leech](#glossário-de-leech) | 3494 |
+| D-030a | `utevo grav san` de 30/Nov a 14/Dez/2026 | [Glossário de leech](#glossário-de-leech) | 3552 |
+| D-030b | Prova de charm no regime antigo do tapete | [Glossário de leech](#glossário-de-leech) | 3647 |
+| T-001 | Ordem | [4. Formação dos turnos](#4-formação-dos-turnos) | 3667 |
+| T-001a |  | [4. Formação dos turnos](#4-formação-dos-turnos) | 3668 |
+| T-002 | Janela mecânica | [4. Formação dos turnos](#4-formação-dos-turnos) | 3691 |
+| T-002a | Rollover de spell/runa como último recurso | [4. Formação dos turnos](#4-formação-dos-turnos) | 3692 |
+| T-003 | Preservar linhas | [4. Formação dos turnos](#4-formação-dos-turnos) | 3703 |
+| T-004 | Um componente por hit | [4. Formação dos turnos](#4-formação-dos-turnos) | 3704 |
+| T-005 | Combinações permitidas | [4. Formação dos turnos](#4-formação-dos-turnos) | 3705 |
+| T-006 | Combinação proibida | [4. Formação dos turnos](#4-formação-dos-turnos) | 3716 |
+| T-007 | Turno parcial | [4. Formação dos turnos](#4-formação-dos-turnos) | 3717 |
+| S-001 | Objetivo | [Fase 1 — Segmentar](#fase-1--segmentar) | 3723 |
+| S-002 | Independência | [Fase 1 — Segmentar](#fase-1--segmentar) | 3724 |
+| S-003 | Todos os cortes | [Fase 1 — Segmentar](#fase-1--segmentar) | 3725 |
+| S-004 | Interseção | [Fase 1 — Segmentar](#fase-1--segmentar) | 3726 |
+| S-004a | Exatidão same-mob/same-estado | [Fase 1 — Segmentar](#fase-1--segmentar) | 3727 |
+| S-004b | Classes de diagnóstico determinístico (contradição × evidência ausente) | [Fase 1 — Segmentar](#fase-1--segmentar) | 3728 |
+| S-004c | Omega é estado do hit no gate de exatidão same-mob, e a folga é último recurso | [Fase 1 — Segmentar](#fase-1--segmentar) | 3729 |
+| S-004c-nota | Limitação conhecida e aceita: o modelo de omega não é exato. | [Fase 1 — Segmentar](#fase-1--segmentar) | 3730 |
+| S-005 | Fronteira obrigatória | [Fase 1 — Segmentar](#fase-1--segmentar) | 3731 |
+| S-006 | Blocos unitários | [Fase 1 — Segmentar](#fase-1--segmentar) | 3732 |
+| S-007 | Físico | [Fase 1 — Segmentar](#fase-1--segmentar) | 3733 |
+| S-007a | Tolerância cross-hit na interseção física | [Fase 1 — Segmentar](#fase-1--segmentar) | 3757 |
+| S-007b | Eixo do bloco de AA é inferido por sessão (munição de área elemental) | [Fase 1 — Segmentar](#fase-1--segmentar) | 3735 |
+| S-007c | AA de sorcerer e druid não é conferido como físico | [Fase 1 — Segmentar](#fase-1--segmentar) | 3750 |
+| S-008 | Crit-state misto | [Fase 1 — Segmentar](#fase-1--segmentar) | 3791 |
+| S-009 | Cardinalidade | [Fase 1 — Segmentar](#fase-1--segmentar) | 3792 |
+| S-010 | Cooldown | [Fase 1 — Segmentar](#fase-1--segmentar) | 3793 |
+| S-011 | Resultado | [Fase 1 — Segmentar](#fase-1--segmentar) | 3794 |
+| S-012 | Sem pontuação somada | [Escolha da partição](#escolha-da-partição) | 3841 |
+| S-013 | Sem fallback legado | [Escolha da partição](#escolha-da-partição) | 3842 |
+| S-014 | Cardinalidade por leech | [Escolha da partição](#escolha-da-partição) | 3843 |
+| S-014a | Proibição de N por mob distinto na segmentação | [Escolha da partição](#escolha-da-partição) | 3855 |
+| S-014b | Topologia não redefine N_leech | [Escolha da partição](#escolha-da-partição) | 3857 |
+| S-014c | Cardinalidade por leech não tem gate de tamanho mínimo | [Escolha da partição](#escolha-da-partição) | 3859 |
+| S-014d | Anomalia de leech deve ser demonstrada mecanicamente | [Escolha da partição](#escolha-da-partição) | 3868 |
+| S-014e | N_leech é o maior N sem contradição; virtual-zero só até lá e só com kill real | [Escolha da partição](#escolha-da-partição) | 3870 |
+| S-014f | Em turno integralmente de boss, a cardinalidade por leech é evidência … | [Escolha da partição](#escolha-da-partição) | 3961 |
+| S-014g | Golpe que mata não é a única confirmação de uma magia que não é a dele | [Escolha da partição](#escolha-da-partição) | 3981 |
+| S-015 | Dano parecido com cardinalidade distinta | [Escolha da partição](#escolha-da-partição) | 4000 |
+| S-016 | Limite do leech | [Escolha da partição](#escolha-da-partição) | 4002 |
+| S-017 | Cardinalidade por leech quando originais físicos estão indisponíveis | [Escolha da partição](#escolha-da-partição) | 4008 |
+| S-018 | Fronteira geral por leech em todos os resolvedores | [Escolha da partição](#escolha-da-partição) | 4020 |
+| S-019 | Ausência de originais não desativa leech | [Escolha da partição](#escolha-da-partição) | 4034 |
+| S-020 | Bracketing same-mob por leech absoluto, último desempate antes de declarar ambíguo | [Escolha da partição](#escolha-da-partição) | 4036 |
+| S-020a | Fallback por núcleo estável de leech absoluto quando falta âncora same-mob | [Escolha da partição](#escolha-da-partição) | 4051 |
+| S-020b | Só canal discriminante vota; canal sem poder de resolução se abstém | [Escolha da partição](#escolha-da-partição) | 4072 |
+| H-001 | Homogeneidade determinística de componentes elementais não-overkill | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4103 |
+| H-002 | Cast concreto não vence contra contradição mecânica | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4105 |
+| H-003 | Invariante de bloco único grande | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4107 |
+| H-004 | Homogeneidade e leech são globais | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4109 |
+| H-005 | A ordem AA→spell desempata, não cria AA fantasma (converso de H-001/H-002) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4127 |
+| H-005-nota |  | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4158 |
+| H-005a | alínea de H-005: separação de timing | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4127 |
+| H-005b | alínea de H-005: crit-state distinto | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4127 |
+| H-005c | alínea de H-005: dano original distinto | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4127 |
+| H-005d | alínea de H-005: salto de razão de leech | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4127 |
+| H-005e | O leech observado declara em quantos alvos o hit bateu (inversão de D-023) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4170 |
+| H-005e-nota | Canal que não fala não anula o hit (21/Set/2026) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4266 |
+| H-005f |  | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4273 |
+| H-005g | Low Blow misto no MESMO mob é fronteira de componente (último recurso) | [Homogeneidade determinística de componentes](#homogeneidade-determinística-de-componentes) | 4365 |
+| N-001 | Segmentação imutável | [Fase 2 — Nomear](#fase-2--nomear) | 4456 |
+| N-002 | AA | [Fase 2 — Nomear](#fase-2--nomear) | 4457 |
+| N-003 | Spell | [Fase 2 — Nomear](#fase-2--nomear) | 4458 |
+| N-004 | Granada | [Fase 2 — Nomear](#fase-2--nomear) | 4459 |
+| N-005 | Runa | [Fase 2 — Nomear](#fase-2--nomear) | 4460 |
+| N-006 | Não resolvido | [Fase 2 — Nomear](#fase-2--nomear) | 4461 |
+| N-007 | Uma ação por componente | [Fase 2 — Nomear](#fase-2--nomear) | 4462 |
+| N-008 | Um componente por ação | [Fase 2 — Nomear](#fase-2--nomear) | 4463 |
+| N-008a | A exclusividade é cross-turno e vale para as três naturezas de ação | [Fase 2 — Nomear](#fase-2--nomear) | 4464 |
+| N-009 | Nome concreto | [Fase 2 — Nomear](#fase-2--nomear) | 4465 |
+| N-010 | Token genérico | [Fase 2 — Nomear](#fase-2--nomear) | 4466 |
+| N-011 | Exclusividade | [Fase 2 — Nomear](#fase-2--nomear) | 4467 |
+| V-001 | usar originais físicos para AA e Ethereal Barrage e originais holy/elementais para … | [RP em pack](#rp-em-pack) | 4476 |
+| V-002 | variação física de AA entre mobs não cria novos componentes quando os intervalos ainda … | [RP em pack](#rp-em-pack) | 4477 |
+| V-003 | spell ou runa podem coexistir com granada no mesmo turno, mas runa e spell não podem … | [RP em pack](#rp-em-pack) | 4478 |
+| V-004 | all-arrow com cast próximo não vira automaticamente all-spell. | [RP em pack](#rp-em-pack) | 4479 |
+| V-005 | prefixo fisicamente coerente permanece AA mesmo quando o sufixo é spell. | [RP em pack](#rp-em-pack) | 4480 |
+| V-006 | cada ação concreta produz no máximo um hit no boss. | [Boss e alvo único](#boss-e-alvo-único) | 4484 |
+| V-007 | dois hits no mesmo timestamp podem ser AA → spell, nunca dois hits da mesma ação … | [Boss e alvo único](#boss-e-alvo-único) | 4485 |
+| V-008 | um terceiro hit compatível com granada pode formar AA → spell → granada. | [Boss e alvo único](#boss-e-alvo-único) | 4486 |
+| V-009 | cooldown pode produzir turnos sem AA, como granada → spell. | [Boss e alvo único](#boss-e-alvo-único) | 4487 |
+| V-010 | hit posterior não pode virar segundo AA por falta de outra ação conhecida. | [Boss e alvo único](#boss-e-alvo-único) | 4488 |
+| V-011 | posição do primeiro hit é evidência primária de AA. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4510 |
+| V-012 | fronteira de crit-state é confirmação forte. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4511 |
+| V-013 | leech é confirmação ou contradição secundária. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4512 |
+| V-014 | overkill nunca cria contradição de leech. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4513 |
+| V-015 | evidência inconclusiva gera diagnóstico; não apaga silenciosamente o AA posicional. | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4514 |
+| V-015a | Cardinalidade de leech como fronteira sob overkill | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4515 |
+| V-015b | O bloco de spell não é validado por origem física/elemental comum | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4516 |
+| V-015c | `exori mas amp pug` (Monk) | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4517 |
+| V-015d | O bloco de runa também não é validado por origem física/elemental comum (extensão de … | [Knight, sorcerer, druid e monk — AA por posição + cardinalidade de leech](#knight-sorcerer-druid-e-monk--aa-por-posição--cardinalidade-de-leech) | 4518 |
+| V-016 | AA de varinha pode ser intermitente e single-target. | [Mage/druid](#magedruid) | 4522 |
+| V-016a | Teto de dano do AA de mage | [Mage/druid](#magedruid) | 4523 |
+| V-017 | magnitude baixa isolada só indica AA quando também for física e temporalmente coerente. | [Mage/druid](#magedruid) | 4537 |
+| V-018 | não é obrigatório haver AA em todo turno de área. | [Mage/druid](#magedruid) | 4538 |
+| V-018a | AA mage/druid exige evidência positiva quando há ação concreta de área | [Mage/druid](#magedruid) | 4539 |
+| V-018b | Marca de mana do AA de mage/druid | [Mage/druid](#magedruid) | 4553 |
+| V-019 | AA e Ethereal Barrage são componentes físicos distintos. | [Ethereal Barrage](#ethereal-barrage) | 4587 |
+| V-020 | separar os blocos por timestamp, crit-state, intervalos físicos e leech, nessa ordem. | [Ethereal Barrage](#ethereal-barrage) | 4588 |
+| V-021 | intervalos físicos disjuntos criam fronteira mesmo quando as médias são próximas. | [Ethereal Barrage](#ethereal-barrage) | 4589 |
+| V-022 | leech só desempata quando os intervalos se sobrepõem. | [Ethereal Barrage](#ethereal-barrage) | 4590 |
+| V-023 | falso candidato a granada não pode quebrar um bloco físico coerente. | [Ethereal Barrage](#ethereal-barrage) | 4591 |
+| V-024 | o sinal de alinhamento cast↔turno (proximidade entre o timestamp do | [Ethereal Barrage](#ethereal-barrage) | 4592 |
+| V-025 |  | [Ethereal Barrage](#ethereal-barrage) | 4611 |
+| A-001 | Resolvidos | [7. Agregação e métricas](#7-agregação-e-métricas) | 4658 |
+| A-002 | Não resolvidos | [7. Agregação e métricas](#7-agregação-e-métricas) | 4659 |
+| A-003 | Turno misto | [7. Agregação e métricas](#7-agregação-e-métricas) | 4660 |
+| A-004 | Execução sem dano | [7. Agregação e métricas](#7-agregação-e-métricas) | 4661 |
+| A-005 | Dano observado | [7. Agregação e métricas](#7-agregação-e-métricas) | 4662 |
+| A-006 | Dano base | [7. Agregação e métricas](#7-agregação-e-métricas) | 4663 |
+| A-007 | Dano efetivo | [7. Agregação e métricas](#7-agregação-e-métricas) | 4664 |
+| A-008 | Overkill | [7. Agregação e métricas](#7-agregação-e-métricas) | 4665 |
+| A-009 | Turno parcial | [7. Agregação e métricas](#7-agregação-e-métricas) | 4666 |
+| A-010 | Linha por ação | [7. Agregação e métricas](#7-agregação-e-métricas) | 4667 |
+| U-001 | Rotação | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4671 |
+| U-002 | Rótulos | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4672 |
+| U-003 | Sem rótulo cru | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4673 |
+| U-004 | Spells por turno | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4674 |
+| U-005 | Não resolvido | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4675 |
+| U-006 | Diagnóstico | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4676 |
+| U-007 | Gráficos | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4677 |
+| U-008 | Componentes ausentes | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4678 |
+| U-009 | Drill-down | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4679 |
+| U-010 | Histograma | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4680 |
+| U-011 | Low Blow | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4681 |
+| U-011a | Savage Blow | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4682 |
+| U-012 | Onslaught puro | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4683 |
+| U-013 | Combinação | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4684 |
+| U-014 | Overkill | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4685 |
+| U-015 | Diagnóstico obrigatório | [8. Apresentação no classificador](#8-apresentação-no-classificador) | 4686 |
+| C-001 | Documentos auxiliares não são fonte paralela | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4898 |
+| C-002 | Comparação não substitui regra | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4899 |
+| C-003 | Parser não classifica | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4900 |
+| C-004 | Spell ofensiva por tabela | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4901 |
+| C-005 | Bônus de ação não é ajuste livre | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4902 |
+| C-006 | Inferência global antes de turno local | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4903 |
+| C-006a | Setup de leech por fase da sessão | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 4963 |
+| C-006b | Abstenção de canal de leech não é taxa zero | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5103 |
+| C-007 | Ausência de evidência não é contradição | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5166 |
+| C-008 | Procs não são hits principais | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5174 |
+| C-008-nota | Overpower como testemunha (21/Set/2026, decisão do usuário) | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5167 |
+| C-009 | Runa confirmada preserva fronteira, não turno novo | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5175 |
+| C-010 | Cluster genérico é fallback | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5176 |
+| C-011 | UI e comparação usam Unified auditável | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5177 |
+| C-012 | Inferência de BM usa evidência cross-mob holy E física, combinada | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5178 |
+| C-012a | Testemunha de charm decide o BM sem classificar (caminho primário quando existe) | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5180 |
+| C-012b | Sem testemunha de charm, o BM é decidido primeiro pelos blocos holy exatos | [Regras consolidadas a partir do histórico Unified](#regras-consolidadas-a-partir-do-histórico-unified) | 5190 |
 <!-- rule-index:end -->
 
 ## 1. Finalidade do classificador
@@ -2302,6 +2303,16 @@ aparece uma vez. Linha = linha da definição neste arquivo. `M-031` tem duas de
   que falha sem ele (M-039), e nenhum bloco delas precisava dele.
   (M-036, M-036c, M-039, M-039a, M-039d, M-042, M-042c, H-005e, D-006)
 
+- **M-048 — Bônus do monk na party, Virtue of Justice (27/Dez/2026, change `add-virtue-of-justice-bonus`, fato do usuário):** o monk com este perk dá a membros próximos da party `+6%` no dano de magia e runa do sorcerer e no AA do paladin; com Guiding Presence, `+8%`. Knight e druid recebem outros efeitos, que não mudam o dano causado. O dano mostrado é `ROUND(dano × fator)`, depois de toda a fila de D-010i. Charm e AA de mage não recebem.
+
+  1. **Gatilho.** Outro personagem fala magia de ataque de monk no Local Chat. Sem isso, nada é testado.
+  2. **Estado por segundo.** O monk entra e sai do alcance; o estado é o mesmo para todos os golpes do segundo, e a explosão e o eco de uma magia podem diferir. Decidem, nesta ordem: o original comum entre criaturas diferentes do mesmo golpe sem crítico; a fração entre explosão e eco na mesma criatura; o único estado com original exato; e o segundo decidido mais próximo, com explosão e eco juntos.
+  3. **Piso.** O bônus vale na sessão com `3` segundos que só fecham com ele (H-003), e em número maior que os que não fecham em nenhum estado. O valor é o que deixa menos segundos sem fechar, testado com e sem o death pierce de M-040a.
+  4. **Paladin.** Só em turno sem classificação: pelo menos `3` AAs seguidos no começo do turno, com leech que fecha com o bônus.
+
+  A base do leech é o dano sem o bônus, exceto de 30/Nov a 14/Dez/2026 (D-030a). O estado não entra na chave de mesma criatura (S-004): golpes com e sem bônus são comparados pelo original. O dano base (A-006) sai dividido pelo fator. Casos-prova, `19a7bce4` (sorcerer, `03/Dez/2026`): `16:17:31` Death Echo 6, `867 → 459` e `934 → 495`; `16:22:22` Death Echo 14. Contraguardas, com monk no chat e nenhum golpe com bônus: `ingol 3 uptime`, `90b489fe`, `dc89a91c`, `95516b5a` e `0f621bdb`. `16:31:12` Thunderstorm, `668`, `677` e `656` só com o bônus. Sem log real que confira: `8%`, paladin e o leech fora de 30/Nov a 14/Dez/2026.
+  (D-010i, D-030a, H-003, M-016d-1, M-040a, S-004)
+
 - **M-047 — Perk de +3% contra Sinister Embraced, detectado por sessão (24/Dez/2026, change
   `sinister-embrace-damage-perk`, fato do usuário):** há um perk de arma de `+3,00%` de dano contra bosses e
   criaturas "sinister embrace". Esta regra cobre só a metade "sinister embrace". A tag aparece apenas na linha de
@@ -2835,7 +2846,8 @@ L=26 -> 12,75%
 - **D-010i — Multiplicadores finais em sequência (03/Nov/2026, tickets #27 e #29, decisão do usuário):**
   depois da mitigação, o dano passa pelos bônus finais um por um, nesta ordem: prey (×1,25), bônus de
   classe de bestiário (M-036), Bounty Talisman (D-010g), `utevo grav san` (D-030), Protector (×0,85,
-  M-041), perk contra Sinister Embraced (×1,03, M-047). Cada passo é `FLOOR(valor inteiro × fator)`, com o produto em double (emenda de 21/Dez/2026, change
+  M-041), perk contra Sinister Embraced (×1,03, M-047). O bônus do monk na party (M-048) vem depois de todos e é o
+  único passo com `ROUND`. Cada um dos outros passos é `FLOOR(valor inteiro × fator)`, com o produto em double (emenda de 21/Dez/2026, change
   `detect-class-bonus-from-final-floor`; antes era em inteiros, fator × 10⁶), sem folga. Não há
   hipótese de `CEIL`. A inversão percorre a fila de trás para a frente e devolve o intervalo exato de
   inteiros, depois de subtrair o Perfect Shot (D-010f). `P` em D-010a e D-010b é esta fila, não um
