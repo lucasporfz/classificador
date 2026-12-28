@@ -33,7 +33,7 @@
       el_char: 'Não foi possível identificar o personagem ou a vocação desta sessão.',
       el_level: 'Não achei o level do personagem no local chat.',
       el_turns: 'Poucos turnos de combate ({n}; são necessários pelo menos {min}).',
-      el_unres: '{pct}% dos turnos não puderam ser classificados (limite {max}%).',
+      el_unres: '{pct}% dos turnos não puderam ser classificados. Com {max}% ou mais, a sessão não é rankeada.',
       err_class: 'A classificação retornou um erro ({e}).', err_unavail: 'Ranking indisponível: {e}',
       m_maxturn: 'Maior dano em um turno', m_maxhit: 'Maior hit isolado', m_dmg_sfx: ' · maior dano em um turno',
       m_aa: 'Auto-ataques por hora', m_cast: 'Casts de spell e runa por hora', m_carpet: 'Tempo de tapete',
@@ -67,7 +67,9 @@
       c1: '<b>Enviar minha sessão e os logs completos.</b> Concordo em enviar o resumo desta sessão <b>e o server log e o local chat completos</b> ao servidor do ranking. O local chat pode ter nomes de outros jogadores. Entendo que os dados podem ser reprocessados e apagados a qualquer momento.',
       c2: '<b>Mostrar o nome do meu personagem nesta sessão.</b> Caso contrário, apareço como anônimo. Cada sessão tem a sua escolha, e você pode mudar depois, neste mesmo navegador.',
       vis_other: 'Esta sessão foi enviada de outro navegador (ou antes da identidade por personagem), então o nome não pode ser mudado daqui.', vis_label: 'Mostrar meu nome nesta sessão', vis_hint: 'Vale só para esta sessão e funciona neste navegador.', vis_ok: 'Salvo', vis_err: 'Não foi possível salvar',
-      m_cancel: 'Cancelar', m_submit: 'Enviar', m_up: 'Enviando…', e_unres: 'Turnos demais sem classificação.', e_impl: 'Os valores de dano parecem implausíveis.',
+      m_cancel: 'Cancelar', m_submit: 'Enviar', m_up: 'Enviando…',
+      rp_btn: 'Enviar log para análise', rp_hint: 'Envie o log para o problema ser investigado e corrigido.', rp_ok: 'Log enviado para análise. Obrigado! Ele não entra no ranking.',
+      rp_c: '<b>Enviar os logs completos para análise.</b> Concordo em enviar <b>o server log e o local chat completos</b> ao servidor do ranking, só para investigar os turnos sem classificação. O local chat pode ter nomes de outros jogadores. A sessão não entra no ranking, e os dados podem ser apagados a qualquer momento.', e_unres: 'Turnos demais sem classificação.', e_impl: 'Os valores de dano parecem implausíveis.',
       crit: '{t} = top {p}%', crit_d: 'D = os demais', pos: '#{r} de {n} · top {p}%', in_scope: 'em {s}', best_res: 'MELHOR RESULTADO', median: 'mediana'
     },
     en: {
@@ -81,7 +83,7 @@
       el_char: 'Could not identify the character or vocation in this session.',
       el_level: 'Could not find the character level in the local chat.',
       el_turns: 'Too few combat turns ({n}; at least {min} needed).',
-      el_unres: '{pct}% of the turns could not be classified (limit {max}%).',
+      el_unres: '{pct}% of the turns could not be classified. At {max}% or more, the session is not ranked.',
       err_class: 'The classification returned an error ({e}).', err_unavail: 'Ranking unavailable: {e}',
       m_maxturn: 'Highest damage in a turn', m_maxhit: 'Highest single hit', m_dmg_sfx: ' · highest damage in a turn',
       m_aa: 'Auto-attacks per hour', m_cast: 'Spell & rune casts per hour', m_carpet: 'Carpet uptime',
@@ -115,7 +117,9 @@
       c1: "<b>Upload my session and raw logs.</b> I agree to send this session's summary <b>and the full server log and local chat</b> to the ranking server. The local chat may contain other players' names. I understand the data can be reprocessed and deleted at any time.",
       c2: '<b>Show my character name on this session.</b> Otherwise I appear as anonymous. Each session has its own choice, and you can change it later from this same browser.',
       vis_other: 'This session was sent from another browser (or before per-character identity), so its name cannot be changed from here.', vis_label: 'Show my name on this session', vis_hint: 'Only for this session; works from this browser.', vis_ok: 'Saved', vis_err: 'Could not save',
-      m_cancel: 'Cancel', m_submit: 'Submit', m_up: 'Uploading…', e_unres: 'Too many unclassified turns.', e_impl: 'Damage values look implausible.',
+      m_cancel: 'Cancel', m_submit: 'Submit', m_up: 'Uploading…',
+      rp_btn: 'Send log for analysis', rp_hint: 'Send the log so the problem can be investigated and fixed.', rp_ok: 'Log sent for analysis. Thank you! It is not added to the ranking.',
+      rp_c: "<b>Send the raw logs for analysis.</b> I agree to send <b>the full server log and local chat</b> to the ranking server, only to investigate the unclassified turns. The local chat may contain other players' names. The session is not added to the ranking, and the data can be deleted at any time.", e_unres: 'Too many unclassified turns.', e_impl: 'Damage values look implausible.',
       crit: '{t} = top {p}%', crit_d: 'D = the rest', pos: '#{r} of {n} · top {p}%', in_scope: 'in {s}', best_res: 'BEST RESULT', median: 'median'
     }
   };
@@ -125,7 +129,7 @@
   const metricUnit = m => tr(m === 'aa' ? 'u_aa' : m === 'cast' ? 'u_cast' : m === 'carpet' ? 'u_carpet' : 'u_hits');
   const tierCuts = () => TIER_CUTS.map(([t, c]) => t + ': top ' + c + '%').join(', ');
 
-  const S = { run: 0, phase: 'idle', summary: null, texts: null, key: null, reason: null, hash: null, sessionId: null, scope: 'hunt', best: false, busy: false, standing: null, icons: null, preview: undefined, isPublic: false, owner: false, ownerErr: false };
+  const S = { run: 0, phase: 'idle', summary: null, texts: null, key: null, reason: null, hash: null, sessionId: null, scope: 'hunt', best: false, busy: false, standing: null, icons: null, preview: undefined, isPublic: false, owner: false, ownerErr: false, reported: false };
 
   function sessionDate(text) {
     const key = UnifiedFormulas.sessionDateKey(text);
@@ -141,7 +145,7 @@
     if (!s.player || !s.vocation) return ['el_char'];
     if (s.level == null) return ['el_level'];
     if (s.totalTurns < MIN_TURNS) return ['el_turns', { n: s.totalTurns, min: MIN_TURNS }];
-    if (s.unresolvedPct > MAX_UNRESOLVED) return ['el_unres', { pct: s.unresolvedPct.toFixed(1), max: MAX_UNRESOLVED }];
+    if (s.unresolvedPct >= MAX_UNRESOLVED) return ['el_unres', { pct: s.unresolvedPct.toFixed(1), max: MAX_UNRESOLVED }];
     return null;
   }
 
@@ -169,7 +173,7 @@
     classify(sv, lc, opts, handlers) {
       const run = orig.classify(sv, lc, opts, handlers);
       const id = ++S.run;
-      Object.assign(S, { phase: 'classifying', summary: null, standing: null, sessionId: null, preview: undefined, scope: 'hunt', best: false, owner: false, ownerErr: false, isPublic: false }); render();
+      Object.assign(S, { phase: 'classifying', summary: null, standing: null, sessionId: null, preview: undefined, scope: 'hunt', best: false, owner: false, ownerErr: false, isPublic: false, reported: false }); render();
       run.promise.then(res => onClassified(id, sv, lc, res), () => { if (id === S.run) { S.phase = 'idle'; render(); } });
       return run;
     },
@@ -410,7 +414,11 @@
     const el = $('rankingBody'); if (!el) return;
     if (S.phase === 'idle') { el.innerHTML = '<p class="rk-muted">' + tr('idle') + '</p>'; return; }
     if (S.phase === 'classifying') { el.innerHTML = '<p class="rk-muted">' + tr('classifying') + '</p>'; return; }
-    if (S.phase === 'ineligible') { el.innerHTML = '<p class="rk-warn">' + tr('inel') + esc(rsn(S.reason)) + '</p>'; return; }
+    if (S.phase === 'ineligible') {
+      el.innerHTML = '<p class="rk-warn">' + tr('inel') + esc(rsn(S.reason)) + '</p>' + (!canReport() ? '' : S.reported ? '<p class="rk-ok">' + tr('rp_ok') + '</p>' :
+        '<p class="rk-muted">' + tr('rp_hint') + '</p><div class="rk-actions" style="justify-content:flex-start"><button id="rkReport" class="btn-blue">' + tr('rp_btn') + '</button></div>');
+      const b = $('rkReport'); if (b) b.onclick = openModal; return;
+    }
     if (S.phase === 'ready') { el.innerHTML = previewHtml(); const j = $('rkJoin'); if (j) j.onclick = openModal; return; }
     if (S.phase === 'submitted') {
       el.innerHTML = '<div id="rkStanding"><p class="rk-muted">' + tr('loading') + '</p></div>';
@@ -510,9 +518,25 @@
     });
   }
 
+  const canReport = () => S.phase === 'ineligible' && !!S.reason && S.reason[0] === 'el_unres';
+  async function uploadLogs(folder, keepExisting) {
+    for (const [name, text] of [['server.txt.gz', S.texts.sv], ['local.txt.gz', S.texts.lc]]) {
+      const up = await sb.storage.from('ranking-raw-logs').upload(folder + '/' + name, await gzip(text), { contentType: 'application/gzip', upsert: false });
+      if (up.error && !(keepExisting && /already exists|duplicate/i.test(up.error.message))) throw up.error;
+    }
+  }
+
   function openModal() {
     const dlg = $('rankingModal'), body = $('rkModalBody'), s = S.summary, close = '<div class="rk-actions"><button class="ghost" id="rkClose">' + tr('m_close') + '</button></div>';
     if (S.phase === 'idle' || S.phase === 'classifying') body.innerHTML = '<h3>' + tr('m_title') + '</h3><p class="rk-muted">' + tr('m_first') + '</p>' + close;
+    else if (canReport() && S.reported) body.innerHTML = '<h3>' + tr('m_title') + '</h3><p class="rk-ok">' + tr('rp_ok') + '</p>' + close;
+    else if (canReport()) {
+      body.innerHTML = '<h3>' + tr('rp_btn') + '</h3><p class="rk-warn">' + esc(rsn(S.reason)) + '</p>' +
+        '<label class="rk-check"><input type="checkbox" id="rkConsent"><span>' + tr('rp_c') + '</span></label>' +
+        '<div id="rkMsg" class="rk-muted"></div><div class="rk-actions"><button class="ghost" id="rkClose">' + tr('m_cancel') + '</button><button class="btn-blue" id="rkSubmit" disabled>' + tr('m_submit') + '</button></div>';
+      $('rkConsent').onchange = () => { $('rkSubmit').disabled = !$('rkConsent').checked || S.busy; };
+      $('rkSubmit').onclick = submitReport;
+    }
     else if (S.phase === 'ineligible') body.innerHTML = '<h3>' + tr('m_title') + '</h3><p class="rk-warn">' + esc(rsn(S.reason)) + '</p>' + close;
     else if (S.phase === 'submitted') body.innerHTML = '<h3>' + tr('m_title') + '</h3><p class="rk-ok">' + tr('m_already') + '</p>' + close;
     else {
@@ -528,14 +552,23 @@
     dlg.showModal();
   }
 
+  async function submitReport() {
+    const msg = $('rkMsg'), btn = $('rkSubmit'), run = S.run; S.busy = true; btn.disabled = true; msg.className = 'rk-muted'; msg.textContent = tr('m_up');
+    try {
+      await uploadLogs('nao-classificado-' + Math.floor(S.summary.unresolvedPct) + 'pct-' + S.hash.slice(0, 32), true);
+      S.busy = false; if (run !== S.run) return;
+      S.reported = true; $('rankingModal').close(); render();
+    } catch (e) {
+      S.busy = false; msg.className = 'rk-err'; msg.textContent = (e && e.message) || String(e);
+      btn.disabled = !$('rkConsent').checked;
+    }
+  }
+
   async function submit() {
     const msg = $('rkMsg'), btn = $('rkSubmit'); S.busy = true; btn.disabled = true; msg.className = 'rk-muted'; msg.textContent = tr('m_up');
     try {
       const folder = crypto.randomUUID();
-      for (const [name, text] of [['server.txt.gz', S.texts.sv], ['local.txt.gz', S.texts.lc]]) {
-        const up = await sb.storage.from('ranking-raw-logs').upload(folder + '/' + name, await gzip(text), { contentType: 'application/gzip', upsert: false });
-        if (up.error) throw up.error;
-      }
+      await uploadLogs(folder);
       const pub = $('rkPublic').checked; S.isPublic = pub;
       const r = await sb.rpc('ranking_submit_session', { p_player_key_hash: await sha256Hex(playerSecret() + '|' + String(S.summary.player).toLowerCase()), p_character_name: pub ? S.summary.player : null,
         p_is_public: pub, p_log_hash: S.hash, p_raw_log_path: folder + '/', p_summary: S.summary });

@@ -9,4 +9,5 @@ O nome do personagem só aparece com opt-in, escolhido **por sessão** (antes er
 - RLS sem nenhuma política: nada é acessível direto pela API pública. A escrita é só pela função de envio; a leitura, só por funções `security definer` que devolvem números.
 - O par de logs tem `log_hash` único; reenviar o mesmo log devolve a sessão já guardada, e a consulta só confirma o hash que a pessoa já tem.
 - O log cru vai para um bucket privado (`ranking-raw-logs`), comprimido (`.gz`, até 8 MB): anônimo só insere, sem ler, sobrescrever ou apagar; só o service role lê, para reprocessar o topo.
+- Sessão com 20% ou mais dos turnos sem classificação não é rankeada, mas o jogador pode enviar o log para análise, com aceite próprio. Ele vai para o mesmo bucket, na pasta `nao-classificado-<N>pct-<hash do log>`, sem linha em `ranking_sessions`. O nome vem do hash para o reenvio do mesmo log não criar pasta nova. O envio não é automático porque o local chat traz nomes e conversas de outros jogadores.
 - Risco aceito no beta, sem senha e com link só para pessoas de confiança: qualquer um com o link pode enviar, e arquivo órfão se apaga pelo painel.
