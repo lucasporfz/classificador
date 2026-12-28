@@ -759,6 +759,17 @@ export const CASES = [
         ? null
         : `esperado partial_edge_missing_evidence sem componentes nomeados; status=${t.status} reason=${t.reason} partialEdge=${t.partialEdge} partialEdgeMissingEvidence=${t.partialEdgeMissingEvidence} A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`;
     }, '10/Jul/2026')),
+  W('T-007a: o chat foi salvo às 19:52:10 e o turno tem golpe em 19:52:11; a fala da ação não está no '
+    + 'arquivo. Informação perdida de borda, sem componente inventado.',
+  C('jaded-chat-end/19:52:11', 'jaded Server Log.txt', 'jaded Local Chat.txt', '19:52:11',
+    t => (t.partialEdge === true && t.partialEdgeMissingEvidence === true && t.reason === 'partial_edge_missing_evidence')
+      ? null
+      : `esperado partial_edge_missing_evidence; status=${t.status} reason=${t.reason} partialEdge=${t.partialEdge}`,
+    '31/Mar/2026')),
+  W('T-007a: o chat foi salvo às 18:56:12, mesmo segundo do golpe. O auto ataque continua classificado e o '
+    + 'turno é parcial, fora da rotação e do uptime (A-009).',
+  C('italian-chat-end/18:56:12', 'italian Server Log.txt', 'italian Local Chat.txt', '18:56:12',
+    t => { const c = counts(t); return (t.partialEdge === true && t.status === 'resolved' && c.arrow === 1 && c.spell + c.rune + c.grenade === 0) ? null : `esperado A1 parcial; status=${t.status} partialEdge=${t.partialEdge} A${c.arrow} S${c.spell} R${c.rune} G${c.grenade}`; })),
   W('R-001/R-003/M-017: início de sessão interna colada no mega-log; sem cast ofensivo e sem '
     + 'linha Using preservados. O motor continua unresolved e não inventa a runa que o conhecimento '
     + 'externo diz ter sido usada; só o relatório aceita esta chave.',

@@ -398,6 +398,20 @@
     return { selectedSpeaker: best ? best.speaker : null, method: best ? 'self_heal_precision' : 'self_heal_score_no_positive_candidate', ranked };
   }
 
+  const HALF_DAY_SECONDS = 43200;
+
+  function secondsAfter(ts, reference) {
+    return ((ts - reference + HALF_DAY_SECONDS) % 86400 + 86400) % 86400 - HALF_DAY_SECONDS;
+  }
+
+  function chatSavedTs(localText) {
+    const seconds = m => (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
+    const saved = Array.from(String(localText || '').matchAll(/^\uFEFF?Channel .+ saved .*?(\d{2}):(\d{2}):(\d{2}) \d{4}/gm)).pop();
+    const lastLine = Array.from(String(localText || '').matchAll(/^(\d{2}):(\d{2}):(\d{2}) /gm)).pop();
+    if (!saved || !lastLine) return null;
+    return secondsAfter(seconds(saved), seconds(lastLine)) >= 0 ? seconds(saved) : null;
+  }
+
   function parseLocalChat(localText, options) {
     const casts = [];
     const chatRe = /^(\d{2}):(\d{2}):(\d{2})\s+(.+?)(?:\s+\[(\d+)\])?:\s?(.*)$/;
@@ -430,6 +444,7 @@
     const playerCasts = selectedSpeaker ? casts.filter(c => normalizeName(c.speaker) === selectedSpeaker) : [];
     return {
       casts,
+      savedTs: chatSavedTs(localText),
       selectedSpeaker,
       selectedSpeakerMethod: speakerInference.method,
       selectedSpeakerScores: speakerInference.ranked,
@@ -782,6 +797,12 @@
         }
       }
       if (turnHits.length) pushTurn(start, turnHits);
+    }
+    const chatEnd = context && context.localFacts ? context.localFacts.savedTs : null;
+    if (chatEnd != null) {
+      for (const turn of turns) {
+        if (secondsAfter(turn.hits[turn.hits.length - 1].ts, chatEnd) >= 0) turn.partialEdge = true;
+      }
     }
     for (const assignment of assignments) {
       const origin = turns.find(t => assignment.anchorHits.some(h => t.hits.includes(h)));
