@@ -1110,6 +1110,13 @@
     return closesIn(rune.profile.element) && !delayedElements.some(closesIn);
   }
 
+  function componentProvesUnloggedSingleTargetRune(result, rune) {
+    if (!result || result.status !== 'resolved') return false;
+    const component = result.components.find(c => c.action === rune);
+    return !!(component && component.leech && component.leech.usable && component.leech.ok
+      && component.hits.length === 1 && !component.hits[0].virtual);
+  }
+
   function resolveUnloggedAreaRunes(turns, resolved, facts, context) {
     if (facts.server.itemUseLogged) return resolved;
     const live = turns.filter(t => t.hits.length);
@@ -1120,23 +1127,27 @@
       const casts = attackCastsReachingTurn(turn, facts);
       if (casts.direct) return;
       const first = turn.hits[0];
-      const candidates = ELEMENTAL_AREA_RUNES.map(name => ({
+      const offer = name => ({
         kind: 'runeUse', seq: first.seq - 0.5, ts: first.ts, clock: first.clock, name, profile: RUNE_PROFILES[name], ignored: false, unlogged: true,
-      }));
+      });
+      const candidates = ELEMENTAL_AREA_RUNES.map(offer);
+      const single = offer('sudden death');
       const resolveWith = rune => {
-        for (const other of candidates) context.consolidatedRuneUses.delete(other);
+        for (const other of candidates.concat(single)) context.consolidatedRuneUses.delete(other);
         return resolveTurn(turn, Object.assign({}, facts, {
           server: Object.assign({}, facts.server, { runeUses: rune ? [rune] : [] }),
         }), context);
       };
       const proven = candidates.filter(rune => componentProvesUnloggedRune(resolveWith(rune), rune, casts.delayedElements, context));
+      const singleTarget = !casts.delayedElements.length && componentProvesUnloggedSingleTargetRune(resolveWith(single), single) ? single : null;
       resolveWith(null);
-      if (proven.length) pending.push({ i, proven, resolveWith });
+      if (proven.length || singleTarget) pending.push({ i, proven, singleTarget, resolveWith });
     });
     const sessionRunes = new Set(pending.filter(p => p.proven.length === 1).map(p => p.proven[0].name));
-    for (const { i, proven, resolveWith } of pending) {
+    for (const { i, proven, singleTarget, resolveWith } of pending) {
       const known = proven.filter(rune => sessionRunes.has(rune.name));
       if (known.length === 1) resolved[i] = resolveWith(known[0]);
+      else if (!known.length && singleTarget) resolved[i] = resolveWith(singleTarget);
     }
     return resolved;
   }
