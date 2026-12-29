@@ -1680,6 +1680,7 @@
         const actions = actionsNearTurn(turn, facts, context);
         turn.actions = actions;
         if (actions.spellCasts.length !== 1 || actions.runeUses.length || actions.grenadeCasts.length) continue;
+        if (turn.hits.some(h => h.lowBlow)) continue;
 
         const supportModes = block => {
           block.action = chooseActionForComponent(block.comp, block.hits, actions);
