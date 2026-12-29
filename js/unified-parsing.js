@@ -661,6 +661,7 @@
         }
         return null;
       };
+      const critStateOf = h => [h.type || '', h.realCrit ? 1 : 0, h.lowBlow ? 1 : 0, h.savageBlow ? 1 : 0, h.onslaught ? 1 : 0].join('|');
       const echoContinuation = ts => {
         const next = (hitsByTs.get(ts) || []).filter(h => !delayedByHit.has(h.id)).sort((a, b) => (a.seq || 0) - (b.seq || 0));
         const element = stageEvidence === comparableEvidence ? stageElements[0] : stageElements[1];
@@ -668,7 +669,10 @@
           const asEchoHit = Object.assign({}, h, { multiStageStage: delayed.id, multiStageCastTs: cast.ts });
           stageEvidence.echo.set(h.id, elementalOriginalCandidates(asEchoHit, element, stageContext));
           if (stageEvidence.echoOmega) stageEvidence.echoOmega.set(h.id, omegaOriginals(asEchoHit, element));
-          return !!closingPrimary(stageEvidence, comparableTo(h), h, winningTier);
+          const comparable = comparableTo(h);
+          const counterparts = comparable.length ? comparable
+            : primaryWindow.filter(p => p !== excludedFirst && critStateOf(p) === critStateOf(h));
+          return !!closingPrimary(stageEvidence, counterparts, h, winningTier);
         };
         const evaluable = h => !h.overkill && !h.zeroDamageDodge;
         const firstOther = next.findIndex(h => evaluable(h)
@@ -686,7 +690,6 @@
           knownOriginals(stageEvidence.primary.get(q.id)).some(x => Math.abs(x - v) <= levelTolerance)));
         const edgeWindow = primaryWindow.some(h => h.ordTs - sorted[0].ordTs < 2);
         if (noSameMobCounterpart && commonLevel && !edgeWindow) {
-          const critStateOf = h => [h.type || '', h.realCrit ? 1 : 0, h.lowBlow ? 1 : 0, h.savageBlow ? 1 : 0, h.onslaught ? 1 : 0].join('|');
           proof = proveStage(echoHit => blast.filter(p => critStateOf(p) === critStateOf(echoHit)));
           if (proof) {
             const windowRun = [cast.ts - 1, cast.ts].flatMap(ts => hitsByTs.get(ts) || [])

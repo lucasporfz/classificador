@@ -54,7 +54,7 @@ function discoverTests() {
     .map(f => ({ name: `tests/${f}`, args: [`tests/${f}`] }));
 }
 
-const ENGINE_ROOT_ITEMS = ['app', 'brand', 'css', 'docs', 'downloads', 'img', 'js', 'logs', 'logs-ranking', 'scripts', 'tests', 'tools', 'index.html', 'index-ranking.html', 'package.json'];
+const ENGINE_ROOT_ITEMS = ['app', 'brand', 'css', 'docs', 'downloads', 'img', 'js', 'logs', 'logs-ranking', 'scripts', 'tests', 'tools', 'wrapped', 'index.html', 'index-ranking.html', 'package.json'];
 
 function runWithEngineDir(engineDir, forwarded) {
   const source = path.resolve(engineDir, 'js');
