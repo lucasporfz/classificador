@@ -416,6 +416,8 @@ Antes de remontar os turnos, o motor SHALL desfazer nos hits as marcas deixadas 
 
 Depois que a potência é provada no primeiro segundo candidato, e quando o segundo seguinte também é um delay declarado no perfil (M-016d-1: `1` ou `2`), o motor SHALL levar para a mesma explosão os hits que abrem esse segundo seguinte, em ordem de log, enquanto cada hit avaliável fechar contra a primeira explosão na mesma fração, com a mesma conta de originais, omega incluído (M-016d-1a).
 
+Quando o hit avaliável não tem na primeira explosão nenhum hit do mesmo mob e estado, o motor SHALL compará-lo com os outros mobs dela que têm o mesmo estado de crítico (crítico, Low Blow, Savage Blow e Onslaught), pelos originais e na mesma fração. Havendo hit do mesmo mob e estado, o motor MUST comparar só com ele. Hit cujo original não é conhecido SHALL contar como hit que não fecha.
+
 A continuação SHALL parar no primeiro hit avaliável que não fecha, que tem a marca de mana do auto ataque ou que tem outro estado de crítico. Overkill SHALL acompanhar quando está entre hits da explosão, ou quando nada avaliável de outro ataque vem depois dele no mesmo segundo. Sem nenhum hit avaliável que feche, o motor MUST NOT levar nada.
 
 A continuação MUST NOT rodar quando o primeiro segundo do eco já contém hits de outro cast, porque ali a explosão já terminou. Ela MUST NOT valer para perfil confirmado por cluster de leech (M-016e).
@@ -434,6 +436,24 @@ A continuação MUST NOT rodar quando o primeiro segundo do eco já contém hits
 
 - **WHEN** o Death Echo de `abzythomas` S1 13:12:06 tem uma metade crítica às 13:12:07 e cinco às 13:12:08
 - **THEN** o turno SHALL ser AA 1 + Death Echo 16
+
+#### Scenario: o segundo pedaço começa num mob que a primeira explosão não acertou
+
+- **GIVEN** `abzythomas` (20/Dez/2026) 13:01:26, com nove golpes na primeira explosão, nenhum em omega bulwark, um eco às 13:01:27 e oito às 13:01:28, o primeiro deles omega bulwark 539
+- **WHEN** a sessão é classificada
+- **THEN** o turno SHALL ser AA 1 + Death Echo 18
+- **AND** o Great Death Beam seguinte SHALL ser 13:01:29 com 8 golpes
+
+#### Scenario: o único golpe do segundo é num mob novo
+
+- **WHEN** o Death Echo de `ingol 3 uptime` 16:57:34 tem um carnivostrich 441 às 16:57:36, mob ausente da primeira explosão
+- **THEN** o turno SHALL ser Death Echo 6, e 16:57:36 SHALL NOT ser um turno próprio
+
+#### Scenario: golpe de outra magia em mob novo não entra
+
+- **GIVEN** `abzythomas` (20/Dez/2026) 13:06:56, seguido às 13:06:58 de um omega bulwark 1936, que não é a metade da primeira explosão
+- **WHEN** a sessão é classificada
+- **THEN** o 1936 SHALL NOT entrar no Death Echo
 
 ### Requirement: Dano na mesma criatura SHALL provar o estágio atrasado quando o leech não basta
 
