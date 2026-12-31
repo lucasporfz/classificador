@@ -216,6 +216,23 @@ function clsSectionHeadHtml(labelKey, switchId, model) {
     (tools ? '<span class="cls-headtools">' + tools + '</span>' : '') + '</h3>';
 }
 
+function clsSpellLeechBonuses(unified) {
+  const bySpell = new Map();
+  (unified.turns || []).flatMap(turn => turn.components || []).forEach(comp => {
+    ((comp.leech && comp.leech.fits) || []).forEach(({ hit, fit }) => {
+      const life = !hit.overkill && ((fit && fit.official && fit.official.checks) || []).find(check => check.channel === 'life');
+      const matches = (life && life.matches) || [];
+      if (!matches.length || !matches[0].spellBonusEntry) return;
+      const label = matches[0].spellBonusEntry.label;
+      const votes = bySpell.get(label) || { label, bonus: 0, withBonus: 0, without: 0 };
+      if (matches.every(match => match.spellBonus > 0)) { votes.withBonus++; votes.bonus = matches[0].spellBonus; }
+      else if (matches.every(match => !match.spellBonus)) votes.without++;
+      bySpell.set(label, votes);
+    });
+  });
+  return [...bySpell.values()].filter(votes => votes.withBonus > votes.without);
+}
+
 function clsSessionSummaryHtml(res, model) {
   if (!model) return '';
   const unified = model.unified;
@@ -253,17 +270,27 @@ function clsSessionSummaryHtml(res, model) {
         '<b class="cls-mana">' + pct(leech.manaBase) + '</b><b class="cls-mana">' + clsFmtInt(model.mana) + '</b></div>' +
     '</div>';
 
+  const justice = [...new Set((unified.turns || []).flatMap(turn => turn.components || [])
+    .flatMap(comp => comp.hits || []).map(hit => hit.justiceBonus).filter(bonus => bonus > 1))];
+  const elementPierce = Object.assign({}, unified.weaponElementPierce, { death: unified.weaponDeathPierce });
+
   const perks = [
     ['Combat Mastery', ladder.active
       ? t('cls_summary_inferred') + ' · ' + pct(ladder.step) + ' ' + t('cls_summary_per_step') : null],
     ['BM (' + t('cls_summary_elem_pierce') + ')', unified.bmPierce ? '+' + pct(unified.bmPierce) : null],
     [t('cls_summary_weapon_pierce'), unified.weaponPhysicalPierce ? '+' + pct(unified.weaponPhysicalPierce) : null],
+    ...['holy', 'death', 'ice', 'energy', 'fire', 'earth'].map(element =>
+      [t('cls_summary_' + element + '_pierce'), elementPierce[element] ? '+' + pct(elementPierce[element]) : null]),
+    [t('cls_summary_sinister'), (server.hits || []).some(hit => hit.sinisterEmbrace) ? '+' + pct(UnifiedFormulas.SINISTER_EMBRACE_MULTIPLIER - 1) : null],
+    [t('cls_summary_justice'), justice.length ? justice.map(bonus => '+' + pct(bonus - 1)).join(' · ') : null],
     [t('cls_summary_bestiary'), (unified.bestiaryClassDamageBonus || {}).bonus
       ? '+' + pct(unified.bestiaryClassDamageBonus.bonus) + ' (' + (unified.bestiaryClassDamageBonus.class || '?') + ')' : null],
     ['Omega', ((unified._context || {}).omegaSetup || {}).active ? '×' + unified._context.omegaSetup.multiplier : null],
     ['Alpha', ((unified._context || {}).alphaSetup || {}).active ? '×' + unified._context.alphaSetup.multiplier : null],
     ['Bounty Talisman · ' + t('cls_summary_damage'), bountyValue(bounty.damage)],
     ['Bounty Talisman · Life Leech', bountyValue(bounty.life)],
+    ...clsSpellLeechBonuses(unified).map(spell =>
+      [t('cls_summary_spell_leech') + ' · ' + spell.label, 'Life +' + pct(spell.bonus)]),
     ['Expose Weakness → mana', leech.exposeWeaknessManaPerk ? t('cls_summary_yes') : null],
   ].filter(p => p[1]);
   if (model.vocation === 'paladin') perks.push([t('cls_summary_aa_element'), cap(unified.aaElement || '—')]);
