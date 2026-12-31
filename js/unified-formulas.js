@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-076cddcf6632';
+  const VERSION = 'unified-b9525bddb457';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
@@ -359,6 +359,7 @@
   const OMEGA_MULTIPLIER = 1.06;
   const NATURAL_OMEGA_BONUS = Object.freeze([0.025, 0.04, 0.06, 0.065, 0.09]);
   const OMEGA_BONUS_CANDIDATES = sumsWithTwoReshapes(NATURAL_OMEGA_BONUS);
+  const RESHAPE_OMEGA_PAIR_MAX_BONUS = 0.14;
   const NATURAL_ALPHA_BONUS = Object.freeze([0.04, 0.10, 0.14]);
   const ALPHA_RESHAPE_PERK_LEVELS = Object.freeze([0.02, 0.028, 0.036, 0.044, 0.052, 0.06, 0.068, 0.076, 0.084, 0.092, 0.10]);
   const ALPHA_BONUS_CANDIDATES = sumsWithTwoReshapes(NATURAL_ALPHA_BONUS, ALPHA_RESHAPE_PERK_LEVELS);
@@ -534,6 +535,25 @@
       '|' + (h.bountyTalisman ? 1 : 0) + '|' + (h.elementalAmplification ? 1 : 0) + '|' + (h.perfectShot ? 1 : 0) +
       '|' + (h.type || '') + '|' + (h.realCrit ? 1 : 0) +
       '|' + (h.lowBlow ? 1 : 0) + '|' + (h.savageBlow ? 1 : 0) + '|' + (h.onslaught ? 1 : 0);
+  }
+
+  function cutBySameMobPeer(hits, hit, exact) {
+    if (!isMainHit(hit) || hit.overkill || hit.aaManaMarked || !(hit.dmg > 0)) return false;
+    return hits.some(q => {
+      if (q === hit || !isMainHit(q) || q.overkill || q.ts !== hit.ts || !(q.dmg > hit.dmg + 1)
+        || elementalStateKey(q) !== elementalStateKey(hit)) return false;
+      const shared = ['lifeLeech', 'manaLeech'].filter(c => q[c] > 0 && hit[c] > 0);
+      return shared.length > 0 && shared.every(c => exact ? hit[c] === q[c] : hit[c] >= q[c])
+        && shared.some(c => (hit[c] - 1) / hit.dmg > q[c] / q.dmg);
+    });
+  }
+
+  function noXpCreatureCutByRate(hits, hit) {
+    if (!creatureDiesWithoutXp(hit.mob) || !isMainHit(hit) || hit.overkill || hit.aaManaMarked || !(hit.dmg > 0)) return false;
+    return ['lifeLeech', 'manaLeech'].some(c => {
+      const peers = hits.filter(q => q !== hit && isMainHit(q) && !q.overkill && !q.aaManaMarked && q.ts === hit.ts && q[c] > 0);
+      return hit[c] > 0 && peers.length > 0 && peers.every(q => (hit[c] - 1) / hit.dmg > q[c] / q.dmg);
+    });
   }
 
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -1539,6 +1559,18 @@
     return !((+hit.lifeLeech || 0) > 0 || (+hit.manaLeech || 0) > 0);
   }
 
+  function unloggedFieldHits(hits) {
+    const all = hits || [];
+    const leeched = all.filter(h => (+h.lifeLeech || 0) > 0 || (+h.manaLeech || 0) > 0);
+    if (!leeched.length) return [];
+    const damages = leeched.map(h => +h.dmg).sort((a, b) => a - b);
+    const ceiling = damages[Math.floor(damages.length / 2)] * FIELD_LEVEL_MAX_RATIO;
+    const leechAt = new Set(leeched.map(h => h.ts));
+    const nearLeech = ts => leechAt.has(ts) || (leechAt.has(ts - 1) && leechAt.has(ts + 1));
+    const field = all.filter(h => isFieldLevelCandidateHit(h) && h.dmg <= ceiling && nearLeech(h.ts));
+    return field.length >= FIELD_SERIES_MIN_HITS ? field : [];
+  }
+
   function fieldDamageLevels(hits, { hasFieldRuneUse } = {}) {
     const levels = new Set();
     if (!hasFieldRuneUse) return levels;
@@ -1667,6 +1699,7 @@
     sorcererSpellElementCandidates,
     sorcererSpellElement,
     fieldDamageLevels,
+    unloggedFieldHits,
     isFieldDamageHit,
     FIELD_SERIES_MIN_HITS,
     FIELD_LEVEL_MAX_RATIO,
@@ -1680,6 +1713,7 @@
     KNIGHT_PROTECTOR_INCANTATION,
     KNIGHT_BLOOD_RAGE_INCANTATION,
     KNIGHT_PROTECTOR_MULTIPLIER,
+    RESHAPE_OMEGA_PAIR_MAX_BONUS,
     COMBAT_MASTERY_STEPS,
     COMBAT_MASTERY_MAX_STEPS,
     COMBAT_MASTERY_MIN_LEVELS,
@@ -1770,6 +1804,8 @@
     officialLeechBaseCandidatesWithWeapon,
     normalizeName,
     elementalStateKey,
+    cutBySameMobPeer,
+    noXpCreatureCutByRate,
     pad2,
     tsToClock,
     median,

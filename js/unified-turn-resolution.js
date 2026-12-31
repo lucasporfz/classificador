@@ -6,8 +6,11 @@
     physicalOriginalInterval,
     elementalOriginalCandidates,
     normalizeName,
+    tsToClock,
     isMainHit,
     creatureDiesWithoutXp,
+    elementalStateKey,
+    cutBySameMobPeer,
     isTerraBurstAction,
     isChainSpellAction,
     mean,
@@ -166,15 +169,19 @@
     return out;
   }
 
+  function isDeathEchoAction(action) {
+    if (!action) return false;
+    return normalizeName(action.words || action.spell || action.name || '') === 'exevo mort ora'
+      || normalizeName((action.profile && action.profile.label) || '') === 'death echo';
+  }
+
   function deathEchoExplainsFirstHit(hits, action) {
     if (!hits || hits.length < 2 || !action || !action.profile) return false;
     const multiStage = action.profile.multiStage;
     const primary = multiStage && multiStage.primary;
     const delayed = multiStage && multiStage.delayed;
     if (!primary || !delayed || multiStage.confirmation !== 'elemental') return false;
-    const words = normalizeName(action.words || action.spell || action.name || '');
-    const label = normalizeName(action.profile.label || '');
-    if (words !== 'exevo mort ora' && label !== 'death echo') return false;
+    if (!isDeathEchoAction(action)) return false;
     const first = hits[0];
     if (!first || first.multiStageStage !== primary.id || first.multiStageCastTs !== action.ts) return false;
     return hits.slice(1).some(h => h && h.multiStageStage === delayed.id && h.multiStageCastTs === action.ts);
@@ -644,14 +651,28 @@
     return basis > 0 ? (+hit[channel] || 0) / basis : 0;
   }
 
+  function isBossHit(hit, context) {
+    return !!(context && context.bossMobs && context.bossMobs.has(normalizeName(hit.mob)));
+  }
+
   function componentProvesHiddenKill(components, hit, context) {
     const component = (components || []).find(c => c.hits.includes(hit));
     if (!component) return false;
     return ['manaLeech', 'lifeLeech'].some(channel => {
-      const peers = component.hits.filter(q => q !== hit && q.ts === hit.ts && !q.overkill && isMainHit(q)
+      const whole = component.hits.filter(q => q !== hit && !q.overkill && isMainHit(q) && !isBossHit(q, context)
         && hiddenKillLeechRate(q, channel, context) > 0);
-      const rate = hiddenKillLeechRate(hit, channel, context);
-      return peers.length > 0 && peers.every(q => rate > hiddenKillLeechRate(q, channel, context));
+      const sameMob = q => elementalStateKey(q) === elementalStateKey(hit);
+      const hitsAt = ts => component.hits.filter(q => q.ts === ts).length;
+      const sameSecond = whole.filter(q => q.ts === hit.ts);
+      const peers = [
+        sameSecond.filter(sameMob),
+        sameSecond,
+        whole.filter(q => sameMob(q) && hitsAt(q.ts) === hitsAt(hit.ts)),
+      ].find(group => group.length);
+      if (!peers) return false;
+      const leech = +hit[channel] || 0;
+      const lowestRate = hiddenKillLeechRate(hit, channel, context) * (leech - 1) / (leech || 1);
+      return peers.every(q => lowestRate > hiddenKillLeechRate(q, channel, context));
     });
   }
 
@@ -660,24 +681,66 @@
     return items.flatMap((item, i) => subsetsOfSize(items.slice(i + 1), size - 1).map(rest => [item].concat(rest)));
   }
 
+  const STAGE_LABEL_KEYS = ['multiStageStage', 'multiStageCastTs', 'multiStageTierStage'];
+
   function resolveTurn(turn, facts, context) {
-    for (const h of turn.hits) if (h.hiddenKill) h.overkill = h.hiddenKill = false;
+    const labels = turn.hits.filter(h => h.hiddenKill && h.multiStageStage).map(h => [h, STAGE_LABEL_KEYS.map(key => h[key])]);
+    for (const [h] of labels) for (const key of STAGE_LABEL_KEYS) delete h[key];
+    const result = resolveTurnFromScratch(turn, facts, context);
+    for (const [h, values] of labels) if (h.hiddenKill) STAGE_LABEL_KEYS.forEach((key, i) => { if (values[i] !== undefined) h[key] = values[i]; });
+    return result;
+  }
+
+  function markHiddenKill(hits, killed) {
+    for (const h of hits) h.overkill = h.hiddenKill = killed;
+  }
+
+  function isHiddenKillSuspect(turn, direct, hit) {
+    if (!isMainHit(hit) || hit.overkill || !(hit.dmg > 0)) return false;
+    if (creatureDiesWithoutXp(hit.mob)) return true;
+    return direct.reason === 'same_mob_state_exact_original_mismatch' && (hit.xpAfterLoss || cutBySameMobPeer(turn.hits, hit));
+  }
+
+  function leechlessKillInsideDeathEcho(turn, suspects, resolveWith) {
+    const leechless = ts => turn.hits.every(q => q.ts !== ts || !(q.lifeLeech > 0 || q.manaLeech > 0));
+    const closing = [];
+    for (const h of suspects.filter(s => creatureDiesWithoutXp(s.mob) && leechless(s.ts))) {
+      const retry = resolveWith([h]);
+      markHiddenKill([h], false);
+      if (retry.status !== 'resolved') continue;
+      const echo = retry.components.find(c => c.hits.includes(h) && isDeathEchoAction(c.action));
+      const whole = echo ? echo.hits.filter(q => q !== h && isMainHit(q) && !q.overkill) : [];
+      if (!whole.some(q => q.ts !== h.ts && elementalStateKey(q) === elementalStateKey(h))) continue;
+      const sameBlast = whole.filter(q => q.ts === h.ts);
+      closing.push({ hit: h, inside: sameBlast.some(q => q.seq < h.seq) && sameBlast.some(q => q.seq > h.seq) });
+    }
+    return closing.length === 1 && closing[0].inside ? closing[0].hit : null;
+  }
+
+  function resolveTurnFromScratch(turn, facts, context) {
+    markHiddenKill(turn.hits.filter(h => h.hiddenKill), false);
     const direct = resolveTurnAsMarked(turn, facts, context);
-    if (direct && direct.status === 'resolved') return direct;
+    if (direct.status === 'resolved') return direct;
     const suspects = turn.hits
-      .filter(h => creatureDiesWithoutXp(h.mob) && isMainHit(h) && !h.overkill && h.dmg > 0)
+      .filter(h => isHiddenKillSuspect(turn, direct, h))
       .sort((a, b) => hiddenKillLeechRate(b, 'manaLeech', context) - hiddenKillLeechRate(a, 'manaLeech', context));
     if (!suspects.length) return direct;
     const consumed = CONSUMED_ACTION_KEYS.map(key => [key, context[key]]);
+    const resolveWith = killed => {
+      markHiddenKill(killed, true);
+      for (const [key, set] of consumed) if (set) context[key] = new Set(set);
+      return resolveTurnAsMarked(turn, facts, context);
+    };
+    const combinable = suspects.filter(h => creatureDiesWithoutXp(h.mob) || h.xpAfterLoss);
     for (let size = 1; size <= suspects.length; size++) {
-      for (const killed of subsetsOfSize(suspects, size)) {
-        for (const h of killed) h.overkill = h.hiddenKill = true;
-        for (const [key, set] of consumed) if (set) context[key] = new Set(set);
-        const retry = resolveTurnAsMarked(turn, facts, context);
-        if (retry && retry.status === 'resolved' && killed.every(h => componentProvesHiddenKill(retry.components, h, context))) return retry;
-        for (const h of killed) h.overkill = h.hiddenKill = false;
+      for (const killed of subsetsOfSize(size === 1 ? suspects : combinable, size)) {
+        const retry = resolveWith(killed);
+        if (retry.status === 'resolved' && killed.every(h => componentProvesHiddenKill(retry.components, h, context))) return retry;
+        markHiddenKill(killed, false);
       }
     }
+    const leechlessKill = leechlessKillInsideDeathEcho(turn, suspects, resolveWith);
+    if (leechlessKill) markHiddenKill([leechlessKill], true);
     for (const [key, set] of consumed) context[key] = set;
     return resolveTurnAsMarked(turn, facts, context);
   }
@@ -1086,6 +1149,69 @@
     return resolved.filter((r, idx) => turns[idx].hits.length);
   }
 
+  const HIT_VERDICT_KEYS = ['overkill', 'hiddenKill'].concat(STAGE_LABEL_KEYS);
+
+  function splitTurnsWithTwoCasts(turns, resolved, facts, context) {
+    const setFor = b => context[b.comp === 'spell' ? 'consolidatedSpellCasts' : b.comp === 'rune' ? 'consolidatedRuneUses' : 'consolidatedGrenadeCasts'];
+    const blocksOf = r => ((r && r.components) || []).filter(b => b.action && b.comp !== 'arrow');
+    const aaSeconds = r => r.components.filter(b => b.comp === 'arrow').flatMap(b => b.hits).map(h => h.ts);
+    const live = turns.filter(t => t.hits.length);
+    const hasTwoCasts = t => !t.partialEdge && t.hits.length > 1
+      && new Set(facts.local.spellCasts.filter(c => c.ts >= t.ts - 1 && c.ts <= t.ts + 3).map(c => c.ts)).size > 1;
+    const startingAt = (turn, hits) => Object.assign({}, turn, { ts: hits[0].ts, clock: tsToClock(hits[0].ts), hits });
+    const byLogOrder = (a, b) => a.ts - b.ts || (a.seq || 0) - (b.seq || 0);
+    const impactsFollowCast = r => blocksOf(r).every(b => b.hits.every(h => b.action.ts - h.ts <= 1));
+    const stagesStayWithCast = r => r.components.every(b => b.hits.every(h => h.multiStageCastTs == null || (b.action && b.action.ts === h.multiStageCastTs)));
+    const out = [];
+    for (let i = 0; i < live.length; i++) {
+      const turn = live[i];
+      if (resolved[i].status === 'resolved' || !hasTwoCasts(turn)) { out.push(resolved[i]); continue; }
+      const consumed = CONSUMED_ACTION_KEYS.map(key => [key, context[key]]);
+      const resolvePart = (part, released, kept) => {
+        for (const [key, set] of consumed) context[key] = new Set(set || []);
+        for (const b of released) setFor(b).delete(b.action);
+        for (const b of kept) setFor(b).add(b.action);
+        const result = resolveTurn(part, facts, context);
+        return result.status === 'resolved' && blocksOf(result).length && impactsFollowCast(result) && stagesStayWithCast(result) ? result : null;
+      };
+      const next = live[i + 1];
+      const hitStates = turn.hits.concat(next ? next.hits : []).map(h => [h, HIT_VERDICT_KEYS.map(key => h[key])]);
+      const restoreHits = () => { for (const [h, values] of hitStates) HIT_VERDICT_KEYS.forEach((key, k) => { if (values[k] === undefined) delete h[key]; else h[key] = values[k]; }); };
+      const divisionsAt = cut => {
+        const rest = turn.hits.slice(cut);
+        const head = Object.assign({}, turn, { hits: turn.hits.slice(0, cut) });
+        if (rest.some(h => h.multiStageCastTs != null && head.hits.some(q => q.multiStageCastTs === h.multiStageCastTs))) return [];
+        const tails = [{ part: startingAt(Object.assign({}, turn, { id: turn.id + 'b' }), rest), released: [], turnsUsed: 1 }];
+        if (next && next.ts >= rest[0].ts && next.ts - rest[0].ts <= 2) {
+          tails.push({ part: startingAt(next, rest.concat(next.hits).sort(byLogOrder)), released: blocksOf(resolved[i + 1]), turnsUsed: 2 });
+        }
+        return tails.flatMap(({ part, released, turnsUsed }) => {
+          const first = resolvePart(head, released, []);
+          const second = first && resolvePart(part, released, blocksOf(first));
+          if (!second) return [];
+          const [before, after] = [aaSeconds(first), aaSeconds(second)];
+          if (before.length && after.length && Math.min(...after) - Math.max(...before) <= 1) return [];
+          const independent = part.hits.filter(h => h.multiStageCastTs == null);
+          const fitsTurnWindow = turnsUsed === 2 && independent.every(h => h.ts - part.ts <= 1);
+          return [{ cut, turnsUsed, fitsTurnWindow, resolve: () => { const start = resolvePart(head, released, []); return [start, resolvePart(part, released, blocksOf(start))]; } }];
+        });
+      };
+      const cuts = turn.hits.map((h, k) => k).slice(1);
+      const atSecondChange = k => turn.hits[k].ts !== turn.hits[k - 1].ts;
+      let divisions = cuts.filter(atSecondChange).flatMap(divisionsAt);
+      if (!divisions.length) divisions = cuts.filter(k => !atSecondChange(k)).flatMap(divisionsAt);
+      if (new Set(divisions.map(d => d.cut)).size === 1) divisions = [divisions.find(d => d.fitsTurnWindow) || divisions[0]];
+      restoreHits();
+      for (const [key, set] of consumed) context[key] = set;
+      if (divisions.length !== 1) { out.push(resolved[i]); continue; }
+      const results = divisions[0].resolve();
+      for (const b of results.flatMap(blocksOf)) setFor(b).add(b.action);
+      out.push(...results);
+      i += divisions[0].turnsUsed - 1;
+    }
+    return out.length === resolved.length && out.every((r, i) => r === resolved[i]) ? resolved : out;
+  }
+
   function attackCastsReachingTurn(turn, facts) {
     const firstTs = Math.min(...turn.hits.map(h => h.ts));
     const lastTs = Math.max(...turn.hits.map(h => h.ts));
@@ -1369,6 +1495,7 @@
     buildGrenadeCastAssignments,
     resolveSpellRollovers,
     resolveUnloggedAreaRunes,
+    splitTurnsWithTwoCasts,
     CONSUMED_ACTION_KEYS,
     sameMobLeechBracketWinner,
     finalizeTurn,

@@ -225,7 +225,7 @@ test('M-035b colateral: dlc ms S0 21:36:36 fecha pela forma A em fire, stage 3, 
 
 const AL1 = () => session('alumnishocks server log.txt', 'alumnishocks localchat.txt', 0);
 const STAGE_CASES = [
-  ['alumnishocks S0', AL1, 1, 5],
+  ['alumnishocks S0', AL1, 1, 6],
   ['alumnishocks 2 S0', AL2, 1, 62],
   ['kim S0', KIM, 3, null],
   ['dlc ms S0', () => DLC(0), 3, null],

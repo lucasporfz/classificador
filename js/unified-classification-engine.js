@@ -125,6 +125,7 @@
     KNIGHT_PROTECTOR_INCANTATION,
     KNIGHT_BLOOD_RAGE_INCANTATION,
     KNIGHT_PROTECTOR_MULTIPLIER,
+    RESHAPE_OMEGA_PAIR_MAX_BONUS,
     COMBAT_MASTERY_STEPS,
     COMBAT_MASTERY_MAX_STEPS,
     COMBAT_MASTERY_MIN_LEVELS,
@@ -283,6 +284,7 @@
     buildGrenadeCastAssignments,
     resolveSpellRollovers,
     resolveUnloggedAreaRunes,
+    splitTurnsWithTwoCasts,
     CONSUMED_ACTION_KEYS,
     sameMobLeechBracketWinner,
     finalizeTurn,
@@ -2034,8 +2036,7 @@
   const OMEGA_PAIR_MIN_DAMAGE = 200;
   const OMEGA_PAIR_MIN_MOBS = 2;
 
-  function inferOmegaFromSameCastPairs(serverFacts) {
-    const values = NATURAL_OMEGA_BONUS.filter(v => !NATURAL_ALPHA_BONUS.includes(v));
+  function inferOmegaFromSameCastPairs(serverFacts, values) {
     const maxRatio = 1 + Math.max(...NATURAL_ALPHA_BONUS) + 0.005;
     const groups = new Map();
     for (const h of ((serverFacts && serverFacts.hits) || []).filter(isMainHit)) {
@@ -2059,7 +2060,8 @@
         }
       }
     }
-    const [bonus, best] = [...tally.entries()].sort((a, b) => b[1].pairs - a[1].pairs)[0];
+    const [[bonus, best], second] = [...tally.entries()].sort((a, b) => b[1].pairs - a[1].pairs);
+    if (second && second[1].pairs === best.pairs) return null;
     if (!(best.pairs * 2 > pairs) || best.seconds.size < OMEGA_WITNESS_MIN_PROCS || best.mobs.size < OMEGA_PAIR_MIN_MOBS) return null;
     return { active: true, multiplier: Math.round((1 + bonus) * 10000) / 10000, bonus, candidates: [bonus], source: 'confirmed_by_same_cast_pairs', rows: [], pairs, explained: best.pairs };
   }
@@ -2403,8 +2405,13 @@
     context.vocation = inferVocation(context, facts);
     context.isRp = context.vocation === 'paladin';
     if ((context.vocation === 'sorcerer' || context.vocation === 'druid')
-      && !context.omegaSetup.active && !context.alphaSetup.active && !(context.omegaSetup.anchoredRows > 0)) {
-      context.omegaSetup = inferOmegaFromSameCastPairs(serverFacts) || context.omegaSetup;
+      && !context.omegaSetup.active && !context.alphaSetup.active) {
+      const natural = NATURAL_OMEGA_BONUS.filter(v => !NATURAL_ALPHA_BONUS.includes(v));
+      const withReshape = OMEGA_BONUS_CANDIDATES.filter(v => !ALPHA_BONUS_CANDIDATES.includes(v) && v <= RESHAPE_OMEGA_PAIR_MAX_BONUS);
+      const charmsRefuteNatural = context.omegaSetup.anchoredRows > 0;
+      context.omegaSetup = (!charmsRefuteNatural && inferOmegaFromSameCastPairs(serverFacts, natural))
+        || inferOmegaFromSameCastPairs(serverFacts, withReshape)
+        || context.omegaSetup;
     }
     return context;
   }
@@ -2607,6 +2614,19 @@
     };
   }
 
+  function critSetupFromFinalScan(critSetup, finalCrit) {
+    const byComponent = Object.assign({}, critSetup.byComponent);
+    for (const k of Object.keys(finalCrit.out)) byComponent[k] = Math.round(finalCrit.out[k] * 1000) / 1000;
+    const measuredSpells = Object.keys(finalCrit.out).filter(k => k.startsWith('spell:')).map(k => byComponent[k]);
+    return Object.assign({}, critSetup, {
+      byComponent,
+      fallback: measuredSpells.length ? Math.min(...measuredSpells) : critSetup.fallback,
+      source: 'bucket_two_pass',
+      savageBonus: finalCrit.savageBonus,
+      savageVotes: finalCrit.savageVotes,
+    });
+  }
+
   function classifyUnifiedParsed(server, local, options, bmDetection) {
     const shouldGoldInferLeech = !(options && options.leechSetup) && !(options && options.disableGoldLeechPipeline);
     const context = buildContext(server, local, Object.assign({}, options || {}, shouldGoldInferLeech ? { deferLeechSetupInference: true } : {}));
@@ -2752,9 +2772,7 @@
       resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
       if (context.critSetup && context.critSetup.source === 'bucket_scan_prelim') {
         const finalCrit = scanExactCriticalMultipliers(resolvedTurns, context, context.critSetup.byComponent);
-        const byComponent = Object.assign({}, context.critSetup.byComponent);
-        for (const k of Object.keys(finalCrit.out)) byComponent[k] = Math.round(finalCrit.out[k] * 1000) / 1000;
-        SessionContext.replaceSetup(context, { critSetup: Object.assign({}, context.critSetup, { byComponent, source: 'bucket_two_pass', savageBonus: finalCrit.savageBonus, savageVotes: finalCrit.savageVotes }) });
+        SessionContext.replaceSetup(context, { critSetup: critSetupFromFinalScan(context.critSetup, finalCrit) });
         SessionContext.invalidateReversalCache(context);
         SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
         resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
@@ -2785,9 +2803,7 @@
       resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
       if (context.critSetup && context.critSetup.source === 'bucket_scan_prelim') {
         const finalCrit = scanExactCriticalMultipliers(resolvedTurns, context, context.critSetup.byComponent);
-        const byComponent = Object.assign({}, context.critSetup.byComponent);
-        for (const k of Object.keys(finalCrit.out)) byComponent[k] = Math.round(finalCrit.out[k] * 1000) / 1000;
-        SessionContext.replaceSetup(context, { critSetup: Object.assign({}, context.critSetup, { byComponent, source: 'bucket_two_pass', savageBonus: finalCrit.savageBonus, savageVotes: finalCrit.savageVotes }) });
+        SessionContext.replaceSetup(context, { critSetup: critSetupFromFinalScan(context.critSetup, finalCrit) });
         SessionContext.invalidateReversalCache(context);
         SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
         resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
@@ -2796,69 +2812,78 @@
     resolvedTurns = resolveSpellRollovers(turns, resolvedTurns, facts, context);
     resolvedTurns = resolveUnloggedAreaRunes(turns, resolvedTurns, facts, context);
     resolvedTurns = resolvePaladinAaWithJustice(turns, resolvedTurns, facts, context);
-    if (context.vocation === 'sorcerer') {
-      for (const h of resolvedTurns.flatMap(t => t.components.filter(c => c.comp === 'arrow')).flatMap(c => c.hits)) h.justiceBonus = 1;
-    }
-    annotateCombatMasterySteps(resolvedTurns, context);
-    annotateInvisibleTargets(resolvedTurns, context);
-    const result = {
-      version: VERSION,
-      status: resolvedTurns.some(t => t.status === 'unresolved' && !t.partialEdgeMissingEvidence) ? 'partial' : 'resolved',
-      sessionDateKey: server.sessionDateKey,
-      selectedSpeaker: local.selectedSpeaker,
-      selectedSpeakerMethod: local.selectedSpeakerMethod,
-      selectedSpeakerScores: local.selectedSpeakerScores,
-      vocation: context.vocation,
-      mobModsRegime: context.mobModsRegime || mobModsRegimeKey(context),
-      mobModsStats: context.mobModsStats || null,
-      bmPierce: context.bmPierce || 0,
-      bmPierceDetection: bmDetection || { pierce: context.bmPierce || 0, active: !!(context.bmPierce > 0), source: explicitBmPierceOption(options) == null ? 'not_run' : 'option_bmPierce' },
-      leechSetup: context.leechSetup,
-      bountyTalismanSetup: context.bountyTalismanSetup,
-      resolvedWithoutLeech: resolvedWithoutLeech ? summarizeResolutionStatuses(resolvedWithoutLeech) : null,
-      goldLeechObservationCount: goldLeechObservations.length,
-      goldLeechObservationTurns: Array.from(new Set(
-        goldLeechObservations.map(observation => observation.clock).filter(Boolean),
-      )).sort(),
-      goldLeechObservationsSample: goldLeechObservations.slice(0, 20),
-      gravSanSetup: context.gravSanSetup,
-      stanceSetup: context.stanceSetup,
-      beamMasteryStage: context.beamMasteryStage == null ? null : context.beamMasteryStage,
-      beamMasteryStageEvidence,
-      terraBurstBonusLevel: context.terraBurstBonusLevel == null ? null : context.terraBurstBonusLevel,
-      terraBurstBonusLevelEvidence,
-      aaElement: context.aaElement || 'physical',
-      aaElementDetection: aaElementDetection || { element: 'physical', source: 'not_run', counts: null, eligible: 0 },
-      weaponPhysicalPierce: context.weaponPhysicalPierce || 0,
-      weaponPhysicalPierceDetection: weaponPhysicalPierceDetection || { pierce: 0, active: false, source: 'not_run', tiers: WEAPON_PHYSICAL_PIERCE_TIERS, corroboration: null },
-      weaponDeathPierce: context.weaponDeathPierce || 0,
-      weaponDeathPierceDetection,
-      justiceBonusSetup,
-      weaponElementPierce: context.weaponElementPierce || {},
-      weaponElementPierceDetection,
-      bestiaryClassDamageBonus: context.bestiaryClassBonus,
-      critSetup: context.critSetup,
-      spellLeechBonusCandidates: SPELL_LEECH_BONUS_CANDIDATES,
-      turns: resolvedTurns,
-      rows: aggregateRows(resolvedTurns),
-      facts: { server, local },
-      formulas: {
-        invFloor: 'FLOOR(x*q)=y => [CEIL(y/q), CEIL((y+1)/q)-1]',
-        invCeil: 'CEIL(x*q)=y => [FLOOR((y-1)/q)+1, FLOOR(y/q)]',
-        elemental: 'F = ROUND_POST(FLOOR(CEIL(O*modEff)*mitigationMultiplier)*postMultiplier), ROUND_POST accepts FLOOR/CEIL hypotheses',
-        physical: 'F = ROUND_POST(FLOOR(FLOOR(MAX(CEIL(O*physicalModEff)-armorRoll,0)*critMultiplier)*mitigationMultiplier)*postMultiplier), postMultiplier includes active prey and the selected per-component utevo grav san hypothesis; ROUND_POST accepts FLOOR/CEIL hypotheses',
-        critical: 'critical multiplier is inferred per log and inverted before mitigation for original-damage reconstruction',
-        leechBasis: 'damage shown divided by active prey and by utevo grav san only when the per-component gravSanActive hypothesis is selected; critical is not divided out for leech',
-        areaFactor: '0.1 + 0.9/N_leech',
-        leechTolerance: 'individual observed leech accepts expected +/- 3 for N<=3 and +/- 1 for N>=4; overkill below expected is capped_low/neutral; concrete deterministic spell can survive sparse leech with >=1 confirmation and 0 contradictions',
-        pierce: 'effectiveMod(baseMod, pierce, perkPierce): fill resistance toward neutral first; remaining pierce is halved upward by 1% steps; Expose Weakness adds +8% to that hit and BM adds +4% to RP holy/physical when inferred',
-        elementalIntermediateTolerance: 'if exact elemental inversion has no original, retry post/pre-mitigation intermediate damage at +/- ' + ELEMENTAL_INTERMEDIATE_TOLERANCE,
-        elementalCluster: 'concrete spell/rune action may pass with a small original cluster: min ' + ELEMENTAL_CLUSTER_MIN_TOLERANCE + ', ratio ' + ELEMENTAL_CLUSTER_RATIO + ', max ' + ELEMENTAL_CLUSTER_MAX_TOLERANCE,
-        terraBurstBonus: 'exevo ulus tera tests one global bonus level from ' + TERRA_BURST_BONUS_LEVELS.join('/') + ' with active/inactive per hit; bonus is modeled as pre-mitigation damage and leech stays on shown damage',
-      },
+    const resultFor = resolvedTurns => {
+      if (context.vocation === 'sorcerer') {
+        for (const h of resolvedTurns.flatMap(t => t.components.filter(c => c.comp === 'arrow')).flatMap(c => c.hits)) h.justiceBonus = 1;
+      }
+      annotateCombatMasterySteps(resolvedTurns, context);
+      annotateInvisibleTargets(resolvedTurns, context);
+      const result = {
+        version: VERSION,
+        status: resolvedTurns.some(t => t.status === 'unresolved' && !t.partialEdgeMissingEvidence) ? 'partial' : 'resolved',
+        sessionDateKey: server.sessionDateKey,
+        selectedSpeaker: local.selectedSpeaker,
+        selectedSpeakerMethod: local.selectedSpeakerMethod,
+        selectedSpeakerScores: local.selectedSpeakerScores,
+        vocation: context.vocation,
+        mobModsRegime: context.mobModsRegime || mobModsRegimeKey(context),
+        mobModsStats: context.mobModsStats || null,
+        bmPierce: context.bmPierce || 0,
+        bmPierceDetection: bmDetection || { pierce: context.bmPierce || 0, active: !!(context.bmPierce > 0), source: explicitBmPierceOption(options) == null ? 'not_run' : 'option_bmPierce' },
+        leechSetup: context.leechSetup,
+        bountyTalismanSetup: context.bountyTalismanSetup,
+        resolvedWithoutLeech: resolvedWithoutLeech ? summarizeResolutionStatuses(resolvedWithoutLeech) : null,
+        goldLeechObservationCount: goldLeechObservations.length,
+        goldLeechObservationTurns: Array.from(new Set(
+          goldLeechObservations.map(observation => observation.clock).filter(Boolean),
+        )).sort(),
+        goldLeechObservationsSample: goldLeechObservations.slice(0, 20),
+        gravSanSetup: context.gravSanSetup,
+        stanceSetup: context.stanceSetup,
+        beamMasteryStage: context.beamMasteryStage == null ? null : context.beamMasteryStage,
+        beamMasteryStageEvidence,
+        terraBurstBonusLevel: context.terraBurstBonusLevel == null ? null : context.terraBurstBonusLevel,
+        terraBurstBonusLevelEvidence,
+        aaElement: context.aaElement || 'physical',
+        aaElementDetection: aaElementDetection || { element: 'physical', source: 'not_run', counts: null, eligible: 0 },
+        weaponPhysicalPierce: context.weaponPhysicalPierce || 0,
+        weaponPhysicalPierceDetection: weaponPhysicalPierceDetection || { pierce: 0, active: false, source: 'not_run', tiers: WEAPON_PHYSICAL_PIERCE_TIERS, corroboration: null },
+        weaponDeathPierce: context.weaponDeathPierce || 0,
+        weaponDeathPierceDetection,
+        justiceBonusSetup,
+        weaponElementPierce: context.weaponElementPierce || {},
+        weaponElementPierceDetection,
+        bestiaryClassDamageBonus: context.bestiaryClassBonus,
+        critSetup: context.critSetup,
+        spellLeechBonusCandidates: SPELL_LEECH_BONUS_CANDIDATES,
+        turns: resolvedTurns,
+        rows: aggregateRows(resolvedTurns),
+        facts: { server, local },
+        formulas: {
+          invFloor: 'FLOOR(x*q)=y => [CEIL(y/q), CEIL((y+1)/q)-1]',
+          invCeil: 'CEIL(x*q)=y => [FLOOR((y-1)/q)+1, FLOOR(y/q)]',
+          elemental: 'F = ROUND_POST(FLOOR(CEIL(O*modEff)*mitigationMultiplier)*postMultiplier), ROUND_POST accepts FLOOR/CEIL hypotheses',
+          physical: 'F = ROUND_POST(FLOOR(FLOOR(MAX(CEIL(O*physicalModEff)-armorRoll,0)*critMultiplier)*mitigationMultiplier)*postMultiplier), postMultiplier includes active prey and the selected per-component utevo grav san hypothesis; ROUND_POST accepts FLOOR/CEIL hypotheses',
+          critical: 'critical multiplier is inferred per log and inverted before mitigation for original-damage reconstruction',
+          leechBasis: 'damage shown divided by active prey and by utevo grav san only when the per-component gravSanActive hypothesis is selected; critical is not divided out for leech',
+          areaFactor: '0.1 + 0.9/N_leech',
+          leechTolerance: 'individual observed leech accepts expected +/- 3 for N<=3 and +/- 1 for N>=4; overkill below expected is capped_low/neutral; concrete deterministic spell can survive sparse leech with >=1 confirmation and 0 contradictions',
+          pierce: 'effectiveMod(baseMod, pierce, perkPierce): fill resistance toward neutral first; remaining pierce is halved upward by 1% steps; Expose Weakness adds +8% to that hit and BM adds +4% to RP holy/physical when inferred',
+          elementalIntermediateTolerance: 'if exact elemental inversion has no original, retry post/pre-mitigation intermediate damage at +/- ' + ELEMENTAL_INTERMEDIATE_TOLERANCE,
+          elementalCluster: 'concrete spell/rune action may pass with a small original cluster: min ' + ELEMENTAL_CLUSTER_MIN_TOLERANCE + ', ratio ' + ELEMENTAL_CLUSTER_RATIO + ', max ' + ELEMENTAL_CLUSTER_MAX_TOLERANCE,
+          terraBurstBonus: 'exevo ulus tera tests one global bonus level from ' + TERRA_BURST_BONUS_LEVELS.join('/') + ' with active/inactive per hit; bonus is modeled as pre-mitigation damage and leech stays on shown damage',
+        },
+      };
+      result.sorcererStanceSetup = sealSorcererStanceConversions(context.sorcererStanceSetup, resolvedTurns, context);
+      Object.defineProperty(result, '_context', { value: context, enumerable: false, configurable: true });
+      return result;
     };
-    result.sorcererStanceSetup = sealSorcererStanceConversions(context.sorcererStanceSetup, resolvedTurns, context);
-    Object.defineProperty(result, '_context', { value: context, enumerable: false, configurable: true });
+    const result = resultFor(resolvedTurns);
+    const withTwoCastsSplit = () => {
+      const split = splitTurnsWithTwoCasts(turns, resolvedTurns, facts, context);
+      return split === resolvedTurns ? result : Object.assign(resultFor(split), { bmPierceDetection: result.bmPierceDetection });
+    };
+    Object.defineProperty(result, '_withTwoCastsSplit', { value: withTwoCastsSplit, enumerable: false });
     return result;
   }
 
@@ -2907,7 +2932,7 @@
     }
   }
 
-  function classifyUnified(serverLogText, localChatText, options) {
+  function classifySession(serverLogText, localChatText, options) {
     const server = parseServerFacts(serverLogText);
     const local = parseLocalChat(localChatText, Object.assign({}, options || {}, { serverFacts: server }));
     if (server.hits.length < 4) {
@@ -2967,6 +2992,11 @@
     }
     baseResult.bmPierceDetection = detection;
     return baseResult;
+  }
+
+  function classifyUnified(serverLogText, localChatText, options) {
+    const result = classifySession(serverLogText, localChatText, options);
+    return result._withTwoCastsSplit ? result._withTwoCastsSplit() : result;
   }
 
   const API = {

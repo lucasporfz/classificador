@@ -9,12 +9,15 @@
     isMainHit,
     elementalOriginalCandidates,
     elementalStateKey,
+    cutBySameMobPeer,
+    noXpCreatureCutByRate,
     multiStageFractionCloses,
     OMEGA_CROSS_STATE_TOLERANCE,
     IGNORED_RUNE_RE,
     NO_XP_CREATURE_HITPOINTS,
     creatureDiesWithoutXp,
     fieldDamageLevels,
+    unloggedFieldHits,
     isFieldDamageHit,
     RUNE_PROFILES,
     IGNORED_SPELL_RE,
@@ -264,6 +267,9 @@
 
     const runeUses = consumedRuneUses(runeAttempts, events.length ? events[0].ts : 0);
     const fieldLevels = fieldDamageLevels(hits, { hasFieldRuneUse });
+    if (!hasFieldRuneUse && !runeAttempts.length) {
+      for (const h of unloggedFieldHits(hits)) { h.kind = 'field'; hits.splice(hits.indexOf(h), 1); }
+    }
     if (fieldLevels.size) {
       const remaining = [];
       for (const h of hits) {
@@ -304,6 +310,7 @@
       const nextOrder = rawOrderByEvent.get(next);
       const causallyContinuous = !!(hOrder && nextOrder && hOrder.barrierEpoch === nextOrder.barrierEpoch);
       h.overkill = !!(next && next.kind === 'xp' && next.ts - h.ts <= 1 && causallyContinuous) || killsCreatureWithoutXp(h);
+      h.xpAfterLoss = !h.overkill && !!(next && next.kind === 'xp' && next.ts - h.ts <= 1);
     }
 
     return { events, hits, runeUses, itemUseLogged, xpLines, leechLines, selfHealLines, externalHealLines, transcendenceTriggers, sessionDateKey: sessionDateKey(serverText), distinctMobs: distinctMainMobCount(hits) };
@@ -412,11 +419,29 @@
     return secondsAfter(seconds(saved), seconds(lastLine)) >= 0 ? seconds(saved) : null;
   }
 
+  const SAVE_HEADER_RE = /^\uFEFF?Channel .+ saved /;
+
+  function linesWithoutEarlierSaves(text) {
+    const savedBefore = new Set();
+    let currentSave = [];
+    const lines = [];
+    for (const line of String(text || '').split(/\r?\n/)) {
+      if (SAVE_HEADER_RE.test(line)) {
+        for (const saved of currentSave) savedBefore.add(saved);
+        currentSave = [];
+      } else if (!savedBefore.has(line)) {
+        currentSave.push(line);
+        lines.push(line);
+      }
+    }
+    return lines;
+  }
+
   function parseLocalChat(localText, options) {
     const casts = [];
     const chatRe = /^(\d{2}):(\d{2}):(\d{2})\s+(.+?)(?:\s+\[(\d+)\])?:\s?(.*)$/;
     let seq = 0;
-    for (const rawLine of String(localText || '').split(/\r?\n/)) {
+    for (const rawLine of linesWithoutEarlierSaves(localText)) {
       const m = chatRe.exec(rawLine);
       if (!m) continue;
       const ts = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
@@ -465,6 +490,28 @@
     }
   }
 
+  function hitsCutByDeath(hitsByTs) {
+    const cut = new Set();
+    for (const block of hitsByTs.values()) {
+      for (const h of block) if (cutBySameMobPeer(block, h, true) || noXpCreatureCutByRate(block, h)) cut.add(h);
+    }
+    return cut;
+  }
+
+  function echoStartInCastSecond(primaryWindow, castSecondHits, castTs) {
+    const before = primaryWindow.filter(h => h.ts === castTs - 1);
+    if (!before.length) return -1;
+    const whole = h => primaryWindow.includes(h);
+    const halvesOneOf = (echo, blast) => blast.some(p => elementalStateKey(p) === elementalStateKey(echo)
+      && Math.abs(echo.dmg - p.dmg / 2) <= (echo.realCrit ? 2 : 1));
+    return castSecondHits.findIndex((h, i) => {
+      if (!whole(h)) return false;
+      const blast = before.concat(castSecondHits.slice(0, i).filter(whole));
+      const echo = castSecondHits.slice(i).filter(whole);
+      return echo.length > 1 && echo.every(e => halvesOneOf(e, blast));
+    });
+  }
+
   function buildTurns(hits, spellCasts, context, runeUses) {
     assignOrderingTs(hits);
     const sorted = (hits || []).filter(isMainHit).slice().sort((a, b) => (a.ordTs - b.ordTs) || ((a.seq || 0) - (b.seq || 0)));
@@ -487,6 +534,8 @@
     for (const h of sorted) if (h.aaManaLine > 0 && !h.overkill) aaManaCounts.set(h.aaManaLine, (aaManaCounts.get(h.aaManaLine) || 0) + 1);
     const aaManaValue = aaManaCounts.size ? Array.from(aaManaCounts).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0] : null;
     for (const h of sorted) h.aaManaMarked = aaManaValue != null && h.aaManaLine === aaManaValue;
+    const cut = hitsCutByDeath(hitsByTs);
+    const retried = new Set();
     for (const cast of casts) {
       const profile = cast.profile;
       const stages = profile.multiStage;
@@ -498,7 +547,7 @@
       const aaMarked = h => h.aaManaMarked;
       const primaryWindow = [cast.ts - 1, cast.ts]
         .flatMap(ts => hitsByTs.get(ts) || [])
-        .filter(h => !delayedByHit.has(h.id) && !h.overkill && !h.zeroDamageDodge && !aaMarked(h));
+        .filter(h => !delayedByHit.has(h.id) && !h.overkill && !cut.has(h) && !h.zeroDamageDodge && !aaMarked(h));
       if (!primaryWindow.length) {
         primaryWindow.push(...[cast.ts - 1, cast.ts]
           .flatMap(ts => hitsByTs.get(ts) || [])
@@ -512,10 +561,18 @@
       const primaryTerminal = Math.max(...primaryWindow.map(h => h.ts));
       let echoTs = null, echoBlock = null, echoCandidates = null;
       let overkillOnlyEcho = null;
-      for (const delayCandidate of delays) {
+      const castSecondHits = (hitsByTs.get(cast.ts) || []).filter(h => !delayedByHit.has(h.id) && !aaMarked(h));
+      const echoStart = echoStartInCastSecond(primaryWindow, castSecondHits, cast.ts);
+      if (echoStart >= 0) {
+        echoTs = cast.ts;
+        echoBlock = castSecondHits.slice(echoStart);
+        echoCandidates = echoBlock.filter(h => primaryWindow.includes(h));
+        for (const h of echoCandidates) primaryWindow.splice(primaryWindow.indexOf(h), 1);
+      }
+      for (const delayCandidate of echoTs == null ? delays : []) {
         const ts = primaryTerminal + delayCandidate;
         const block = (hitsByTs.get(ts) || []).filter(h => !delayedByHit.has(h.id) && !aaMarked(h));
-        const candidates = block.filter(h => !h.overkill && !h.zeroDamageDodge);
+        const candidates = block.filter(h => !h.overkill && !cut.has(h) && !h.zeroDamageDodge);
         if (candidates.length) { echoTs = ts; echoBlock = block; echoCandidates = candidates; break; }
         if (!overkillOnlyEcho && block.length && block.every(h => h.overkill)) {
           overkillOnlyEcho = { ts, block };
@@ -626,6 +683,13 @@
             mp.add(primaryHit);
             me.push(echoHit);
           }
+          const opening = primaryWindow.reduce((a, b) => (b.ts - a.ts || (b.seq || 0) - (a.seq || 0)) < 0 ? b : a);
+          if (!mp.has(opening)) {
+            const echoOriginals = h => knownOriginals(stageEvidence.echo.get(h.id)) || [];
+            const sharesProvenLevel = h => me.some(m => critStateOf(m) === critStateOf(h)
+              && echoOriginals(m).some(v => echoOriginals(h).includes(v)));
+            for (const h of [...other]) if (comparableOf(h).every(p => p === opening) && sharesProvenLevel(h)) other.delete(h);
+          }
           if (!contradicted && me.length) {
             const critOf = componentCritState;
             const explosionCrit = critOf(me[0]);
@@ -674,7 +738,7 @@
             : primaryWindow.filter(p => p !== excludedFirst && critStateOf(p) === critStateOf(h));
           return !!closingPrimary(stageEvidence, counterparts, h, winningTier);
         };
-        const evaluable = h => !h.overkill && !h.zeroDamageDodge;
+        const evaluable = h => !h.overkill && !cut.has(h) && !h.zeroDamageDodge;
         const firstOther = next.findIndex(h => evaluable(h)
           && (aaMarked(h) || componentCritState(h) !== componentCritState(matchedEcho[0]) || !closes(h)));
         const run = firstOther < 0 ? next : next.slice(0, next.slice(0, firstOther).findLastIndex(evaluable) + 1);
@@ -685,9 +749,10 @@
         const noSameMobCounterpart = echoCandidates.every(e => !knownOriginals(comparableEvidence.echo.get(e.id)) || !comparableTo(e).length);
         const blast = primaryWindow.filter(p => p !== excludedFirst && knownOriginals(stageEvidence.primary.get(p.id)));
         const levelTolerance = elementalBlockTolerance({ comp: 'spell', action: cast });
-        const firstOriginals = blast.length ? knownOriginals(stageEvidence.primary.get(blast[0].id)) : [];
-        const commonLevel = firstOriginals.some(v => blast.every(q =>
-          knownOriginals(stageEvidence.primary.get(q.id)).some(x => Math.abs(x - v) <= levelTolerance)));
+        const levelsOf = h => [stageEvidence.primary, stageEvidence.primaryOmega]
+          .flatMap(byHit => (byHit && knownOriginals(byHit.get(h.id))) || []);
+        const firstOriginals = blast.length ? levelsOf(blast[0]) : [];
+        const commonLevel = firstOriginals.some(v => blast.every(q => levelsOf(q).some(x => Math.abs(x - v) <= levelTolerance)));
         const edgeWindow = primaryWindow.some(h => h.ordTs - sorted[0].ordTs < 2);
         if (noSameMobCounterpart && commonLevel && !edgeWindow) {
           proof = proveStage(echoHit => blast.filter(p => critStateOf(p) === critStateOf(echoHit)));
@@ -710,7 +775,14 @@
         matchedEcho = [];
         otherCastHits = new Set();
       }
-      if (!winningTier) { unmarkHalfEchoBlast(); continue; }
+      if (!winningTier) {
+        unmarkHalfEchoBlast();
+        if (!retried.has(cast) && halfEchoBlast.some(h => h.halfEchoUnmarked)) {
+          retried.add(cast);
+          casts.splice(casts.indexOf(cast) + 1, 0, cast);
+        }
+        continue;
+      }
       let consolidatedEcho = (otherCastHits && otherCastHits.size)
         ? echoBlock.filter(h => !otherCastHits.has(h))
         : echoBlock;

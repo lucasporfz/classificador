@@ -37,6 +37,8 @@
     componentCritState,
     elementalBlockTolerance,
     hitPerkSessionActive,
+    COMBAT_MASTERY_STEPS,
+    COMBAT_MASTERY_MAX_STEPS,
   } = root.UnifiedFormulas;
 
   const {
@@ -804,6 +806,15 @@
     return group.some(x => x.omegaAssigned !== first) ? context._omegaCrossStateTolerance : 0;
   }
 
+  function damagesOnCombatMasterySteps(damages, context) {
+    if (!context || context.vocation !== 'knight') return false;
+    const ladder = context.combatMasteryLadder;
+    const step = ladder && ladder.active ? ladder.step : Math.max(...COMBAT_MASTERY_STEPS);
+    const base = Math.min(...damages);
+    const factors = Array.from({ length: COMBAT_MASTERY_MAX_STEPS + 1 }, (_, n) => 1 + step * n);
+    return damages.every(d => factors.some(f => d >= Math.floor(base * f + 1e-9) && d < (base + 1) * f));
+  }
+
   function sameMobStateExactnessViolation(perHit, context) {
     const armed = omegaCrossStateArmed(context);
     const stateGroups = new Map();
@@ -821,6 +832,7 @@
         ? intersectIntervals(group.map(x => x.interval), tolerance)
         : intersectSets(group.map(x => x.originals), tolerance);
       if (!exact || !exact.length) {
+        if (!physical && damagesOnCombatMasterySteps(group.map(x => +x.hit.dmg), context)) continue;
         return {
           violated: true,
           group: group.map(x => ({
@@ -1399,6 +1411,15 @@
     };
   }
 
+  function withFirstHitInPrimaryStage(hits, action) {
+    const [first, ...rest] = hits;
+    const stages = action.profile.multiStage;
+    if (first.multiStageStage || first.aaManaMarked || !stages || stages.confirmation !== 'elemental') return hits;
+    const peer = rest.find(h => h.ts === first.ts && h.multiStageStage === stages.primary.id);
+    if (!peer) return hits;
+    return [Object.assign({}, first, { multiStageStage: peer.multiStageStage, multiStageCastTs: peer.multiStageCastTs }), ...rest];
+  }
+
   function firstHitSeparationFixesSameMobExactness(hits, action, context) {
     const element = action && action.profile && sorcererSpellElement(action, (hits || []).slice(1), context);
     if (!element || element === 'unknown') return false;
@@ -1413,7 +1434,7 @@
       const terraBurstSuffix = validateTerraBurstBonusBlock(suffixBlock, element, context);
       return !!(terraBurstSuffix && terraBurstSuffix.ok);
     }
-    const fused = sameMobStateExactnessForHits(hits, element, context);
+    const fused = sameMobStateExactnessForHits(withFirstHitInPrimaryStage(hits, action), element, context);
     if (!fused.violated) return false;
     const suffix = sameMobStateExactnessForHits(hits.slice(1), element, context);
     return !suffix.violated;
@@ -1435,7 +1456,7 @@
 
   function mageAaAboveCeiling(block, context) {
     if (!isMageVocation(context)) return false;
-    return !!(block && (block.hits || []).some(h => (+h.dmg || 0) > MAGE_AA_DAMAGE_CEILING));
+    return !!(block && (block.hits || []).some(h => (+h.dmg || 0) / (h.isPrey ? 1.25 : 1) > MAGE_AA_DAMAGE_CEILING));
   }
 
   function firstHitCritStateBoundary(hits) {

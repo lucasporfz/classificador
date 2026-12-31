@@ -2646,6 +2646,23 @@ export const CASES = [
       t => spellWithAaCheck(1, 7, 'Great Death Beam')(t)
         || beamLinesCheck(['2492 OK+', '5392', '5392', '5963'], ['2077 OK+', '3774', '3774'])(t), '20/Dec/2026'),
   ]),
+  ...W('Mesmo mob com danos que não batem entre si (31/Dez/2026). alumnishocks 19:01:42, omega de reshape de 2,3%. abzythomas 12:56:04, '
+    + 'duas magias no mesmo turno. abzythomas 20:26:48, uma marca de morte retirada e a prova do eco refeita. zunino 07:38:52, morte provada '
+    + 'pelo leech. zunino 07:51:21: 556, 464 e 430 são a metade dos 870 da primeira explosão. zunino 08:03:08, Hell\'s Core com o menor '
+    + 'crítico medido na sessão.', [
+    C('same-mob/alumnishocks-19:01:42', 'alumnishocks server log.txt', 'alumnishocks localchat.txt', '19:01:42',
+      spellWithAaCheck(1, 7, 'Energy Wave'), '19/Sep/2026'),
+    C('same-mob/abzythomas-12:56:04', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '12:56:04',
+      spellNoAaCheck(19, "Hell's Core"), '20/Dec/2026'),
+    C('same-mob/abzythomas-20:26:48', 'Server Log AbzyThomas.txt', 'Local Chat AbzyThomas.txt', '20:26:48',
+      spellWithAaCheck(1, 13, 'Death Echo'), '20/Dec/2026'),
+    C('same-mob/zunino-07:38:52', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:38:52',
+      spellWithAaCheck(1, 10, "Hell's Core"), '22/Dec/2026'),
+    C('same-mob/zunino-07:51:21', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '07:51:21',
+      spellWithAaCheck(1, 6, 'Death Echo'), '22/Dec/2026'),
+    C('same-mob/zunino-08:03:08', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '08:03:08',
+      spellWithAaCheck(1, 9, "Hell's Core"), '22/Dec/2026'),
+  ]),
   ...SHARED_UNIFIED_GOLDEN_CASES.map(c => C(c.id, c.server, c.local, c.ts, sharedCountCheck(c.expected), c.date)),
   ...W('ranking sorcerer (23-25/Nov/2026, Kilmaresh e Ingol): Death Echo com runa no segundo do eco '
     + '(M-016d-1a item 11), harpy revertido pelo bonus total do freeze com Bounty desconhecido (D-010g) e AA '
