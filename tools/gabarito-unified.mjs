@@ -2221,6 +2221,17 @@ export const CASES = [
     sharedCountCheck({ arrow: 8, spell: 9, rune: 0, grenade: 0 }), '26/Aug/2026'),
   C('xp-attribution-setup/gloompillar-08:36:36', 'gloompillar Server Log.txt', 'gloompillar Local Chat.txt', '08:36:36',
     sharedCountCheck({ arrow: 9, spell: 8, rune: 0, grenade: 0 }), '14/Jul/2026')]),
+  ...W('S-014h: vida ou mana cheia corta o leech e sobra um so golpe exato no bloco. Esperado pelo log: '
+    + 'nenhum golpe contradiz o numero de alvos, os originais do bloco fecham e a runa ou o cast do turno '
+    + 'e o unico disponivel. Ultimo recurso, so em turno que ficaria sem classificacao.', [
+  C('lone-exact-leech/bakradrone-09:21:48', 'bakradrone server log.txt', 'bakradrone local chat.txt', '09:21:48',
+    sharedCountCheck({ arrow: 4, spell: 0, rune: 4, grenade: 0 }), '13/Jun/2026'),
+  C('lone-exact-leech/bakradrone-09:22:34', 'bakradrone server log.txt', 'bakradrone local chat.txt', '09:22:34',
+    sharedCountCheck({ arrow: 5, spell: 0, rune: 6, grenade: 0 }), '13/Jun/2026'),
+  C('lone-exact-leech/jaded-20:58:58', 'jaded Server Log.txt', 'jaded Local Chat.txt', '20:58:58',
+    sharedCountCheck({ arrow: 5, spell: 0, rune: 8, grenade: 0 }), '10/Jun/2026'),
+  C('lone-exact-leech/moonsilver-05:23:20', 'moonsilver Server Log.txt', 'moonsilver Local Chat.txt', '05:23:20',
+    seqOverkillCheck({ arrow: 9, spell: 6, rune: 0, grenade: 0 }, [], 'Divine Barrage'), '26/Aug/2026')]),
   ...W('M-036a (exclude-class-bonus-from-leech-basis): radiant (14/Out/2026, paladino `Mazzeriin`) '
     + 'tem +3% contra Human, e todo mob da caca e Human. Sem tirar o +3% da base de leech, o '
     + 'esperado fica 3% acima do observado em todo golpe e o corte certo morre por cardinalidade '

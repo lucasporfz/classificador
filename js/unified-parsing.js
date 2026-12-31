@@ -994,13 +994,43 @@
     return null;
   }
 
-  function reconsolidateMultiStageWithLeech(turns, spellCasts, context) {
+  function wholeDelayedStage(proven, secondHits, closesWith) {
+    const at = proven.map(h => secondHits.indexOf(h));
+    const first = Math.min(...at);
+    const last = Math.max(...at);
+    const fitting = [];
+    for (let from = first; from >= 0; from--) {
+      for (let to = last; to < secondHits.length; to++) {
+        if (closesWith(proven, to - from + 1)) fitting.push(secondHits.slice(from, to + 1));
+      }
+    }
+    return fitting.length === 1 ? fitting[0] : proven;
+  }
+
+  function reanchorTurns(turns, displaced) {
+    let turn = displaced;
+    for (let i = turns.indexOf(displaced) + 1; turn.hits.length; i++) {
+      const next = turns[i];
+      const start = turn.hits[0].ordTs;
+      const joining = next ? next.hits.filter(h => h.ordTs - start < 2) : [];
+      if (!joining.length) return;
+      turn.ts = turn.hits[0].ts;
+      turn.clock = tsToClock(turn.ts);
+      turn.hits.push(...joining);
+      if (next.partialEdge) turn.partialEdge = true;
+      next.hits = next.hits.filter(h => !joining.includes(h));
+      if (next.hits.length) turn = next;
+    }
+  }
+
+  function reconsolidateMultiStageWithLeech(turns, spellCasts, context, leechClosesWith) {
     assignSecondStrikes(turns, spellCasts);
     const setup = context && context.leechSetup;
     if (!setup || (!(setup.lifeBase > 0) && !(setup.manaBase > 0))) return;
     const casts = (spellCasts || []).filter(c => c && c.profile && c.profile.multiStage).slice().sort((a, b) => a.ts - b.ts);
     if (!casts.length) return;
     const consumedCastTs = new Set();
+    const displacedAnchors = [];
     for (const t of turns) for (const h of t.hits) if (h.multiStageStage && h.multiStageCastTs != null) consumedCastTs.add(h.multiStageCastTs);
 
     for (const cast of casts) {
@@ -1049,6 +1079,10 @@
       }
       if (!best) best = delayedStageByDamage(block, primaryWindow, tiers, targetTurn.hits.filter(h => h.ts === echoTs && isMainHit(h) && !h.multiStageStage));
       if (!best) continue;
+      best.cluster = {
+        members: wholeDelayedStage(best.cluster.members, targetTurn.hits.filter(h => h.ts === echoTs && isMainHit(h) && !h.multiStageStage),
+          (hits, n) => leechClosesWith(hits, n, profile)),
+      };
       for (const h of best.cluster.members) {
         h.multiStageStage = delayed.id;
         h.multiStageCastTs = cast.ts;
@@ -1059,12 +1093,14 @@
         h.multiStageCastTs = cast.ts;
       }
       if (targetTurn !== originTurn) {
+        if (best.cluster.members.includes(targetTurn.hits[0])) displacedAnchors.push(targetTurn);
         targetTurn.hits = targetTurn.hits.filter(h => best.cluster.members.indexOf(h) === -1);
         originTurn.hits.push(...best.cluster.members);
         originTurn.hits.sort((a, b) => (a.ts - b.ts) || ((a.seq || 0) - (b.seq || 0)));
       }
       consumedCastTs.add(cast.ts);
     }
+    for (const turn of displacedAnchors) reanchorTurns(turns, turn);
     for (let i = turns.length - 1; i >= 0; i--) if (!turns[i].hits.length) turns.splice(i, 1);
   }
 

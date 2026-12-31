@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-b9525bddb457';
+  const VERSION = 'unified-23b72a0de6de';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
@@ -387,6 +387,9 @@
   const KNIGHT_PROTECTOR_INCANTATION = 'utamo tempo';
   const KNIGHT_BLOOD_RAGE_INCANTATION = 'utito tempo';
   const KNIGHT_PROTECTOR_MULTIPLIER = 0.85;
+  const SWIFT_FOOT_INCANTATION = 'utamo tempo san';
+  const SWIFT_FOOT_MULTIPLIER = 0.7;
+  const SWIFT_FOOT_LAST_SECOND = 9;
 
   const COMBAT_MASTERY_STEPS = Object.freeze([0.01, 0.02]);
   const COMBAT_MASTERY_MAX_STEPS = 9;
@@ -841,7 +844,7 @@
       else m *= damage.multiplier;
     }
     m *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
-    m *= knightStanceMultiplierAtTs(context, hit && hit.ts);
+    m *= knightStanceMultiplierAtTs(context, hit && hit.ts) * swiftFootMultiplierAtTs(context, hit && hit.ts);
     m *= bestiaryClassMultiplierForHit(hit, context);
     if (hit && hit.sinisterEmbrace) m *= SINISTER_EMBRACE_MULTIPLIER;
     return m;
@@ -904,6 +907,11 @@
     let lo = displayDamage - bonus;
     let hi = lo;
     if (hi < 1) return [];
+    const swiftFoot = swiftFootMultiplierAtTs(context, hit.ts);
+    if (swiftFoot < 1) {
+      [lo, hi] = inverseFinalBonusStep(lo, hi, swiftFoot, justiceStep);
+      if (lo > hi) return [];
+    }
     const justice = justiceMultiplierForHit(hit);
     if (justice > 1) {
       [lo, hi] = inverseFinalBonusStep(lo, hi, justice, justiceStep);
@@ -1498,6 +1506,11 @@
     return inWindow;
   }
 
+  function swiftFootMultiplierAtTs(context, ts) {
+    const windows = context && context.swiftFootWindows;
+    return windows && windows.some(w => ts >= w.start && ts <= w.end) ? SWIFT_FOOT_MULTIPLIER : 1;
+  }
+
   function knightStanceAtTs(context, ts) {
     const setup = context && context.stanceSetup;
     if (!setup || !setup.hasStanceCasts || !Number.isFinite(+ts)) return 'unknown';
@@ -1710,6 +1723,9 @@
     knightStanceMultiplierAtTs,
     knightStanceMultiplierForStance,
     isKnightStanceKnownAt,
+    swiftFootMultiplierAtTs,
+    SWIFT_FOOT_INCANTATION,
+    SWIFT_FOOT_LAST_SECOND,
     KNIGHT_PROTECTOR_INCANTATION,
     KNIGHT_BLOOD_RAGE_INCANTATION,
     KNIGHT_PROTECTOR_MULTIPLIER,

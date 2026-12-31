@@ -32,6 +32,7 @@
     SINISTER_EMBRACE_MULTIPLIER,
     knightStanceMultiplierAtTs,
     isKnightStanceKnownAt,
+    swiftFootMultiplierAtTs,
     normalizeName,
     getMobMods,
     percentile,
@@ -85,7 +86,7 @@
       }
     }
     if (!leechFollowsShownDamage(context)) divisor *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
-    divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts);
+    divisor *= knightStanceMultiplierAtTs(context, hit && hit.ts) * swiftFootMultiplierAtTs(context, hit && hit.ts);
     if (!leechFollowsShownDamage(context)) divisor *= bestiaryClassMultiplierForHit(hit, context) * justiceMultiplierForHit(hit);
     if (hit && hit.sinisterEmbrace) divisor *= SINISTER_EMBRACE_MULTIPLIER;
     if (combatMasteryFactor > 1) divisor *= combatMasteryFactor;
@@ -1880,6 +1881,26 @@
     return { pierce, testedBlocks: 0, knownHits: 0, okBlocks: 0, exactBlocks: 0, clusterBlocks: 0, failedBlocks: 0, noSignalBlocks: 0, widthSum: 0, avgWidth: Infinity, examples: [] };
   }
 
+  function inferWeaponHolyPierce(result, context, tiers) {
+    const none = source => ({ pierce: 0, source });
+    if (!result || result.vocation !== 'paladin') return none('vocation_not_paladin');
+    const blocks = [];
+    for (const turn of result.turns || []) for (const block of turn.components || []) if (isHolyRpPierceProbeBlock(block)) blocks.push(block);
+    if (blocks.length < 2) return none('insufficient_holy_cross_mob_blocks');
+    const mastery = context.bmPierce || 0;
+    context.__bmExactProbe = true;
+    let scores;
+    try {
+      scores = tiers.map(tier => {
+        const score = scoreBmPierceCandidate(blocks, context, mastery + tier);
+        return { tier, exactBlocks: score.exactBlocks, failedBlocks: score.failedBlocks };
+      });
+    } finally { context.__bmExactProbe = false; }
+    const best = scores.reduce((a, b) => (b.exactBlocks > a.exactBlocks ? b : a));
+    const wins = best.tier > 0 && scores.every(s => s === best || (best.exactBlocks >= s.exactBlocks + 2 && best.failedBlocks <= s.failedBlocks));
+    return { pierce: wins ? best.tier : 0, source: wins ? 'exact_holy_cross_mob_blocks' : 'no_unique_exact_tier', scores };
+  }
+
   function inferBmPierceFromCrossMobEvidence(baseResult, context, altResult) {
     const facts = baseResult && baseResult.facts || {};
     const server = facts.server || {};
@@ -1988,6 +2009,7 @@
     collectHolyBmProbeData,
     emptyBmPierceScore,
     inferBmPierceFromCrossMobEvidence,
+    inferWeaponHolyPierce,
     AA_ELEMENT_CANDIDATES,
     aaBlockCloses,
     inferAaElementForSession,

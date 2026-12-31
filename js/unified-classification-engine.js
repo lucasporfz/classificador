@@ -122,6 +122,9 @@
     knightStanceAtTs,
     knightStanceMultiplierAtTs,
     knightStanceMultiplierForStance,
+    swiftFootMultiplierAtTs,
+    SWIFT_FOOT_INCANTATION,
+    SWIFT_FOOT_LAST_SECOND,
     KNIGHT_PROTECTOR_INCANTATION,
     KNIGHT_BLOOD_RAGE_INCANTATION,
     KNIGHT_PROTECTOR_MULTIPLIER,
@@ -200,6 +203,7 @@
     collectHolyBmProbeData,
     emptyBmPierceScore,
     inferBmPierceFromCrossMobEvidence,
+    inferWeaponHolyPierce,
   } = root.UnifiedSetupInference;
 
   const {
@@ -494,7 +498,7 @@
       const charm = charmSignature(ev);
       const element = CHARM_ELEMENT_MAP[charm];
       if (!element || charm === 'overpower') continue;
-      if (!isKnightStanceKnownAt(context, ev.ts)) continue;
+      if (!isKnightStanceKnownAt(context, ev.ts) || swiftFootMultiplierAtTs(context, ev.ts) !== 1) continue;
       const inWindow = isWithinAnyWindow(ev.ts, windows);
       if (inWindow && !gravSanResolved) continue;
       const mob = normalizeName(ev.mob);
@@ -634,6 +638,12 @@
       rows: diagnostics,
     };
     return setup;
+  }
+
+  function swiftFootWindowsFromCasts(localFacts) {
+    return ((localFacts && localFacts.playerCasts) || [])
+      .filter(c => String((c && c.text) || '').trim().toLowerCase() === SWIFT_FOOT_INCANTATION)
+      .map(c => ({ start: +c.ts + 1, end: +c.ts + SWIFT_FOOT_LAST_SECOND }));
   }
 
   function inferKnightStanceSetup(localFacts) {
@@ -1285,7 +1295,7 @@
     for (const ev of events) {
       if (!ev || ev.kind !== 'charm' || !(ev.dmg > 0) || ev.isPrey || ev.bountyTalisman) continue;
       if (isWithinAnyWindow(ev.ts, windows)) continue;
-      if (!isKnightStanceKnownAt(context, ev.ts)) continue;
+      if (!isKnightStanceKnownAt(context, ev.ts) || swiftFootMultiplierAtTs(context, ev.ts) !== 1) continue;
       const sig = charmSignature(ev);
       const element = CHARM_ELEMENT_MAP[sig];
       if (!element) continue;
@@ -1387,7 +1397,7 @@
   function omegaCharmWitness(ev, windows, context) {
     if (!ev || ev.kind !== 'charm' || !(ev.dmg > 0) || ev.isPrey || ev.bountyTalisman) return null;
     if (isWithinAnyWindow(ev.ts, windows)) return null;
-    if (!isKnightStanceKnownAt(context, ev.ts)) return null;
+    if (!isKnightStanceKnownAt(context, ev.ts) || swiftFootMultiplierAtTs(context, ev.ts) !== 1) return null;
     const sig = charmSignature(ev);
     if (RATIO_WITNESS_CHARMS.has(sig)) return ev.killedTarget ? null : { sig, element: null, ratio: true };
     const element = CHARM_ELEMENT_MAP[sig];
@@ -1553,6 +1563,28 @@
       restoreConsumed();
       return resolveTurn(turn, facts, context);
     });
+  }
+
+  function resolveWithLoneLeech(turns, resolved, facts, context) {
+    const out = resolved.map(result => {
+      if (result.status === 'resolved') return result;
+      const turn = turns.find(t => t.id === result.id);
+      if (!turn || turn.partialEdge) return result;
+      const consumed = CONSUMED_ACTION_KEYS.map(key => [key, context[key]]);
+      const restoreConsumed = () => { for (const [key, set] of consumed) context[key] = set && new Set(set); };
+      const attempt = lone => {
+        restoreConsumed();
+        context.loneLeechConfirms = lone;
+        SessionContext.invalidateReversalCache(context);
+        return resolveTurn(turn, facts, context);
+      };
+      const retry = attempt(true);
+      if (retry.status !== 'resolved') { attempt(false); return result; }
+      context.loneLeechConfirms = false;
+      SessionContext.invalidateReversalCache(context);
+      return retry;
+    });
+    return out.every((r, i) => r === resolved[i]) ? resolved : out;
   }
 
   function inferWeaponDeathPierce(serverFacts, context) {
@@ -2091,7 +2123,7 @@
     for (const ev of (serverFacts && serverFacts.events) || []) {
       if (!ev || ev.kind !== 'hit' || !!ev.isPrey !== prey || ev.realCrit || ev.overkill || ev.perfectShot || ev.bountyTalisman || ev.onslaught) continue;
       if (!(ev.dmg >= FINAL_RESIDUE_MIN_DAMAGE) || isWithinAnyWindow(ev.ts, windows)) continue;
-      if (knightStanceMultiplierAtTs(context, ev.ts) !== 1) continue;
+      if (knightStanceMultiplierAtTs(context, ev.ts) !== 1 || swiftFootMultiplierAtTs(context, ev.ts) !== 1) continue;
       const mods = getMobMods(ev.mob, context);
       if (!mods || !mods.bestiaryClass) continue;
       const cls = normalizeName(mods.bestiaryClass);
@@ -2117,7 +2149,7 @@
     const charmEvents = events
       .filter(ev => ev && ev.kind === 'charm' && ev.dmg > 0 && !ev.isPrey && !ev.bountyTalisman)
       .filter(ev => !isWithinAnyWindow(ev.ts, windows))
-      .filter(ev => isKnightStanceKnownAt(context, ev.ts))
+      .filter(ev => isKnightStanceKnownAt(context, ev.ts) && swiftFootMultiplierAtTs(context, ev.ts) === 1)
       .filter(ev => charmSignature(ev) !== 'overpower')
       .map(ev => ({ ev, element: CHARM_ELEMENT_MAP[charmSignature(ev)], ew: /expose weakness/i.test(ev.rawLine || '') }))
       .filter(x => !!x.element);
@@ -2241,6 +2273,8 @@
     };
   }
 
+  const CRIT_WITNESS_MIN_BLOCKS = 3;
+
   function inferCritByComponent(labeledHits, options, context) {
     const MIN = (options && options.minSamples) || CRIT_BUCKET_MIN_SAMPLES;
     const gravSetup = context && context.gravSanSetup;
@@ -2294,6 +2328,63 @@
     }
     const fallback = median(allMults) || 1;
     return { byComponent, fallback, evidence, source: allMults.length ? 'bucket_mean_ratio' : 'no_bucket_samples' };
+  }
+
+  function lowBlowAutoAttackWitnesses(turns) {
+    const blocks = [];
+    for (const turn of turns) {
+      const hits = turn.hits.filter(h => isMainHit(h) && !h.zeroDamageDodge);
+      const charmed = h => h.lowBlow && h.realCrit;
+      const first = hits.findIndex(charmed);
+      if (first < 0) continue;
+      const mob = hits[first].mob;
+      const nextAttack = hits.findIndex((h, i) => i > first && h.mob === mob && !charmed(h));
+      if (nextAttack < 0 || hits.slice(0, first).some(h => h.mob === mob)) continue;
+      const last = hits.slice(0, nextAttack).findLastIndex(charmed);
+      const block = hits.slice(0, last + 1);
+      const shown = block.filter(h => !h.overkill);
+      if (!shown.some(charmed) || !shown.some(h => !h.realCrit) || shown.some(h => h.realCrit && !h.lowBlow)) continue;
+      blocks.push(block);
+    }
+    return blocks;
+  }
+
+  function measureAutoAttackCrit(turns, context) {
+    const setup = context.critSetup;
+    const estimate = setup && setup.byComponent && setup.byComponent.physical;
+    if (context.vocation !== 'paladin' || context.aaElement !== 'physical' || !(estimate > 1)) return null;
+    const blocks = lowBlowAutoAttackWitnesses(turns);
+    if (blocks.length < CRIT_WITNESS_MIN_BLOCKS) return null;
+    const closing = k => {
+      const scoped = Object.create(context);
+      scoped.critSetup = Object.assign({}, setup, { byComponent: Object.assign({}, setup.byComponent, { physical: k }) });
+      SessionContext.invalidateReversalCache(context);
+      return blocks.filter(hits => {
+        const check = validatePhysicalBlock({ comp: 'arrow', hits }, scoped);
+        return check.ok && check.known >= 2 && !check.physicalToleranceUsed;
+      }).length;
+    };
+    const current = closing(estimate);
+    let best = [];
+    let bestCount = 0;
+    for (let step = 260; step <= 520; step++) {
+      const k = step / 200;
+      const count = closing(k);
+      if (count > bestCount) { best = [k]; bestCount = count; } else if (count === bestCount) best.push(k);
+    }
+    SessionContext.invalidateReversalCache(context);
+    if (bestCount - current < CRIT_WITNESS_MIN_BLOCKS) return null;
+    const known = Object.keys(setup.byComponent).filter(key => key !== 'physical').map(key => setup.byComponent[key]);
+    const shared = best.filter(k => known.includes(k));
+    return (shared.length ? shared : best).reduce((a, b) => (Math.abs(b - estimate) < Math.abs(a - estimate) ? b : a));
+  }
+
+  function applyMeasuredAutoAttackCrit(turns, context) {
+    const measured = measureAutoAttackCrit(turns, context);
+    if (measured == null) return;
+    const byComponent = Object.assign({}, context.critSetup.byComponent, { physical: measured });
+    SessionContext.replaceSetup(context, { critSetup: Object.assign({}, context.critSetup, { byComponent }) });
+    SessionContext.invalidateReversalCache(context);
   }
 
   function inferCoarseGlobalCrit(hits) {
@@ -2381,6 +2472,7 @@
       || unknownBountyTalismanSetup('first_pass_without_bounty_setup');
     context.transcendenceWindows = (serverFacts.transcendenceTriggers || []).map(t => [t.ts, t.ts + TRANSCENDENCE_WINDOW_SECONDS]);
     context.stanceSetup = inferKnightStanceSetup(localFacts);
+    context.swiftFootWindows = swiftFootWindowsFromCasts(localFacts);
     context.gravSanSetup = inferGravSanSetup(serverFacts, localFacts, options || {});
     context.combatMasteryLadder = inferCombatMasteryLadder(serverFacts, context);
     context.bestiaryClassBonus = inferBestiaryClassDamageBonus(serverFacts, context);
@@ -2636,6 +2728,7 @@
     context.weaponDeathPierce = weaponDeathPierceDetection.pierce;
     const weaponElementPierceDetection = inferWeaponElementPierce(server, local, context);
     context.weaponElementPierce = weaponElementPierceDetection.pierce;
+    if (options && options.weaponHolyPierce) context.weaponElementPierce.holy = options.weaponHolyPierce;
     SessionContext.invalidateReversalCache(context);
     if (options && options.stopAfterSetup) {
       const stopped = { version: VERSION, stoppedAfterSetup: true, bmPierce: context.bmPierce || 0, bmPierceDetection: bmDetection, weaponDeathPierceDetection, weaponElementPierceDetection };
@@ -2685,6 +2778,10 @@
       const inferred = inferTerraBurstBonusLevelFromResolved(resolved);
       context.terraBurstBonusLevel = inferred.level;
       terraBurstBonusLevelEvidence = inferred.evidence;
+    };
+    const stageLeechClosesWith = (hits, n, profile) => {
+      const fits = hits.map(h => hitLeechFit(h, context.leechSetup, n, { comp: 'spell', action: { type: 'spell', profile }, hits }, context)).filter(f => f.usable);
+      return fits.length > 0 && fits.every(f => f.ok);
     };
     const refineCritByComponent = pass1 => {
       const est = inferCritByComponent(labeledHitsFromTurns(pass1), null, context);
@@ -2761,13 +2858,14 @@
       }
       aaElementDetection = inferAaElementForSession(turns, local, context);
       context.aaElement = aaElementDetection.element;
+      applyMeasuredAutoAttackCrit(turns, context);
       weaponPhysicalPierceDetection = inferWeaponPhysicalPierce(turns, facts, context);
       context.weaponPhysicalPierce = weaponPhysicalPierceDetection.pierce;
       context.gravSanSetup = voteGravSanTierByWindowResolution(turns, facts, context);
       SessionContext.invalidateReversalCache(context);
       lockBeamMasteryStage(resolvedWithoutLeech);
       lockTerraBurstBonusLevel(resolvedWithoutLeech);
-      reconsolidateMultiStageWithLeech(turns, local.spellCasts, context);
+      reconsolidateMultiStageWithLeech(turns, local.spellCasts, context, stageLeechClosesWith);
       SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
       resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
       if (context.critSetup && context.critSetup.source === 'bucket_scan_prelim') {
@@ -2792,13 +2890,14 @@
       }
       aaElementDetection = inferAaElementForSession(turns, local, context);
       context.aaElement = aaElementDetection.element;
+      applyMeasuredAutoAttackCrit(turns, context);
       weaponPhysicalPierceDetection = inferWeaponPhysicalPierce(turns, facts, context);
       context.weaponPhysicalPierce = weaponPhysicalPierceDetection.pierce;
       context.gravSanSetup = voteGravSanTierByWindowResolution(turns, facts, context);
       SessionContext.invalidateReversalCache(context);
       lockBeamMasteryStage(pass1);
       lockTerraBurstBonusLevel(pass1);
-      reconsolidateMultiStageWithLeech(turns, local.spellCasts, context);
+      reconsolidateMultiStageWithLeech(turns, local.spellCasts, context, stageLeechClosesWith);
       SessionContext.beginResolutionPass(context, buildGrenadeCastAssignments(turns, facts, context));
       resolvedTurns = resolveWithExecutionerTier(turns.map(t => resolveTurn(t, facts, context)));
       if (context.critSetup && context.critSetup.source === 'bucket_scan_prelim') {
@@ -2880,7 +2979,7 @@
     };
     const result = resultFor(resolvedTurns);
     const withTwoCastsSplit = () => {
-      const split = splitTurnsWithTwoCasts(turns, resolvedTurns, facts, context);
+      const split = resolveWithLoneLeech(turns, splitTurnsWithTwoCasts(turns, resolvedTurns, facts, context), facts, context);
       return split === resolvedTurns ? result : Object.assign(resultFor(split), { bmPierceDetection: result.bmPierceDetection });
     };
     Object.defineProperty(result, '_withTwoCastsSplit', { value: withTwoCastsSplit, enumerable: false });
@@ -2932,7 +3031,19 @@
     }
   }
 
+  const WEAPON_HOLY_PIERCE_TIERS = Object.freeze([0, 0.02, 0.03, 0.04, 0.05, 0.07, 0.08, 0.1]);
+
   function classifySession(serverLogText, localChatText, options) {
+    const result = classifySessionWithoutHolyPierce(serverLogText, localChatText, options);
+    if (!result || !result._context || result.stoppedAfterSetup) return result;
+    const detection = inferWeaponHolyPierce(result, result._context, WEAPON_HOLY_PIERCE_TIERS);
+    if (!(detection.pierce > 0)) return result;
+    const server = parseServerFacts(serverLogText);
+    const local = parseLocalChat(localChatText, Object.assign({}, options || {}, { serverFacts: server }));
+    return classifyUnifiedParsed(server, local, Object.assign({}, options || {}, { bmPierce: result.bmPierce || 0, weaponHolyPierce: detection.pierce }), result.bmPierceDetection);
+  }
+
+  function classifySessionWithoutHolyPierce(serverLogText, localChatText, options) {
     const server = parseServerFacts(serverLogText);
     const local = parseLocalChat(localChatText, Object.assign({}, options || {}, { serverFacts: server }));
     if (server.hits.length < 4) {
@@ -2951,6 +3062,7 @@
         useFloat16Mitigation: options && options.useFloat16Mitigation !== undefined ? options.useFloat16Mitigation : true,
         gravSanSetup: inferGravSanSetup(server, local, options || {}),
         stanceSetup: inferKnightStanceSetup(local),
+        swiftFootWindows: swiftFootWindowsFromCasts(local),
       };
       charmProbeContext.combatMasteryLadder = inferCombatMasteryLadder(server, charmProbeContext);
       const charmBm = inferBmPierceFromCharmDamage(server, charmProbeContext);
@@ -3021,6 +3133,7 @@
     inferCombatMasteryLadder,
     inferOmegaPerk,
     WEAPON_PHYSICAL_PIERCE_TIERS,
+    WEAPON_HOLY_PIERCE_TIERS,
     WEAPON_DEATH_PIERCE_TIERS,
     WEAPON_ELEMENT_PIERCE_TIERS,
     buildBountyCharmRows,
@@ -3029,6 +3142,7 @@
     exactCharmDamageCandidates,
     inferCritByComponent,
     inferBmPierceFromCrossMobEvidence,
+    inferWeaponHolyPierce,
     inferBeamMasteryStageFromResolved,
     buildTurns,
     reconsolidateMultiStageWithLeech,

@@ -1766,7 +1766,7 @@
     };
     const failed = usable.filter(x => !x.fit.ok && !x.fit.cappedLow);
     const cappedLow = usable.filter(x => !x.fit.ok && x.fit.cappedLow);
-    const consensus = leechConsensusVerdictFromFits(fits, n);
+    const consensus = leechConsensusVerdictFromFits(fits, n, context);
     const usedSpellLeechBonuses = sortedUnique(fits.flatMap(x => {
       const checks = x && x.fit && x.fit.official && x.fit.official.checks || [];
       return checks.flatMap(ch => (ch.matches || []).map(m => +m.spellBonus || 0).filter(v => v > 0));
@@ -2044,7 +2044,7 @@
     };
     const failed = usable.filter(x => !x.fit.ok && !x.fit.cappedLow);
     const cappedLow = usable.filter(x => !x.fit.ok && x.fit.cappedLow);
-    const consensus = leechConsensusVerdictFromFits(fits, k);
+    const consensus = leechConsensusVerdictFromFits(fits, k, context);
     return {
       ok: consensus.ok,
       usable: true,
@@ -3131,7 +3131,7 @@
       leech.fits.some(x => x.fit.usable && x.fit.ok && !killingHitFromAnotherAttack(x.hit, block)));
   }
 
-  function leechConsensusVerdictFromFits(fits, k) {
+  function leechConsensusVerdictFromFits(fits, k, context) {
     const usable = (fits || []).filter(x => x.fit && x.fit.usable);
     const okFits = usable.filter(x => x.fit.ok);
     const cappedLowFits = usable.filter(x => !x.fit.ok && x.fit.cappedLow);
@@ -3145,7 +3145,8 @@
       const minOk = Math.max(2, Math.ceil(k * 0.15));
       const noHardContradiction = contradictory.length <= toleratedFailed;
       const confirmed = okFits.length >= minOk && noHardContradiction;
-      const neutralCappedLow = okFits.length === 0 && cappedLowFits.length > 0 && contradictory.length === 0;
+      const fewEnough = context && context.loneLeechConfirms ? okFits.length < minOk : okFits.length === 0;
+      const neutralCappedLow = fewEnough && cappedLowFits.length > 0 && contradictory.length === 0;
       const ok = confirmed || neutralCappedLow;
       return {
         ok,
@@ -3207,7 +3208,7 @@
       } else if (!fit.cappedLow) out.bad++;
       out.fits.push({ hit: h, fit });
     }
-    const verdict = leechConsensusVerdictFromFits(out.fits, n);
+    const verdict = leechConsensusVerdictFromFits(out.fits, n, context);
     out.accepted = !!(verdict.usable && verdict.ok);
     out.consensus = verdict;
     return out;
