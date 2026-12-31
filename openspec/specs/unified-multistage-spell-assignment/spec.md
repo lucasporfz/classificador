@@ -478,3 +478,59 @@ Para spell com confirmação por cluster de leech, quando essa prova não encont
 - **WHEN** `monk 2` S0 `07:19:35` e `07:19:56` são classificados
 - **THEN** as contagens continuam AA 1 + 10 golpes e AA 1 + 11 golpes
 
+### Requirement: A segunda explosão do Death Echo SHALL poder começar no segundo da fala
+
+Quando a primeira explosão tem golpes no segundo anterior à fala, o motor SHALL aceitar o começo da segunda no segundo da fala, desde que ela tenha pelo menos dois golpes inteiros e todos valham a metade do dano de um golpe do mesmo mob e estado da primeira.
+
+#### Scenario: a explosão atravessa a virada do segundo
+
+- **WHEN** o motor classifica `4faa5e8c` 09:40:07 e `c0676ff2` 17:44:06
+- **THEN** os turnos SHALL ser AA 1 + Death Echo 16 e Death Echo 10
+
+### Requirement: O auto ataque que abre a janela MUST NOT recusar eco provado
+
+Quando o único par de um golpe do eco na primeira explosão é o golpe que abre a janela, e esse golpe não provou eco algum, o golpe SHALL ficar na segunda explosão se tem o mesmo estado de crítico e o mesmo original de um golpe já provado dela.
+
+#### Scenario: auto ataque sem marca no mesmo mob do eco
+
+- **WHEN** o motor classifica `zunino turnos errados` S1 07:51:21, com auto ataque `walking dread 110`, eco `556`, `464` e `430` e original 435 nos três
+- **THEN** o turno SHALL ser AA 1 + Death Echo 6, e 07:51:23 SHALL ser AA 1 + Great Death Beam 4
+
+### Requirement: A prova do eco SHALL considerar omega, golpe cortado e marca retirada
+
+O nível comum da primeira explosão SHALL aceitar a leitura com omega. Golpe que o leech prova cortado MUST NOT votar na comparação das explosões. Quando a prova falha e D-011c retira uma marca de morte, o motor SHALL tentar a mesma fala mais uma vez, e só uma.
+
+#### Scenario: golpes com +6% nas duas explosões
+
+- **WHEN** o motor classifica `abzythomas` S4 20:26:48
+- **THEN** o turno SHALL ser AA 1 + Death Echo 13
+
+#### Scenario: marca de morte retirada
+
+- **WHEN** o motor classifica `db1ae26a` 07:31:02 e 07:40:55
+- **THEN** os turnos SHALL ser Death Echo 4 e Death Echo 9
+
+### Requirement: O primeiro golpe sem etiqueta SHALL ser comparado com a primeira explosão
+
+Ao decidir se o primeiro golpe do turno é auto ataque, o motor SHALL compará-lo com o mesmo mob da primeira explosão no mesmo segundo, como se fosse dela.
+
+#### Scenario: auto ataque no mesmo mob da explosão
+
+- **WHEN** o motor classifica `8c982fe4` 07:12:57, com `crypt construct 117` e `crypt construct 872`
+- **THEN** o turno SHALL ser AA 1 + Death Echo 5
+
+### Requirement: O leech dos golpes provados SHALL definir o tamanho da segunda explosão do Spiritual Outburst
+
+Depois de provar a segunda explosão por leech ou por dano, o motor SHALL testar os trechos contíguos do mesmo segundo que contêm todos os golpes provados. Quando um único trecho tem o tamanho que o leech dos provados aceita como número de alvos, todos os seus golpes SHALL ficar na explosão, inclusive os que matam, os sem leech e os de criatura que a primeira explosão não acertou. Com nenhum ou mais de um trecho, a explosão MUST ficar só com os golpes provados. A regra MUST NOT valer para spell de confirmação elemental.
+
+#### Scenario: parte da explosão ficava no turno seguinte
+
+- **WHEN** o motor classifica `a017eefa` 23:42:13 e 23:42:15
+- **THEN** 23:42:13 SHALL ser AA 1 + Spiritual Outburst 16
+- **AND** 23:42:15 SHALL ser AA 1 + Greater Flurry of Blows 6
+
+#### Scenario: auto ataque engolido volta ao turno seguinte
+
+- **WHEN** o motor classifica `5b699d54` 23:02:46 e 23:02:48
+- **THEN** os turnos SHALL ser AA 1 + Spiritual Outburst 16 e AA 1 + Thousand Fist Blows 9
+

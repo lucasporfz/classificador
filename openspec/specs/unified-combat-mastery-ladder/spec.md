@@ -195,8 +195,11 @@ nunca lido como prova de omega.
 O motor SHALL registrar a escada detectada no diagnóstico da sessão, mas NÃO SHALL inferir,
 reconstruir nem compensar o degrau de Combat Mastery no dano de nenhum hit — nem de arma, nem de
 charm. A testemunha de charm informa quais degraus a criatura exibiu, não qual degrau estava
-ativo num hit específico, e escolher entre os oito originais candidatos separados por `1%`
-apagaria o gate de exatidão same-mob de `S-004a`, que decide fronteira de componente.
+ativo num hit específico.
+
+O gate de exatidão same-mob (`S-004a`) SHALL tolerar o degrau só em sessão de knight, em bloco
+elemental e quando a comparação exata falha: o grupo SHALL ser aceito se o dano de cada hit é o
+menor do grupo com 0 a 9 degraus. O passo SHALL ser o da escada detectada e, sem escada, 2%.
 
 Consequência declarada: o dano base agregado (`A-006`) de uma sessão com o perk carrega `+0` a
 `+6%` sem correção (média medida `≈ +3%` em `picture`). Mesma disciplina de `M-037` (decay de
@@ -207,7 +210,11 @@ Chained Penance) e do `+25%` de Blood Rage em `M-041`.
 - **THEN** nenhum multiplicador de Combat Mastery entra na reversão do original
 - **AND** nenhum divisor de Combat Mastery entra na base de leech
 
-#### Scenario: Fronteira de componente não muda por causa da escada
-- **WHEN** dois hits do mesmo mob e mesmo estado numa sessão com escada divergem por um degrau
+#### Scenario: Golpes iguais de runa a um degrau
+- **WHEN** o motor classifica `618dea0b` 03:04:14 (`werelion 156, 156, 159`) e 03:04:16 (`142, 142, 144`), sem charm que prove a escada
+- **THEN** os dois turnos SHALL ser Thunderstorm 5
+
+#### Scenario: Outra vocação não ganha tolerância
+- **WHEN** dois hits do mesmo mob e mesmo estado divergem em 2% numa sessão que não é de knight
 - **THEN** o gate de exatidão same-mob (`S-004a`) age exatamente como antes desta capacidade
 

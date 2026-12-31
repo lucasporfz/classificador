@@ -10,7 +10,6 @@ ele entra como multiplicador pos-mitigacao e sai do divisor da base de leech; Bl
 sobe a skill, logo o dano maior e o dano real e nada e revertido. Regra normativa: M-041
 em docs/CLASSIFICATION_RULES.md.
 ## Requirements
-
 ### Requirement: A postura do knight e um estado de sessao inferido dos casts do dono
 
 O motor SHALL manter, por sessao, uma linha do tempo de postura do knight com tres estados —
@@ -153,3 +152,14 @@ primeiro cast de postura da sessao continua fora da testemunha.
 - **WHEN** a sessao nao tem linha do tempo de postura
 - **THEN** as chaves de testemunha e os valores previstos das tres leituras sao identicos aos
   anteriores a esta capacidade
+
+### Requirement: `utamo tempo san` SHALL reduzir o dano do paladin por janela própria
+
+Do segundo seguinte à fala do dono até o nono segundo depois dela, o dano SHALL ser `ROUND(dano × 0,70)`, depois dos outros bônus finais, e a base do leech SHALL ser o dano sem a redução. A fala MUST NOT criar linha do tempo de postura de knight. Charm e hit com prey na janela MUST NOT servir de testemunha para BM, bônus de classe ou omega.
+
+#### Scenario: golpes durante o Swift Foot
+
+- **WHEN** o motor classifica `50004aa3` de 07:34:24 a 07:34:33
+- **THEN** 07:34:24, 07:34:26, 07:34:28 e 07:34:30 SHALL ficar classificados com o dano desfeito por 0,70
+- **AND** o golpe de 07:34:33 SHALL usar o dano mostrado
+
