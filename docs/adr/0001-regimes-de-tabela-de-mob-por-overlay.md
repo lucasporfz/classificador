@@ -8,4 +8,6 @@ Copiar a tabela inteira (~800 mobs) a cada patch foi descartado: o cache de reve
 
 - A fonte da tabela base é `mathiasbynens/tibia-json` (`data/bestiary.json`); a de um overlay é a nota do patch, que é fonte primária mesmo quando o snapshot do tibiatools diverge.
 - O invariante de D-016 confere só que sessão datada ≥ 16/Jun não cai na tabela **pré**-corte, nunca o rótulo literal `post-2026-06-16`: travar o rótulo faria todo patch futuro virar violação.
+- O patch de 27/Out/2026 (Rotten Blood, notícia 9039 do tibia.com) fica no mesmo arquivo do de 25/Ago/2026. Cada regime leva também os mobs dos patches anteriores, porque o motor usa só o mais novo que vale na data. Arquivo novo por patch foi descartado: cerca de 60 ferramentas e testes têm lista própria de arquivos, e uma esquecida usaria a tabela velha em silêncio.
+- Em 01/Jan/2027, 28 mobs foram corrigidos pelo tibia-json em todas as datas (decisão do usuário), e seis mobs da atualização de inverno de 2026 entraram na tabela. Greed Elemental e Greater Greed vieram da fonte com armadura e mitigação 0: provável dado não preenchido, sem log real que confira. O `bloodjaw` segue com os valores do ADR 0002.
 - O arquivo do overlay carrega depois de `mob-element-mods-post-2026-06-16.js`.
