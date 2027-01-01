@@ -18,6 +18,7 @@
     bountyTalismanLevelsWithinBonus,
     bountyDamageFact,
     BOUNTY_ELITE_MULTIPLIER,
+    bountyEliteWithoutTalisman,
     applyBountyLifeLeech,
     leechValueToleranceForN,
     distinctMainMobCount,
@@ -74,7 +75,7 @@
     let dmg = +(hit && hit.dmg) || 0;
     if (!(dmg > 0)) return 0;
     let divisor = 1;
-    let elite = false;
+    let elite = bountyEliteWithoutTalisman(hit, context) && !leechFollowsShownDamage(context);
     if (hit && hit.isPrey && !leechFollowsShownDamage(context)) divisor *= 1.25;
     if (hit && hit.bountyTalisman && !leechFollowsShownDamage(context)) {
       const damage = context && context.bountyTalismanSetup && context.bountyTalismanSetup.damage;

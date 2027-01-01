@@ -6,6 +6,7 @@
     'leechSetup',
     'gravSanSetup',
     'bountyTalismanSetup',
+    'bountyEliteWindow',
     'stanceSetup',
     'sorcererStanceSetup',
     'beamMasteryStage',

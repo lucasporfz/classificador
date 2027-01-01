@@ -26,6 +26,9 @@
     VAMPIRIC_BONUSES,
     VOIDS_BONUSES,
     bountyTalismanBonusForLevel,
+    BOUNTY_ELITE_MULTIPLIER,
+    bountyDamageFact,
+    hitPerkSessionActive,
     bountyTalismanLevelsWithinBonus,
     bountyCharmStep,
     bountyCharmRowVerdict,
@@ -2068,6 +2071,192 @@
   const OMEGA_PAIR_MIN_DAMAGE = 200;
   const OMEGA_PAIR_MIN_MOBS = 2;
 
+  const ELITE_PAIR_TOLERANCE = 0.008;
+  const ELITE_PAIR_MIN_DAMAGE = 150;
+
+  function singleElementSeconds(server, local, context) {
+    const bySecond = new Map();
+    const add = (ts, element) => { if (!bySecond.has(ts)) bySecond.set(ts, new Set()); bySecond.get(ts).add(element); };
+    if (context.vocation === 'sorcerer' || context.vocation === 'druid') {
+      const stanceCasts = (context.sorcererStanceSetup && context.sorcererStanceSetup.casts) || [];
+      for (const c of local.spellCasts) {
+        if (c.type !== 'attack') continue;
+        const stance = stanceCasts.find(x => x.ts === c.ts && x.text === c.text);
+        add(c.ts, (stance && stance.effectiveElement) || (c.profile && c.profile.element));
+      }
+    }
+    if (context.vocation === 'paladin') {
+      for (const c of local.spellCasts) if (c.type === 'attack' && c.profile && c.profile.element === 'holy' && c.profile.topology === 'area') add(c.ts, 'holy');
+    }
+    for (const r of server.runeUses) add(r.ts, r.profile && r.profile.element);
+    return new Map([...bySecond].filter(([, els]) => els.size === 1 && ELEMENT_KEYS[[...els][0]] && ![...els].includes('physical')).map(([ts, els]) => [ts, [...els][0]]));
+  }
+
+  function inferBountyEliteWindow(server, local, context) {
+    const elements = singleElementSeconds(server, local, context);
+    const byTs = new Map();
+    for (const h of server.hits.filter(isMainHit)) {
+      if (!elements.has(h.ts) || h.overkill || h.isPrey || h.onslaught || h.perfectShot || !(h.dmg >= ELITE_PAIR_MIN_DAMAGE)) continue;
+      if (!byTs.has(h.ts)) byTs.set(h.ts, []);
+      byTs.get(h.ts).push(h);
+    }
+    const original = h => {
+      const r = elementalOriginalCandidates(h, elements.get(h.ts), context);
+      return r && r.known && r.originals.length ? r.originals[r.originals.length >> 1] : null;
+    };
+    const byMob = new Map();
+    for (const [ts, hits] of byTs) {
+      const ordered = hits.sort((a, b) => a.seq - b.seq);
+      for (let i = 0; i + 1 < ordered.length; i++) {
+        const a = ordered[i], b = ordered[i + 1];
+        if (a.bountyTalisman || b.bountyTalisman || normalizeName(a.mob) === normalizeName(b.mob) || !!a.realCrit !== !!b.realCrit) continue;
+        const oa = original(a), ob = original(b);
+        if (!oa || !ob) continue;
+        for (const [h, ratio] of [[a, oa / ob], [b, ob / oa]]) {
+          const mob = normalizeName(h.mob);
+          if (!byMob.has(mob)) byMob.set(mob, { pairs: 0, reduced: 0, seconds: new Set(), normal: new Set() });
+          const row = byMob.get(mob);
+          row.pairs++;
+          if (Math.abs(ratio - BOUNTY_ELITE_MULTIPLIER) <= ELITE_PAIR_TOLERANCE) { row.reduced++; row.seconds.add(ts); }
+          else if (Math.abs(ratio - 1) <= ELITE_PAIR_TOLERANCE) row.normal.add(ts);
+        }
+      }
+    }
+    const proven = [...byMob].filter(([, r]) => r.reduced * 2 > r.pairs && r.seconds.size >= OMEGA_WITNESS_MIN_PROCS);
+    if (proven.length !== 1) return null;
+    const [mob, row] = proven[0];
+    const active = [...row.seconds, ...server.hits.filter(h => h.bountyTalisman && normalizeName(h.mob) === mob).map(h => h.ts)];
+    const first = Math.min(...active), last = Math.max(...active);
+    const normal = [...row.normal];
+    return {
+      mob,
+      from: normal.some(ts => ts < first) ? first : Math.min(first, server.hits[0].ts),
+      to: normal.some(ts => ts > last) ? last : Math.max(last, server.hits[server.hits.length - 1].ts),
+      pairs: row.pairs, reduced: row.reduced, seconds: row.seconds.size,
+    };
+  }
+
+  function applyEliteBountyDamage(server, local, context) {
+    if (context.bountyTalismanSetup.damage.confidence !== 'unknown') return;
+    const marked = server.hits.filter(h => h.bountyTalisman);
+    if (!marked.length) return;
+    const damage = inferEliteDamageFromPairs(server, local, context);
+    if (!damage) return;
+    context.bountyTalismanSetup = Object.assign({}, context.bountyTalismanSetup, { damage });
+    const mobs = new Set(marked.map(h => normalizeName(h.mob)));
+    if (!context.bountyEliteWindow && mobs.size === 1) {
+      context.bountyEliteWindow = { mob: [...mobs][0], from: marked[0].ts, to: marked[marked.length - 1].ts };
+    }
+  }
+
+  function inferEliteDamageFromPairs(server, local, context) {
+    const elements = singleElementSeconds(server, local, context);
+    const byTs = new Map();
+    for (const h of server.hits.filter(isMainHit)) {
+      if (!elements.has(h.ts) || h.overkill || h.isPrey || h.realCrit || h.onslaught || h.perfectShot || !(h.dmg >= ELITE_PAIR_MIN_DAMAGE)) continue;
+      if (!byTs.has(h.ts)) byTs.set(h.ts, []);
+      byTs.get(h.ts).push(h);
+    }
+    const pairs = new Map();
+    for (const [ts, hits] of byTs) {
+      const ordered = hits.sort((a, b) => a.seq - b.seq);
+      for (let i = 0; i + 1 < ordered.length; i++) {
+        const [marked, control] = ordered[i].bountyTalisman ? [ordered[i], ordered[i + 1]] : [ordered[i + 1], ordered[i]];
+        if (!marked.bountyTalisman || control.bountyTalisman || normalizeName(marked.mob) === normalizeName(control.mob)) continue;
+        const element = elements.get(ts);
+        const key = [element, elementalStateKey(marked), marked.dmg, elementalStateKey(control), control.dmg, gravSanMultiplierAtTs(context, ts, marked), marked.justiceBonus].join('|');
+        if (!pairs.has(key)) pairs.set(key, { element, marked, control, count: 0, seconds: new Set() });
+        const pair = pairs.get(key);
+        pair.count++; pair.seconds.add(ts);
+      }
+    }
+    const originals = (hit, element) => {
+      const states = hitPerkSessionActive(context) ? [[], [hit]] : [[]];
+      const out = new Set();
+      for (const marked of states) {
+        const r = SessionContext.withHitScopeField(context, '_omegaAssignment', { scope: new Set([hit]), marked: new Set(marked) }, () => elementalOriginalCandidates(hit, element, context));
+        if (r && r.known) for (const o of r.originals) out.add(o);
+      }
+      return out;
+    };
+    const rows = [...pairs.values()].map(p => Object.assign(p, { base: originals(p.control, p.element) })).filter(p => p.base.size);
+    const total = rows.reduce((n, p) => n + p.count, 0);
+    const previous = context.bountyTalismanSetup;
+    const ranked = [];
+    const maxBonus = Math.max(0, ...rows.map(p => p.marked.dmg / p.control.dmg)) / BOUNTY_ELITE_MULTIPLIER - 1;
+    try {
+      for (const elite of [true, false]) {
+        for (const level of bountyTalismanLevelsWithinBonus(maxBonus)) {
+          context.bountyTalismanSetup = Object.assign({}, previous, { damage: Object.assign(bountyDamageFact(level, elite), { confidence: 'weak', source: 'pair_candidate' }) });
+          SessionContext.invalidateReversalCache(context);
+          const fits = rows.filter(p => [...originals(p.marked, p.element)].some(o => p.base.has(o)));
+          ranked.push({ elite, level, fits: fits.reduce((n, p) => n + p.count, 0), seconds: new Set(fits.flatMap(p => [...p.seconds])).size });
+        }
+      }
+    } finally {
+      context.bountyTalismanSetup = previous;
+      SessionContext.invalidateReversalCache(context);
+    }
+    ranked.sort((a, b) => b.fits - a.fits);
+    const [best, second] = ranked;
+    const evidence = { pairs: total, ranked: ranked.slice(0, 6) };
+    context.bountyEliteEvidence = evidence;
+    if (!best || !best.elite || !(best.fits * 2 > total) || best.seconds < OMEGA_WITNESS_MIN_PROCS || (second && second.fits === best.fits)) return null;
+    return Object.assign(bountyDamageFact(best.level, true), { confidence: 'strong', source: 'elite_same_cast_pairs', evidenceCount: best.fits, contradictions: total - best.fits }, evidence);
+  }
+
+  const AREA_BLOCK_MIN_ANCHORS = 3;
+
+  function inferOmegaFromAreaBlocks(server, local, context, values) {
+    const elements = singleElementSeconds(server, local, context);
+    const byTs = new Map();
+    for (const h of server.hits.filter(isMainHit)) {
+      if (!elements.has(h.ts) || h.onslaught || h.perfectShot) continue;
+      if (!byTs.has(h.ts)) byTs.set(h.ts, []);
+      byTs.get(h.ts).push(h);
+    }
+    let misfits = 0;
+    const tally = new Map(values.map(v => [v, { hits: 0, seconds: new Set(), mobs: new Set() }]));
+    for (const [ts, hits] of byTs) {
+      if (hits.some(h => h.realCrit)) continue;
+      const rows = hits.sort((a, b) => a.seq - b.seq).map(h => {
+        const r = h.overkill ? null : elementalOriginalCandidates(h, elements.get(ts), context);
+        return { h, originals: r && r.known ? r.originals : [] };
+      });
+      const count = new Map();
+      rows.forEach((row, i) => { for (const o of row.originals) { if (!count.has(o)) count.set(o, []); count.get(o).push(i); } });
+      let block = null;
+      for (const [original, at] of count) {
+        for (let a = 0; a < at.length; a++) {
+          for (let b = a + AREA_BLOCK_MIN_ANCHORS - 1; b < at.length; b++) {
+            const anchors = b - a + 1;
+            const score = 2 * anchors - (at[b] - at[a] + 1);
+            if (score > 0 && (!block || score > block.score || (score === block.score && anchors > block.anchors))) block = { original, from: at[a], to: at[b], anchors, score };
+          }
+        }
+      }
+      if (!block) continue;
+      const plainMobs = new Set(rows.slice(block.from, block.to + 1).filter(r => r.originals.includes(block.original)).map(r => normalizeName(r.h.mob)));
+      for (let i = block.from + 1; i < block.to; i++) {
+        const row = rows[i];
+        if (row.h.overkill || !row.originals.length || !plainMobs.has(normalizeName(row.h.mob)) || row.originals.some(o => Math.abs(o - block.original) <= ELEMENTAL_INTERMEDIATE_TOLERANCE)) continue;
+        misfits++;
+        for (const v of values) {
+          const raised = o => Math.floor(o * (1 + v) + 0.5 + 1e-9);
+          if (!row.originals.includes(raised(block.original)) && !row.originals.some(o => raised(o) === block.original)) continue;
+          const own = tally.get(v);
+          own.hits++; own.seconds.add(ts); own.mobs.add(normalizeName(row.h.mob));
+        }
+      }
+    }
+    const ranked = [...tally.entries()].sort((a, b) => b[1].hits - a[1].hits);
+    context.omegaRuneEvidence = { misfits, ranked: ranked.slice(0, 5).map(([v, r]) => [v, r.hits, r.seconds.size, r.mobs.size]) };
+    const [[bonus, best], second] = ranked;
+    if (second && second[1].hits === best.hits) return null;
+    if (!(best.hits * 2 > misfits) || best.seconds.size < OMEGA_WITNESS_MIN_PROCS || best.mobs.size < OMEGA_PAIR_MIN_MOBS) return null;
+    return { active: true, multiplier: Math.round((1 + bonus) * 10000) / 10000, bonus, candidates: [bonus], source: 'confirmed_by_area_blocks', rows: [], misfits, explained: best.hits };
+  }
+
   function inferOmegaFromSameCastPairs(serverFacts, values) {
     const maxRatio = 1 + Math.max(...NATURAL_ALPHA_BONUS) + 0.005;
     const groups = new Map();
@@ -2505,6 +2694,13 @@
         || inferOmegaFromSameCastPairs(serverFacts, withReshape)
         || context.omegaSetup;
     }
+    if (context.vocation === 'paladin' && !context.omegaSetup.active && !context.alphaSetup.active && !(context.omegaSetup.anchoredRows > 0)) {
+      const withReshape = OMEGA_BONUS_CANDIDATES.filter(v => !ALPHA_BONUS_CANDIDATES.includes(v) && v <= RESHAPE_OMEGA_PAIR_MAX_BONUS);
+      const natural = NATURAL_OMEGA_BONUS.filter(v => !NATURAL_ALPHA_BONUS.includes(v));
+      context.omegaSetup = inferOmegaFromAreaBlocks(serverFacts, localFacts, context, natural)
+        || inferOmegaFromAreaBlocks(serverFacts, localFacts, context, withReshape)
+        || context.omegaSetup;
+    }
     return context;
   }
 
@@ -2724,10 +2920,13 @@
     const context = buildContext(server, local, Object.assign({}, options || {}, shouldGoldInferLeech ? { deferLeechSetupInference: true } : {}));
     context.sorcererStanceSetup = inferSorcererStanceSetup(server, local, context);
     const justiceBonusSetup = inferJusticeBonusBySecond(server, local, context);
+    context.bountyEliteWindow = inferBountyEliteWindow(server, local, context);
     const weaponDeathPierceDetection = inferWeaponDeathPierce(server, context);
     context.weaponDeathPierce = weaponDeathPierceDetection.pierce;
     const weaponElementPierceDetection = inferWeaponElementPierce(server, local, context);
     context.weaponElementPierce = weaponElementPierceDetection.pierce;
+    SessionContext.invalidateReversalCache(context);
+    applyEliteBountyDamage(server, local, context);
     if (options && options.weaponHolyPierce) context.weaponElementPierce.holy = options.weaponHolyPierce;
     SessionContext.invalidateReversalCache(context);
     if (options && options.stopAfterSetup) {

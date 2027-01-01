@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-c298a4490d45';
+  const VERSION = 'unified-bc207dcb78c7';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
@@ -178,6 +178,10 @@
   }
   function applyBountyLifeLeech(rate, bountyLifeBonus) {
     return rate + (+bountyLifeBonus || 0);
+  }
+  function bountyEliteWithoutTalisman(hit, context) {
+    const window = context && context.bountyEliteWindow;
+    return !!(window && hit && !hit.bountyTalisman && hit.ts >= window.from && hit.ts <= window.to && normalizeName(hit.mob) === window.mob);
   }
   function bountyTalismanLevelsWithinBonus(maxBonus) {
     if (!Number.isFinite(maxBonus) || maxBonus < bountyTalismanBonusForLevel(0)) return [];
@@ -843,6 +847,7 @@
       else if (!damage || damage.confidence === 'unknown' || !(damage.multiplier > 0)) { if (!(damage && damage.confidence === 'unknown' && context && context.bountyUnknownAsShown)) return null; }
       else m *= damage.multiplier;
     }
+    if (bountyEliteWithoutTalisman(hit, context)) m *= BOUNTY_ELITE_MULTIPLIER;
     m *= gravSanMultiplierAtTs(context, hit && hit.ts, hit);
     m *= knightStanceMultiplierAtTs(context, hit && hit.ts) * swiftFootMultiplierAtTs(context, hit && hit.ts);
     m *= bestiaryClassMultiplierForHit(hit, context);
@@ -874,6 +879,7 @@
       else if (damage && damage.elite && damage.multiplier > 0) { add(BOUNTY_ELITE_MULTIPLIER); add(1 + damage.bonus); }
       else if (damage && damage.multiplier > 1) add(damage.multiplier);
     }
+    if (bountyEliteWithoutTalisman(hit, context)) add(BOUNTY_ELITE_MULTIPLIER);
     add(gravSanMultiplierAtTs(context, hit.ts, hit));
     add(knightStanceMultiplierAtTs(context, hit.ts));
     if (hit.sinisterEmbrace) add(SINISTER_EMBRACE_MULTIPLIER);
@@ -1780,6 +1786,7 @@
     bountyTalismanBonusForLevel,
     bountyTalismanLevelsWithinBonus,
     BOUNTY_ELITE_MULTIPLIER,
+    bountyEliteWithoutTalisman,
     bountyDamageFact,
     applyBountyLifeLeech,
     WEAPON_LEECH_BONUS,
