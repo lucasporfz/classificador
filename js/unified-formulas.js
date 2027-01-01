@@ -1,6 +1,6 @@
 (function(root) {
   'use strict';
-  const VERSION = 'unified-da60a54ea1ee';
+  const VERSION = 'unified-c298a4490d45';
   const CUTOFF_KEY = 20260616;
   const SINISTER_EMBRACE_MULTIPLIER = 1.03;
   const AMBIGUOUS_GRENADE_CAST = 'ambiguous_grenade_cast';
@@ -1572,12 +1572,25 @@
     return !((+hit.lifeLeech || 0) > 0 || (+hit.manaLeech || 0) > 0);
   }
 
+  function fieldCeilingFromLeeched(leeched) {
+    const damages = leeched.map(h => +h.dmg).sort((a, b) => a - b);
+    return damages[Math.floor(damages.length / 2)] * FIELD_LEVEL_MAX_RATIO;
+  }
+
+  function summonedFireHits(hits, summonTimes) {
+    const leeched = hits.filter(h => h.lifeLeech > 0 || h.manaLeech > 0);
+    if (!summonTimes || !summonTimes.length || !leeched.length) return [];
+    const ceiling = fieldCeilingFromLeeched(leeched);
+    const afterSummon = ts => summonTimes.some(t => (ts - t + 86400) % 86400 < 43200);
+    const fire = hits.filter(h => isFieldLevelCandidateHit(h) && h.dmg <= ceiling && afterSummon(h.ts));
+    return fire.length >= FIELD_SERIES_MIN_HITS ? fire : [];
+  }
+
   function unloggedFieldHits(hits) {
     const all = hits || [];
     const leeched = all.filter(h => (+h.lifeLeech || 0) > 0 || (+h.manaLeech || 0) > 0);
     if (!leeched.length) return [];
-    const damages = leeched.map(h => +h.dmg).sort((a, b) => a - b);
-    const ceiling = damages[Math.floor(damages.length / 2)] * FIELD_LEVEL_MAX_RATIO;
+    const ceiling = fieldCeilingFromLeeched(leeched);
     const leechAt = new Set(leeched.map(h => h.ts));
     const nearLeech = ts => leechAt.has(ts) || (leechAt.has(ts - 1) && leechAt.has(ts + 1));
     const field = all.filter(h => isFieldLevelCandidateHit(h) && h.dmg <= ceiling && nearLeech(h.ts));
@@ -1713,6 +1726,7 @@
     sorcererSpellElement,
     fieldDamageLevels,
     unloggedFieldHits,
+    summonedFireHits,
     isFieldDamageHit,
     FIELD_SERIES_MIN_HITS,
     FIELD_LEVEL_MAX_RATIO,

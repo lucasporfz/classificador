@@ -3033,19 +3033,24 @@
 
   const WEAPON_HOLY_PIERCE_TIERS = Object.freeze([0, 0.02, 0.03, 0.04, 0.05, 0.07, 0.08, 0.1]);
 
+  function parseSession(serverLogText, localChatText, options) {
+    const server = parseServerFacts(serverLogText);
+    const local = parseLocalChat(localChatText, Object.assign({}, options || {}, { serverFacts: server }));
+    const { fireElementalSummons } = local;
+    return { server: fireElementalSummons.length ? parseServerFacts(serverLogText, { fireElementalSummons }) : server, local };
+  }
+
   function classifySession(serverLogText, localChatText, options) {
     const result = classifySessionWithoutHolyPierce(serverLogText, localChatText, options);
     if (!result || !result._context || result.stoppedAfterSetup) return result;
     const detection = inferWeaponHolyPierce(result, result._context, WEAPON_HOLY_PIERCE_TIERS);
     if (!(detection.pierce > 0)) return result;
-    const server = parseServerFacts(serverLogText);
-    const local = parseLocalChat(localChatText, Object.assign({}, options || {}, { serverFacts: server }));
+    const { server, local } = parseSession(serverLogText, localChatText, options);
     return classifyUnifiedParsed(server, local, Object.assign({}, options || {}, { bmPierce: result.bmPierce || 0, weaponHolyPierce: detection.pierce }), result.bmPierceDetection);
   }
 
   function classifySessionWithoutHolyPierce(serverLogText, localChatText, options) {
-    const server = parseServerFacts(serverLogText);
-    const local = parseLocalChat(localChatText, Object.assign({}, options || {}, { serverFacts: server }));
+    const { server, local } = parseSession(serverLogText, localChatText, options);
     if (server.hits.length < 4) {
       return { version: VERSION, error: 'log_too_short', attackCount: server.hits.length, facts: { server, local } };
     }
@@ -3089,8 +3094,7 @@
 
     let altResult = null;
     if ((baseResult.turns || []).some(t => t && t.status === 'unresolved')) {
-      const server2 = parseServerFacts(serverLogText);
-      const local2 = parseLocalChat(localChatText, Object.assign({}, options || {}, { serverFacts: server2 }));
+      const { server: server2, local: local2 } = parseSession(serverLogText, localChatText, options);
       altResult = classifyUnifiedParsed(server2, local2, Object.assign({}, options || {}, { bmPierce: 0.04 }), { pierce: 0.04, active: true, source: 'bm_probe_hypothesis' });
     }
 

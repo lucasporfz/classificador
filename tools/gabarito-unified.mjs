@@ -200,6 +200,10 @@ export const CASES = [
     + 'hits da mesma acao concreta; o primeiro hit fica como AA e o segundo como Energy Wave.',
   C('ms boss/22:20:35-aa-energy-wave', 'ms boss server log.txt', 'ms boss local chat.txt', '22:20:35',
     spellWithAaCheck(1, 1, 'Energy Wave (exevo vis hur)'), '13/Jun/2026')),
+  W('D-011g: ms boss S25 não tem linha de XP. O elder bloodjaw 2130 rouba 592 de vida e 363 de mana, mais que o máximo '
+    + 'de 1 alvo, e o chat tem exevo gran vis lux no mesmo segundo.',
+  C('ms boss/22:18:47-beam-que-mata-sem-xp', 'ms boss server log.txt', 'ms boss local chat.txt', '22:18:47',
+    spellNoAaCheck(1, 'Great Energy Beam'), '13/Jun/2026')),
   W('ms boss S4: pack multi-mob com Using concreto de Great Fireball. O primeiro cyclursus 1267 '
     + 'ONS é mecanicamente igual a outros hits da runa; posição isolada não prova AA '
     + '(H-005/V-017/V-018).',

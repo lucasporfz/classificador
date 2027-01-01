@@ -18,6 +18,7 @@
     creatureDiesWithoutXp,
     fieldDamageLevels,
     unloggedFieldHits,
+    summonedFireHits,
     isFieldDamageHit,
     RUNE_PROFILES,
     IGNORED_SPELL_RE,
@@ -67,7 +68,9 @@
     });
   }
 
-  function parseServerFacts(serverText) {
+  const FIRE_ELEMENTAL_SUMMON_RE = /^utevo res\b.*\bfire elemental/;
+
+  function parseServerFacts(serverText, { fireElementalSummons } = {}) {
     const events = [];
     const hits = [];
     const runeAttempts = [];
@@ -270,6 +273,7 @@
     if (!hasFieldRuneUse && !runeAttempts.length) {
       for (const h of unloggedFieldHits(hits)) { h.kind = 'field'; hits.splice(hits.indexOf(h), 1); }
     }
+    for (const h of summonedFireHits(hits, fireElementalSummons)) { h.kind = 'field'; hits.splice(hits.indexOf(h), 1); }
     if (fieldLevels.size) {
       const remaining = [];
       for (const h of hits) {
@@ -439,6 +443,7 @@
 
   function parseLocalChat(localText, options) {
     const casts = [];
+    const fireSummons = [];
     const chatRe = /^(\d{2}):(\d{2}):(\d{2})\s+(.+?)(?:\s+\[(\d+)\])?:\s?(.*)$/;
     let seq = 0;
     for (const rawLine of linesWithoutEarlierSaves(localText)) {
@@ -447,6 +452,7 @@
       const ts = (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]);
       const speaker = String(m[4] || '').trim();
       const text = normalizeName(m[6]);
+      if (FIRE_ELEMENTAL_SUMMON_RE.test(text)) fireSummons.push({ ts, speaker: normalizeName(speaker) });
       const prof = spellProfile(text);
       if (!prof) continue;
       casts.push({
@@ -469,6 +475,7 @@
     const playerCasts = selectedSpeaker ? casts.filter(c => normalizeName(c.speaker) === selectedSpeaker) : [];
     return {
       casts,
+      fireElementalSummons: fireSummons.filter(s => s.speaker === selectedSpeaker).map(s => s.ts),
       savedTs: chatSavedTs(localText),
       selectedSpeaker,
       selectedSpeakerMethod: speakerInference.method,

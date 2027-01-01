@@ -695,6 +695,13 @@
     for (const h of hits) h.overkill = h.hiddenKill = killed;
   }
 
+  function killsProvedByLeechWithoutXp(turn, context) {
+    const xpLines = context && context.serverFacts && context.serverFacts.xpLines;
+    if (!xpLines || xpLines.length || !context.leechSetup) return [];
+    return turn.hits.filter(h => isMainHit(h) && !h.overkill && h.dmg > 0
+      && ['life', 'mana'].some(channel => observedLeechAcceptsN(h, context.leechSetup, 1, channel, null, context).tooHigh));
+  }
+
   function isHiddenKillSuspect(turn, direct, hit) {
     if (!isMainHit(hit) || hit.overkill || !(hit.dmg > 0)) return false;
     if (creatureDiesWithoutXp(hit.mob)) return true;
@@ -724,13 +731,19 @@
     const suspects = turn.hits
       .filter(h => isHiddenKillSuspect(turn, direct, h))
       .sort((a, b) => hiddenKillLeechRate(b, 'manaLeech', context) - hiddenKillLeechRate(a, 'manaLeech', context));
-    if (!suspects.length) return direct;
+    const provenKills = killsProvedByLeechWithoutXp(turn, context);
+    if (!suspects.length && !provenKills.length) return direct;
     const consumed = CONSUMED_ACTION_KEYS.map(key => [key, context[key]]);
     const resolveWith = killed => {
       markHiddenKill(killed, true);
       for (const [key, set] of consumed) if (set) context[key] = new Set(set);
       return resolveTurnAsMarked(turn, facts, context);
     };
+    if (provenKills.length) {
+      const retry = resolveWith(provenKills);
+      if (retry.status === 'resolved') return retry;
+      markHiddenKill(provenKills, false);
+    }
     const combinable = suspects.filter(h => creatureDiesWithoutXp(h.mob) || h.xpAfterLoss);
     for (let size = 1; size <= suspects.length; size++) {
       for (const killed of subsetsOfSize(size === 1 ? suspects : combinable, size)) {
