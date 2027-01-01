@@ -1882,7 +1882,7 @@
       if (override && hit && hit.id != null && Object.prototype.hasOwnProperty.call(override, hit.id)) {
         state = override[hit.id] ? '+' : '-';
       }
-      hitKey += id + state + ';';
+      hitKey += id + state + (hit && hit.overkill ? 'K' : '') + ';';
     }
     return setupFingerprint
       + '|' + (block.comp || '')
@@ -2280,6 +2280,19 @@
     return penalty;
   }
 
+  function repeatedMobsTakeEqualDamage(hits, context) {
+    if (((context && context.aaElement) || 'physical') !== 'physical' || hits.length < 3) return false;
+    const damageByState = new Map();
+    let repeated = false;
+    for (const h of hits) {
+      const key = elementalStateKey(h);
+      if (!damageByState.has(key)) { damageByState.set(key, h.dmg); continue; }
+      if (damageByState.get(key) !== h.dmg) return false;
+      repeated = true;
+    }
+    return repeated;
+  }
+
   function arrowPrefixIsAbsorbable(comps, context) {
     const arrow = comps[0];
     const next = comps[1];
@@ -2291,14 +2304,16 @@
 
     const arrowMain = (arrow.hits || []).filter(h => !h.overkill);
     const nextMain = (next.hits || []).filter(h => !h.overkill);
-    if (!arrowMain.length || !nextMain.length) return false;
+    if (!arrowMain.length || !next.hits.length) return false;
+    if (!nextMain.length && !repeatedMobsTakeEqualDamage(arrowMain, context)) return false;
+    const nextHits = nextMain.length ? nextMain : next.hits;
 
     const maxArrowTs = Math.max.apply(null, arrowMain.map(h => h.ts));
-    const minNextTs = Math.min.apply(null, nextMain.map(h => h.ts));
+    const minNextTs = Math.min.apply(null, nextHits.map(h => h.ts));
     if (maxArrowTs < minNextTs) return false;
 
     const critOf = h => componentCritState(h);
-    if (critOf(arrowMain[0]) !== critOf(nextMain[0])) return false;
+    if (critOf(arrowMain[0]) !== critOf(nextHits[0])) return false;
 
     const merged = { comp: next.comp, action: next.action, hits: arrowMain.concat(nextMain), gravSanActive: next.gravSanActive };
     const det = validateElementalBlock(merged, element, context);

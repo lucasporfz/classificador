@@ -2455,6 +2455,11 @@ export const CASES = [
     C('zunino/08:25:28-death-echo-8', 'Server Log zunino turnos errados.txt', 'Local Chat zunino turnos errados.txt', '08:25:28',
       spellWithAaCheck(1, 8, 'Death Echo'), '22/Dec/2026'),
   ]),
+  ...W('H-005: ranking rp dez07 (07/Dez/2026), quatro 449 na Divine Caldera e o último mata. Cada um rouba 24 de mana, então são um '
+    + 'ataque só.', [
+    C('ranking rp dez07/19:18:24-caldera-4', 'ranking rp dez07 server log.txt', 'ranking rp dez07 local chat.txt', '19:18:24',
+      spellNoAaCheck(4, 'Divine Caldera'), '07/Dec/2026'),
+  ]),
   ...W('D-011e: zunino (22/Dez/2026), o bone bear morre sem XP e o golpe final aparece cortado, com o leech do dano inteiro. '
     + '07:50:11: o 821 rouba 38 de mana e o 1607 rouba 36. 08:03:19: 1026 com 30 e 1113 com 28. 08:25:20: 11 golpes e 12 metades, 424 e 595 com 10 cada. '
     + '08:25:42: 231 com 36 e 2387 com 34.', [

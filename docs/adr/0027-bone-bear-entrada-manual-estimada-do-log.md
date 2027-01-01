@@ -20,6 +20,8 @@ Os que não fecham incluem golpes cortados pela morte do urso (D-011e). A mesma 
 ## Consequências
 
 - Gelo passou a 121% em 27/Dez/2026, medido em três envios de druid (`457885a3`, `59c09c32`, `76b51966`): 21 casts de gelo que acertam o urso e outra criatura fecham todos em 121%, com até 1 ponto de dano de diferença, e em nenhum outro valor de 80% a 140%.
-- Os outros elementos, fora death e gelo, ficam em 100% e a armadura em 0. São palpites: um log com bone bear e outro elemento pede nova estimativa.
+- Holy passou a 106% em 01/Jan/2027, medido em 74 magias do envio `e924fac3` (paladin) que acertam o urso e outra criatura.
+- Físico passou a 117% e armadura a 100 na mesma data, estimados do mesmo log. É o menor par que não deixa golpe inteiro de fora. Percentual e armadura compensam um ao outro: 118% com 104 e 119% com 110 também fecham. Outro log de paladin com o urso pode pedir ajuste.
+- Fogo, energia e terra ficam em 100%. São palpites: um log com bone bear e um desses elementos pede nova estimativa.
 - A entrada não tem `hitpoints`, então o urso não serve de testemunha de charm.
 - A medida depende do death pierce de 4% e do bônus Undead dessa sessão: sem um deles, o par resistência/mitigação seria outro.
